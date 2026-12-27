@@ -44,15 +44,12 @@ export interface RivalDef {
   plan: AiPlan;
   /** sites at the start, or fleet for an airline */
   sites: string[];
-  /** joins the city later instead of being there from the start */
-  later?: boolean;
-}
-const R = (id: string, name: string, sector: Industry, color: number, glyph: Glyph, tick: string, holders: Record<string, number>, listed: boolean, plan: AiPlan, sites: string[], later = false): RivalDef => ({ id, name, sector, color, glyph, tick, holders, listed, plan, sites, later });
+  }
+const R = (id: string, name: string, sector: Industry, color: number, glyph: Glyph, tick: string, holders: Record<string, number>, listed: boolean, plan: AiPlan, sites: string[]): RivalDef => ({ id, name, sector, color, glyph, tick, holders, listed, plan, sites });
 export const RIVALS: RivalDef[] = [
   R('morrow', 'Morrow Coffee', 'coffee', 0x2e6b4f, 'sun', 'MRW', { p_morrow: 44, mkt: 56 }, true, { skill: 6.5, style: 'premium', appetite: 0.6, boss: 'p_morrow', tagline: 'Better mornings since 1998' }, ['s11', 's20', 's31', 's34', 's40', 's49', 's53']),
   R('dime', 'Dime Cup', 'coffee', 0xd9482b, 'circles-three-plus', 'DMC', { goldcrust: 100 }, false, { skill: 4.5, style: 'cheap', appetite: 0.8, boss: 'p_vanni', tagline: 'Hot, fast, cheap' }, ['s2', 's14', 's16', 's24', 's35', 's46', 's58', 's69']),
   R('halden', 'Halden Roasters', 'coffee', 0x3a3f58, 'mountains', 'HLD', { fizzwell: 71, p_morrow: 0, p_merrick: 29 }, false, { skill: 7.5, style: 'classic', appetite: 0.45, boss: 'p_fizz', tagline: 'Slow coffee for a fast city' }, ['s6', 's30', 's38', 's50', 's66']),
-  R('kettle', 'Kettle & Finch', 'coffee', 0xc58f1c, 'bird', 'KTF', { p_marlowe: 100 }, false, { skill: 6, style: 'classic', appetite: 0.75, boss: 'p_marlowe', tagline: 'Sit down for a minute' }, ['s37', 's65'], true),
   R('lantern', 'Lantern Hotels', 'hotel', 0xb8860f, 'lighthouse', 'LNT', { p_quist: 38, merrick: 12, mkt: 50 }, true, { skill: 6, style: 'classic', appetite: 0.5, boss: 'p_quist', tagline: 'We leave a light on' }, ['h1', 'h7', 'h14', 'h19', 'h24']),
   R('pillow', 'Pillowtown', 'hotel', 0x2f6fb5, 'moon-stars', 'PLT', { p_pillow: 76, brickyard: 24 }, false, { skill: 4.5, style: 'cheap', appetite: 0.65, boss: 'p_pillow', tagline: 'Sleep more, pay less' }, ['h0', 'h5', 'h17', 'h21']),
   R('carrow', 'The Carrow Collection', 'hotel', 0x5d1f33, 'crown', 'CRW', { p_carrow: 58, merrick: 20, mkt: 22 }, true, { skill: 8, style: 'premium', appetite: 0.35, boss: 'p_carrow', tagline: 'You were expected' }, ['h4', 'h10', 'h18']),
@@ -67,6 +64,7 @@ export const RIVALS: RivalDef[] = [
 /** People who start something new when the city has room for it. */
 export const NEWCOMERS: Record<Industry, { name: string; color: number; glyph: Glyph; tag: string }[]> = {
   coffee: [
+    { name: 'Kettle & Finch', color: 0xc58f1c, glyph: 'bird', tag: 'Sit down for a minute' },
     { name: 'Paper Moon Coffee', color: 0x4a5fa8, glyph: 'moon-stars', tag: 'Open when you are' },
     { name: 'Tin Cup', color: 0x7a7f87, glyph: 'coffee', tag: 'No nonsense, one size' },
     { name: 'Northlight Roasters', color: 0x2f7f86, glyph: 'compass', tag: 'Roasted this morning' },

@@ -176,7 +176,7 @@ function makeSites(): Site[] {
     const [, , x1, z1] = rect(i, j, b);
     const t = 0.35 + r() * 0.62;
     const size = Math.round((520 + r() * r() * 1900) / 20) * 20;
-    const rent = Math.round(((size * a.rent * (0.62 + t * 0.75) * 1.02) / 10)) * 10;
+    const rent = Math.round(((size * a.rent * (0.62 + t * 0.75) * 1.3) / 10)) * 10;
     out.push({ id: `s${n}`, kind: 'shop', name: corner(i, j, b), area: a.id, x: x1 - 5, z: z1 - 5, block: [i, j, b], size, traffic: t, price: rent });
   });
   HOTEL_BLOCKS.forEach(([i, j, b], n) => {

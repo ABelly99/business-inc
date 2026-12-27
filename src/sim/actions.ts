@@ -4,7 +4,8 @@ import { flightsOf, freshRoute, startStaff } from './auto';
 import { homeIndex, mortgageLeft } from './bank';
 import { avg, book, closeUnit, DEPOSIT, equipCost, exitValue, fitCost, openUnit, quote, TRAINING, uid } from './core';
 import { HOME, ITEM, PROJECT } from './data/life';
-import { AMENITY, CAR, FLOOR, PLANE, STARS } from './data/offers';
+import { AMENITY, CAR, FLOOR, FOCUS, PLANE, STARS } from './data/offers';
+import { boardCap } from './events';
 import { airNeed, amenSlots, around, carsOf, floor, GATE_FLIGHTS, GATE_RENT, menuSlots, reaches } from './eval';
 import { logCo, renovate, renovateCost, say, takenSites } from './delegate';
 import { gainXp } from './goals';
@@ -176,7 +177,7 @@ export const carSale = (g: Game, u: Unit, m: string, n: number) => Math.round(n 
 export function sellCars(g: Game, c: Company, u: Unit, m: string, n: number): Res {
   if (u.kind !== 'taxi' || (u.cfg.fleet[m] ?? 0) < n) return 'Not that many cars';
   if (carsOf(u) - n < 1) return 'Keep at least one car';
-  const all = c.units.reduce((t, x) => t + (x.kind === 'taxi' ? carsOf(x) : 0), 0);
+  const all = Math.max(n, c.units.reduce((t, x) => t + (x.kind === 'taxi' ? carsOf(x) : 0), 0));
   const was = (u.book * n) / carsOf(u);
   book.sell(c, 'permits', (c.books.permits * n) / all, n * g.eco.permit * 0.96);
   book.sell(c, 'fixed', was, n * CAR[m].price * 0.45 * u.cond);
@@ -263,6 +264,76 @@ export function fixUp(c: Company, u: Unit): Res {
   return renovate(c, u) ? null : POOR;
 }
 export { renovateCost };
+
+// ---------- the sliders of a location ----------
+/** Lowest value, highest value and step of every slider. */
+export const LIMITS = {
+  price: [0.6, 1.7, 0.02], beans: [0, 2, 1], hours: [0, 2, 1], rate: [50, 1400, 5], fare: [0.6, 1.9, 0.02], split: [0.3, 0.6, 0.01],
+  lounge: [0, 3, 1], cabin: [0, 2, 1], staff: [1, 400, 1], wage: [0.75, 1.6, 0.05],
+} as const;
+export type Dial = keyof typeof LIMITS;
+export function tune(u: Unit, k: Dial, v: number): Res {
+  const [lo, hi, step] = LIMITS[k];
+  if (!Number.isFinite(v)) return 'Not a number';
+  const x = step >= 1 ? Math.round(clamp(v, lo, hi)) : Math.round(clamp(v, lo, hi) * 1000) / 1000;
+  if (k === 'staff') u.staff.n = Math.round(x);
+  else if (k === 'wage') u.staff.wage = x;
+  else if (u.kind === 'coffee' && k === 'price') u.cfg.price = x;
+  else if (u.kind === 'coffee' && k === 'beans') u.cfg.beans = x as 0 | 1 | 2;
+  else if (u.kind === 'coffee' && k === 'hours') u.cfg.hours = x as 0 | 1 | 2;
+  else if (u.kind === 'hotel' && k === 'rate') u.cfg.rate = Math.round(x);
+  else if (u.kind === 'taxi' && k === 'fare') u.cfg.fare = x;
+  else if (u.kind === 'taxi' && k === 'split') u.cfg.split = x;
+  else if (u.kind === 'airline' && k === 'cabin') u.cfg.cabin = x as 0 | 1 | 2;
+  else if (u.kind === 'airline' && k === 'lounge') u.cfg.lounge = x;
+  else return 'Not here';
+  return null;
+}
+export function setPromo(u: Unit, id: string, l: Lvl): Res {
+  u.promo = { ...u.promo, [id]: l };
+  return null;
+}
+export function setFocus(u: Unit, id: string): Res {
+  if (u.kind !== 'taxi' || !FOCUS.some((f) => f.id === id)) return 'Not here';
+  u.cfg.focus = id;
+  return null;
+}
+export function setSurge(u: Unit, on: boolean): Res {
+  if (u.kind !== 'taxi') return 'Not here';
+  u.cfg.surge = on;
+  return null;
+}
+/** What the manager should aim for, and whether they may change things at all. */
+export function setAuto(u: Unit, on: boolean): Res {
+  if (on && !u.mgr) return 'Nobody is there to take over';
+  u.auto = on;
+  return null;
+}
+export function setUnitStance(u: Unit, s: Stance): Res {
+  u.stance = s;
+  return null;
+}
+
+// ---------- the rules of a company ----------
+export function setSalary(c: Company, x: number): Res {
+  const top = boardCap(c);
+  c.salary = clamp(Math.round(x / 50) * 50, 0, top);
+  return x > top + 1 ? 'The board will not go higher' : null;
+}
+/** Share of the profit that is paid out every quarter. */
+export function setPayout(c: Company, x: number): Res {
+  c.payout = clamp(x, 0, 0.9);
+  return null;
+}
+/** Money that your people may spend on growth without asking. */
+export function setBudget(c: Company, x: number): Res {
+  c.budget = Math.max(0, Math.round(x));
+  return null;
+}
+export function setFree(c: Company, r: Role, on: boolean): Res {
+  c.hq.free = { ...c.hq.free, [r]: on };
+  return null;
+}
 
 // ---------- people ----------
 export const signFee = (pay: number) => Math.round(pay);

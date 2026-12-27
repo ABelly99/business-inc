@@ -5,6 +5,7 @@ import { book, quote, uid } from './core';
 import { STARTS } from './data/life';
 import { FIRMS, RIVALS, TYCOONS } from './data/world';
 import type { FirmDef, RivalDef } from './data/world';
+import { starters } from './advice';
 import { draft } from './delegate';
 import { weatherFor } from './economy';
 import { around, evalUnit, settled } from './eval';
@@ -12,7 +13,7 @@ import { addCompany, emptyGame, newCompany, you0 } from './make';
 import { fair, setPrice, sig, worthOf } from './market';
 import { live, MARKET } from './own';
 import { refreshPools } from './people';
-import { clamp, gauss, ri, rnd, rr } from './rng';
+import { clamp, gauss, ri, rr } from './rng';
 import { mail, news } from './say';
 import type { Company, Game, UnitOf } from './types';
 
@@ -107,7 +108,7 @@ export function newGame(o: NewGame, step: (p: number) => void = () => {}): Game 
   if (s.perk) g.you.perks.push(s.perk);
   for (const t of TYCOONS) g.people[t.id] = { id: t.id, name: t.name, face: ri(g, 0, 1e6), other: t.other, soft: t.soft, view: 0, line: t.line };
   for (const f of FIRMS) firm(g, f);
-  const rivals = RIVALS.filter((r) => !r.later).map((r) => rival(g, r));
+  const rivals = RIVALS.map((r) => rival(g, r));
   // let the rivals find their place in the market
   const all = rivals.flatMap((c) => c.units.map((u) => ({ c, u })));
   for (const { c, u } of all) u.last = evalUnit(g, c, u);
@@ -185,13 +186,13 @@ export function newGame(o: NewGame, step: (p: number) => void = () => {}): Game 
   g.nextWeather = weatherFor(g, 1);
   g.weather = 'snow';
   refreshPools(g, true);
+  for (const [i, id] of starters(g).entries()) g.flags[`mark_${id}`] = i + 1;
   mail(g, {
     from: 'Ruth', role: 'Ran a diner for forty years', face: 4, title: 'So, you really quit', tone: 'good',
     body: 'Good. Nobody gets rich carrying other people’s trays. Take the small corner first, not the pretty one. Count the people who walk past, not the likes. I marked three addresses for you. Call me when the first week is over.',
   });
   news(g, 'city', 'Snow, and nobody minds', 'Central Park belongs to the sledges. Cafés sell hot chocolate faster than they can stir it.');
   news(g, 'business', 'Who will feed, drive and house this city?', 'New York starts the year with more visitors than beds, and more cabs than patience.');
-  void rnd;
   g.papers = [{ w: 0, items: [...g.news] }];
   return g;
 }

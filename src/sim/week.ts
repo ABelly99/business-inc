@@ -11,7 +11,7 @@ import { around, costSum, drift, evalUnit, floor } from './eval';
 import { eventWeek, overdue } from './events';
 import { checkGoals, gainXp, GOAL, titleOf } from './goals';
 import { addCompany, newCompany } from './make';
-import { checkControl, fair, groupPerk, hqRun, inject, marketWeek, payDividend, sellPrivate, sig, spare, trade } from './market';
+import { checkControl, fair, groupPerk, hqRun, marketWeek, payDividend, sellPrivate, sig, spare, trade } from './market';
 import { live, mine, MARKET, stake, YOU, yours } from './own';
 import { fullName, personWeek, refreshPools } from './people';
 import { chance, clamp, gauss, pick, ri, rr } from './rng';
@@ -165,7 +165,7 @@ function officeWeek(g: Game, c: Company) {
     const open = c.units.filter((u) => u.build <= 0);
     const q = open.length ? open.reduce((t, u) => t + u.r4.reduce((a, b) => a + b, 0) / 4, 0) / open.length : 2.5;
     const reach = 1 - Math.exp(-open.length / 13);
-    const aim = clamp(0.03 + reach * clamp((q - 2.1) / 2.4, 0, 1) * 0.62 + 0.5 * (1 - Math.exp(-fame * (floor(c, 'marketing') >= 2 ? 1.3 : 1) / 0.5)) * (0.45 + 0.55 * reach) + (c.rep - 0.5) * 0.1, 0, 0.97);
+    const aim = clamp(0.03 + reach * clamp((q - 2.1) / 2.4, 0, 1) * 0.62 + 0.5 * (1 - Math.exp(-fame * (floor(c, 'marketing') >= 2 ? 1.3 : 1) / 0.5)) * (0.45 + 0.55 * reach) + (c.rep - 0.5) * 0.1 + (yours(g, c.id) && g.projects.includes('stadium') ? 0.1 : 0), 0, 0.97);
     c.brand += (aim - c.brand) * (g.you.perks.includes('brand') ? 0.055 : 0.034);
   }
   c.rep += (0.5 - c.rep) * 0.01;
@@ -304,7 +304,6 @@ function trouble(g: Game, c: Company) {
     const boss = Object.keys(c.holders).find((h) => g.people[h]) ?? Object.keys(c.holders).find((h) => g.cos[h]);
     const x = gap * 1.5 + 150e3;
     if (boss && g.people[boss] && g.people[boss].other > x * 2) {
-      inject(g, boss, c, 0.01);
       g.people[boss].other -= x;
       const n = x / Math.max(0.01, fair(g, c) / c.shares);
       book.issue(c, x);
@@ -361,7 +360,6 @@ function ownerWeek(g: Game) {
 
 export function nextWeek(g: Game): WeekReport {
   const was = worth(g);
-  const prev = new Map(mine(g).map((c) => [c.id, c]));
   const unitWas = new Map(mine(g).flatMap((c) => c.units).map((u) => [u.id, u.hist[u.hist.length - 1]?.p ?? 0]));
   const caps = new Map(live(g).filter((c) => c.listed !== null).map((c) => [c.id, c.price * c.shares]));
   const letters = new Set(g.inbox.map((m) => m.id));
@@ -455,7 +453,6 @@ export function nextWeek(g: Game): WeekReport {
     notes, goals, paper: isPaper,
   };
   g.report = rep;
-  void prev;
   return rep;
 }
 /** Used by tests and by the bots: is every book in balance? */

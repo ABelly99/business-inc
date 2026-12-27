@@ -1,8 +1,10 @@
 /** How a location performs. Pure functions: used for the weekly result, for forecasts, for managers and for rivals. */
 import { AREAS, SITE } from '../city/grid';
+import type { AreaId } from '../city/grid';
 import {
   AMENITY, BEANS, CABINS, CAR, CITY, FOCUS, HOURS, KM, PLANE, PRODUCT, PROMOS, RATINGS, refFare, SEGS, STARS, STYLE,
 } from './data/offers';
+import { PROJECT } from './data/life';
 import { TRAITS } from './data/people';
 import { bossOf, group, YOU } from './own';
 import { clamp } from './rng';
@@ -16,6 +18,12 @@ export const SHIFT_TARGET = 190;
 export const summer = (week: number) => Math.cos((((week % 52) - 28) / 52) * Math.PI * 2);
 export const has = (c: Company, lab: string) => c.hq.done.includes(lab);
 export const floor = (c: Company, f: string) => c.hq.floors[f] ?? 0;
+/** Extra people in an area: street events for some weeks, gifts to the city for good. */
+export function buzzOf(g: Game, area: AreaId): number {
+  let v = g.buzz[area]?.v ?? 0;
+  for (const p of g.projects) v += PROJECT[p]?.lift[area] ?? 0;
+  return v;
+}
 export const soft = (x: number) => 5 * (1 - Math.exp(-Math.max(0, x) / 2.65));
 const fxOf = (u: Unit, k: string) => u.fx.reduce((s, f) => s + (f.k === k ? f.v : 0), 0) + (u.mgr ? (TRAITS[u.mgr.trait]?.fx[k] ?? 0) : 0);
 export const menuSlots = (sqft: number) => clamp(4 + Math.floor(sqft / 260), 5, 14);
@@ -237,9 +245,9 @@ function coffee(g: Game, co: Company, u: UnitOf<'coffee'>, ar: Around): UnitEval
   const su = summer(g.week);
   const eco = feel(g, co);
   const h = HOURS[c.hours];
-  const buzz = 1 + (g.buzz[s.area]?.v ?? 0);
+  const buzz = 1 + buzzOf(g, s.area);
   const wx = { clear: 1.02, cloud: 1, rain: 0.94, snow: 0.88 }[g.weather];
-  const base = (3600 + 5000 * s.traffic) * (0.55 + 0.55 * a.office + 0.6 * a.tourist + 0.1 * a.night);
+  const base = (3150 + 4350 * s.traffic) * (0.55 + 0.55 * a.office + 0.6 * a.tourist + 0.1 * a.night);
   const mix = [a.office, a.tourist, a.resident * 0.8, a.student * 0.7];
   const sum = mix.reduce((x, y) => x + y, 0);
   const P = mix.map((m) => ((base * m) / sum) * h.dem * wx * buzz);
@@ -323,7 +331,7 @@ function coffee(g: Game, co: Company, u: UnitOf<'coffee'>, ar: Around): UnitEval
     mgr: u.mgr?.pay ?? 0,
     rent: u.rent * (ar.perks.has('rent') ? 0.9 : 1),
     promo: pr.cost,
-    other: 240 + s.size * 0.5 + rev * 0.018 + 60 * c.equip,
+    other: 480 + s.size * 0.62 + rev * 0.026 + 70 * c.equip,
     dep: u.book / 364,
   };
   const wait = util > 0.82 ? Math.min(2.2, (util - 0.82) * 3) : 0;
@@ -336,7 +344,7 @@ function coffee(g: Game, co: Company, u: UnitOf<'coffee'>, ar: Around): UnitEval
     soft(1.1 + 0.62 * c.level + 1.0 * u.cond + 0.9 * av([...styleFit]) + 0.1 * (u.promo.music ?? 0) + fxOf(u, 'mood')),
   ];
   const profit = rev - sumCost(cost);
-  const why = [{ label: 'Location', v: base / 7800 - 1 }, ...m.why, { label: 'People know you', v: known / 0.8 - 1 }, { label: 'Season and weather', v: (P.reduce((x, y) => x + y, 0) / (base * h.dem)) / (1 + h.night * a.night) - 1 }];
+  const why = [{ label: 'Location', v: base / 6800 - 1 }, ...m.why, { label: 'People know you', v: known / 0.8 - 1 }, { label: 'Season and weather', v: (P.reduce((x, y) => x + y, 0) / (base * h.dem)) / (1 + h.night * a.night) - 1 }];
   if (ar.tired) why.push({ label: 'You are stretched', v: -ar.tired * 0.25 });
   return { vol, want, cap, util, lost: Math.max(0, want - vol), rev, extra: 0, cost, profit, aim, score: score(u), seg: scale(m.seg, vol), why, avg, att: m.att, awAim: awAim(co, u, pr.aw), mem: 0 };
 }
@@ -359,8 +367,8 @@ function hotel(g: Game, co: Company, u: UnitOf<'hotel'>, ar: Around): UnitEval {
   const su = summer(g.week);
   const woy = g.week % 52;
   const holiday = woy >= 45 && woy <= 51 ? 0.3 : woy < 7 ? -0.18 : 0;
-  const buzz = 1 + (g.buzz[s.area]?.v ?? 0) * 0.8;
-  const base = 310 + 430 * s.traffic;
+  const buzz = 1 + buzzOf(g, s.area) * 0.8;
+  const base = 345 + 475 * s.traffic;
   const P = [
     base * a.office * 1.02 * (0.55 + 0.45 * eco.conf) * (holiday > 0 ? 0.85 : 1),
     base * a.tourist * eco.tour * (1 + 0.16 * su + holiday),
@@ -418,7 +426,7 @@ function hotel(g: Game, co: Company, u: UnitOf<'hotel'>, ar: Around): UnitEval {
     clamp(soft(1.0 + 1.7 * u.staff.skill + 1.0 * u.staff.morale + 0.05 * (mg?.people ?? 0) + 0.55 * Math.min(1.25, ratio) + fxOf(u, 'service') + shift * 0.2) - (ratio < 0.9 ? (0.9 - ratio) * 3.6 : 0) - ar.tired, 0.5, 5),
     clamp(3 + (pts - st.pts) * 0.62 + fxOf(u, 'mood'), 0.8, 5),
   ];
-  const why = [{ label: 'Location', v: P.reduce((x, y) => x + y, 0) / 1040 - 1 }, ...m.why, { label: 'People know you', v: known / 0.8 - 1 }, { label: 'Season', v: 0.16 * su * 0.5 + holiday * 0.6 }];
+  const why = [{ label: 'Location', v: P.reduce((x, y) => x + y, 0) / 1140 - 1 }, ...m.why, { label: 'People know you', v: known / 0.8 - 1 }, { label: 'Season', v: 0.16 * su * 0.5 + holiday * 0.6 }];
   return { vol, want, cap, util, lost: Math.max(0, want - vol), rev, extra, cost, profit: rev - sumCost(cost), aim, score: score(u), seg: scale(m.seg, vol), why, avg: rate, att: m.att, awAim: awAim(co, u, pr.aw), mem: 0 };
 }
 
@@ -432,7 +440,7 @@ function taxi(g: Game, co: Company, u: UnitOf<'taxi'>, ar: Around): UnitEval {
   const cars = carsOf(u);
   const wet = g.weather === 'rain' || g.weather === 'snow';
   const wx = { clear: 0.98, cloud: 1, rain: 1.16, snow: 1.2 }[g.weather];
-  const buzz = 1 + (g.buzz[s.area]?.v ?? 0);
+  const buzz = 1 + buzzOf(g, s.area);
   const boro = a.boro === 'Manhattan' ? 1 : a.boro === 'Queens' ? 0.92 : 0.9;
   const base = (3900 + 3500 * s.traffic) * boro * wx * buzz;
   const su = summer(g.week);

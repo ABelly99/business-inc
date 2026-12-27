@@ -3,6 +3,7 @@ import { FIRST, LAST, ROLES, TRAIT_IDS, TRAITS } from './data/people';
 import { floor } from './eval';
 import { chance, clamp, gauss, pick, ri, rnd } from './rng';
 import { uid } from './core';
+import { yours } from './own';
 import type { Company, Game, Person, Role, Skills, Unit } from './types';
 
 export const FIELDS: (keyof Skills)[] = ['people', 'product', 'promo', 'numbers'];
@@ -33,14 +34,14 @@ export const EXEC: Role[] = ['coo', 'cfo', 'cmo', 'cpo', 'cdo'];
 export function refreshPools(g: Game, force = false) {
   const best = g.order.reduce((t, id) => {
     const c = g.cos[id];
-    return c && !c.dead && (c.holders.you ?? 0) > 0 ? Math.max(t, floor(c, 'people') * 0.7) : t;
+    return c && !c.dead && !c.ai && yours(g, id) ? Math.max(t, floor(c, 'people') * 0.7) : t;
   }, 0);
   if (force || g.week - g.poolWeek >= 2) {
     g.poolWeek = g.week;
     g.pool = Array.from({ length: 6 }, (_, i) => makePerson(g, 'manager', 3.1 + i * 0.35 + best + rnd(g) * 1.6));
   }
   if (force || g.week % 4 === 0) {
-    const ex = g.order.reduce((t, id) => (g.cos[id] && !g.cos[id].dead && (g.cos[id].holders.you ?? 0) > 0 ? Math.max(t, floor(g.cos[id], 'exec')) : t), 0);
+    const ex = g.order.reduce((t, id) => (g.cos[id] && !g.cos[id].dead && !g.cos[id].ai && yours(g, id) ? Math.max(t, floor(g.cos[id], 'exec')) : t), 0);
     const roles: Role[] = [...EXEC, 'ceo', pick(g, EXEC)];
     g.heads = roles.map((r) => makePerson(g, r, 4 + ex * 0.8 + rnd(g) * 2));
   }
@@ -65,7 +66,7 @@ export function moodParts(c: Company, p: Person, u: Unit | null, loyal: boolean)
 }
 /** One week in somebody's working life. Returns what happened, if anything. */
 export function personWeek(g: Game, c: Company, p: Person, u: Unit | null): 'warn' | 'quit' | null {
-  const mine = (c.holders.you ?? 0) > 0 && !c.ai;
+  const mine = !c.ai && yours(g, c.id);
   const parts = moodParts(c, p, u, mine && g.you.perks.includes('loyal'));
   const aim = clamp(0.62 + parts.reduce((s, x) => s + x.v, 0), 0, 1);
   p.mood += (aim - p.mood) * 0.12;

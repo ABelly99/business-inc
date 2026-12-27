@@ -2,7 +2,7 @@
 import { AREAS, SITE, SITES } from '../city/grid';
 import { amenPick, autoUnit, fillHours, network, replan, startStaff, usualRate } from './auto';
 import { creditLeft, borrow, LOANS, repay } from './bank';
-import { avg, book, exitValue, closeUnit, makeUnit, openUnit, quote, TRAINING, DEPOSIT, uid } from './core';
+import { avg, book, equipCost, exitValue, closeUnit, makeUnit, openUnit, quote, TRAINING, DEPOSIT, uid } from './core';
 import { AMENITIES, CAMPAIGNS, CARS, LABS, PLANE, STARS } from './data/offers';
 import { amenSlots, around, carsOf, floor, has, settled } from './eval';
 import { groupPerk, spare } from './market';
@@ -115,7 +115,7 @@ export function invest(g: Game, c: Company, u: Unit, money: number): { what: str
       consider(`${n} × ${m.name}`, cost, add, () => add(u), 75);
     }
   } else if (u.kind === 'coffee' && u.cfg.equip < 4) {
-    const cost = [0, 13e3, 21e3, 36e3][u.cfg.equip];
+    const cost = equipCost(u.cfg.equip + 1) - equipCost(u.cfg.equip) * 0.4;
     consider('better machines', cost, (x) => x.kind === 'coffee' && x.cfg.equip++, () => u.cfg.equip++, 80);
   }
   const w = win as { what: string; cost: number; gain: number; go: () => void } | null;

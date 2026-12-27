@@ -13,11 +13,13 @@ const smooth = (x: number) => {
   const t = clamp(x, 0, 1);
   return t * t * (3 - 2 * t);
 };
+/** Buyers pay less for a company whose shares cannot be sold on any day. */
+export const PRIVATE = 0.7;
 /** Years of profit that a buyer pays for. Small firms sell cheap, large steady ones do not. */
 export function multiple(g: Game, sector: Sector, yearly: number): number {
   const size = smooth((Math.log10(Math.max(1, yearly)) - 5.1) / 2.4);
   const mood = (1 - (g.eco.rate - 0.045) * 4) * (0.35 + 0.65 * g.eco.conf);
-  return (PE[sector] ?? 13) * (0.25 + 0.75 * size) * mood;
+  return (PE[sector] ?? 13) * (0.15 + 0.85 * size) * mood;
 }
 const TAX = 0.24;
 /** Going value of one location: its profits when it is established, its cost while it is new. */
@@ -42,7 +44,7 @@ export function stakeValue(g: Game, holder: string, id: string, depth = 0): numb
   const f = stake(c, holder);
   return f * (c.listed !== null ? c.price * c.shares : worthOf(g, c, depth + 1).total * (f > 0.5 ? 1 : 0.88));
 }
-export function worthOf(g: Game, c: Company, depth = 0): Worth {
+export function worthOf(g: Game, c: Company, depth = 0, listed = c.listed !== null): Worth {
   let stakes = 0;
   if (depth < 6) for (const id in c.cost) stakes += stakeValue(g, c.id, id, depth) * 0.96;
   const debt = c.books.loans + c.books.tax;
@@ -53,13 +55,15 @@ export function worthOf(g: Game, c: Company, depth = 0): Worth {
     return { units: core, hq: 0, cash, stakes, debt, total: Math.max(1e5, core + cash + stakes - debt), m: c.ext.pe * adj };
   }
   const op = avg(c.wkOp, 26) * 52;
-  const m = multiple(g, c.sector, op);
+  const m = multiple(g, c.sector, op) * (listed ? 1 : PRIVATE);
   const units = c.units.reduce((t, u) => t + unitValue(g, c, u, m), 0) * (1 + 0.08 * c.brand);
   const hq = -hqRun(g, c) * 52 * (1 - TAX) * m * 0.55 + c.hq.book * 0.5;
-  const total = Math.max(units + hq + c.books.cash + stakes - debt, assets(c.books) * 0.02 + 500);
+  const total = Math.max(units + hq + c.books.cash + stakes - debt, Math.max(0, assets(c.books)) * 0.02 + 500);
   return { units, hq, cash: c.books.cash, stakes, debt, total, m };
 }
 export const fair = (g: Game, c: Company) => worthOf(g, c).total;
+/** What the bank expects the company to be worth on the exchange. */
+export const ipoValue = (g: Game, c: Company) => worthOf(g, c, 0, true).total * 0.94;
 /** What the whole company costs: market price when listed, estimate otherwise. */
 export const cap = (g: Game, c: Company) => (c.listed !== null ? c.price * c.shares : fair(g, c));
 export const perShare = (g: Game, c: Company) => cap(g, c) / c.shares;
@@ -119,9 +123,10 @@ function pay(g: Game, who: string, target: string, x: number) {
 function receive(g: Game, who: string, target: string, part: number, x: number) {
   if (who === YOU) {
     g.you.cash += x;
+    if (part > 0.9999) part = 1;
     const was = (g.you.cost[target] ?? 0) * part;
     g.you.cost[target] = (g.you.cost[target] ?? 0) - was;
-    if (part > 0.9999) delete g.you.cost[target];
+    if (part === 1) delete g.you.cost[target];
     g.flags.realised = (g.flags.realised ?? 0) + x - was;
   } else if (g.cos[who]) book.stakeSell(g.cos[who], target, part, x);
   else if (g.people[who]) g.people[who].other += x;
@@ -130,13 +135,15 @@ export const costOf = (g: Game, who: string, id: string) => (who === YOU ? (g.yo
 /** Move shares between two holders for money. */
 export function transfer(g: Game, c: Company, from: string, to: string, n: number, price: number) {
   const have = c.holders[from] ?? 0;
+  // a rest too small to matter goes with the sale
+  if (have - n < Math.max(0.5, have * 1e-4) && from !== MARKET) n = have;
   n = Math.min(n, have);
   if (n <= 0) return;
   const total = n * price;
   pay(g, to, c.id, total);
   receive(g, from, c.id, have ? n / have : 1, total);
   c.holders[from] = have - n;
-  if (c.holders[from] < 0.5 && from !== MARKET) delete c.holders[from];
+  if (n === have) delete c.holders[from];
   c.holders[to] = (c.holders[to] ?? 0) + n;
 }
 
@@ -402,7 +409,7 @@ export interface IpoResult {
   msg: string;
 }
 export function ipo(g: Game, c: Company, p: IpoPlan): IpoResult {
-  const base = fair(g, c);
+  const base = ipoValue(g, c);
   const d = ipoDemand(g, c, p) + gauss(g) * 0.1;
   if (d < 0.5) {
     book.expense(c, 'other', Math.min(c.books.cash * 0.5, base * 0.004 + 40e3));
@@ -519,7 +526,7 @@ export function mergePlan(g: Game, a: Company, b: Company): MergePlan {
     if (h === YOU || (g.cos[h] && yours(g, h)) || a.holders[h]) fresh += v;
     else cash += v;
   }
-  const rebrand = b.units.length * ({ coffee: 14e3, hotel: 60e3, taxi: 26e3, airline: 260e3 } as Record<string, number>)[a.sector] * (g.you.perks.includes('merge') ? 0.5 : 1);
+  const rebrand = b.units.length * (({ coffee: 14e3, hotel: 60e3, taxi: 26e3, airline: 260e3 } as Record<string, number>)[a.sector] ?? 0) * (g.you.perks.includes('merge') ? 0.5 : 1);
   return { cash, shares: fresh / perShare(g, a), rebrand, goodwill: 0 };
 }
 /** B disappears into A: locations, cash, debts, everything. */

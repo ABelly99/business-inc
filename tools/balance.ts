@@ -18,6 +18,8 @@ import { homePrice, worth } from '../src/sim/wealth';
 import { nextWeek } from '../src/sim/week';
 import type { Company, Game, Industry, UnitOf } from '../src/sim/types';
 
+declare const process: { argv: string[] };
+
 const YEARS = Number(process.argv[2] ?? 8);
 const SEEDS = Number(process.argv[3] ?? 3);
 const START = process.argv[4] ?? 'barista';
@@ -144,4 +146,6 @@ function play(seed: number) {
   }
 }
 const own0 = (g: Game) => mine(g).flatMap((c) => c.units).slice(0, 14).map((u) => `${SITE[u.site].name} (${AREAS[SITE[u.site].area].name}) ${u.kind} profit ${money(avg(u.hist.map((h) => h.p), 8))} spent ${money(u.spent)} ratings ${u.r4.map((x) => x.toFixed(1)).join('/')} known ${u.aw.toFixed(2)} mgr ${u.mgr ? overall(u.mgr.sk).toFixed(1) : '-'}`);
-for (let s = 1; s <= SEEDS; s++) play(s * 101);
+const ONE = process.argv.find((a) => a.startsWith('seed='));
+if (ONE) play(Number(ONE.slice(5)));
+else for (let s = 1; s <= SEEDS; s++) play(s * 101);

@@ -818,7 +818,11 @@ export const EVENTS: Ev[] = [
         return `Lawyers cost ${money(x)}, and the offer was withdrawn on a Sunday night. Buy more shares if you want to sleep better.`;
       }
       const n = c.holders[YOU] ?? 0;
-      b.books.cash += Math.max(0, n * (d.p as number) - b.books.cash);
+      const short = n * (d.p as number) - Math.max(0, b.books.cash);
+      if (short > 0) {
+        b.loans.push({ id: uid(g, 'l'), name: 'Takeover loan', left: short, rate: g.eco.rate + 0.02, weeks: 520, pay: short / 520 });
+        book.borrow(b, short);
+      }
       transfer(g, c, YOU, b.id, n, d.p as number);
       checkControl(g, c);
       news(g, 'top', `${b.name} swallows ${c.name}`, `${g.you.name} sold every share and was seen buying ice cream.`, { co: c.id, big: true });

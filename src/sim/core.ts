@@ -91,9 +91,10 @@ export const book = {
   },
   /** Sell a part (0..1) of a holding. */
   stakeSell(c: Company, id: string, part: number, got: number) {
+    if (part > 0.9999) part = 1;
     const was = (c.cost[id] ?? 0) * part;
     c.cost[id] = (c.cost[id] ?? 0) - was;
-    if (part > 0.9999) delete c.cost[id];
+    if (part === 1) delete c.cost[id];
     c.books.cash += got;
     c.books.stakes -= was;
     c.books.kept += got - was;
@@ -127,14 +128,18 @@ export interface Quote {
   total: number;
   weeks: number;
 }
-const FIT = [0, 58, 92, 140, 205, 300];
-const EQUIP = [0, 14e3, 27e3, 48e3, 84e3];
+/** dollars per square foot; every shop needs a counter, water and a door first */
+const FIT = [0, 60, 96, 148, 218, 320];
+const BASE_SQFT = 420;
+const EQUIP = [0, 16e3, 32e3, 58e3, 98e3];
 export const EQUIP_NAMES = ['', 'Basic machine', 'Two-group machine', 'Precision set', 'Showpiece bar'];
 export const LEVEL_NAMES = ['', 'Bare', 'Cosy', 'Designed', 'Refined', 'Lavish'];
-export const LICENCE = 420e3;
+export const LICENCE = 900e3;
+/** weeks of rent that a landlord keeps as security */
+const DEPOSIT_RENT = 8;
 /** weeks of lease that the owner of an aircraft wants in advance */
-export const DEPOSIT = 12;
-export const TRAINING = 28e3;
+export const DEPOSIT = 26;
+export const TRAINING = 90e3;
 /** Hotel land costs about what the map says, more in the best streets. */
 export const landOf = (site: string) => Math.round((SITE[site].price * 1.15) / 5e3) * 5e3;
 const cheap = (g: Game | null) => (g?.you.perks.includes('builder') ? 0.88 : 1);
@@ -145,9 +150,9 @@ export function quote(g: Game | null, site: string, kind: Industry, cfg: Unit['c
   const k = cheap(g);
   if (kind === 'coffee') {
     const c = cfg as CoffeeCfg;
-    b.push({ label: 'Interior', amt: s.size * FIT[c.level] * STYLE[c.style].cost * k * (perks?.has('store') ? 0.9 : 1), acct: 'fixed' });
+    b.push({ label: 'Interior', amt: (s.size + BASE_SQFT) * FIT[c.level] * STYLE[c.style].cost * k * (perks?.has('store') ? 0.9 : 1), acct: 'fixed' });
     b.push({ label: EQUIP_NAMES[c.equip], amt: EQUIP[c.equip], acct: 'fixed' });
-    b.push({ label: 'Rent deposit', amt: s.price * 7, acct: 'deposits' });
+    b.push({ label: 'Rent deposit', amt: s.price * DEPOSIT_RENT, acct: 'deposits' });
     weeks = c.level >= 4 ? 5 : c.level === 3 ? 4 : 3;
   } else if (kind === 'hotel') {
     const c = cfg as HotelCfg;
@@ -162,7 +167,7 @@ export function quote(g: Game | null, site: string, kind: Industry, cfg: Unit['c
     b.push({ label: 'Workshop and paint', amt: (14e3 + s.size * 900) * k, acct: 'fixed' });
     b.push({ label: 'Cars', amt: Object.entries(c.fleet).reduce((t, [m, q]) => t + CAR[m].price * q, 0) * (perks?.has('cars') ? 0.88 : 1), acct: 'fixed' });
     b.push({ label: 'Taxi licences', amt: n * permit, acct: 'permits' });
-    b.push({ label: 'Rent deposit', amt: s.price * 7, acct: 'deposits' });
+    b.push({ label: 'Rent deposit', amt: s.price * DEPOSIT_RENT, acct: 'deposits' });
     weeks = 2;
   } else {
     const c = cfg as AirCfg;
@@ -177,7 +182,7 @@ export function quote(g: Game | null, site: string, kind: Industry, cfg: Unit['c
   }
   return { bill: b, total: b.reduce((t, x) => t + x.amt, 0), weeks: Math.max(1, Math.round(weeks * (g?.you.perks.includes('fast') ? 0.67 : 1))) };
 }
-export const fitCost = (site: string, level: number, style: string) => SITE[site].size * FIT[level] * STYLE[style].cost;
+export const fitCost = (site: string, level: number, style: string) => (SITE[site].size + BASE_SQFT) * FIT[level] * STYLE[style].cost;
 export const equipCost = (n: number) => EQUIP[n];
 
 export function baseUnit(g: Game, co: string, site: string, n: number): UnitBase {
@@ -203,7 +208,7 @@ export function openUnit(g: Game, c: Company, u: Unit, perks?: Set<string>): Quo
   return q;
 }
 export const depositOf = (u: Unit): number =>
-  u.kind === 'coffee' || u.kind === 'taxi' ? u.rent * 7 : u.kind === 'airline' ? u.cfg.gates * GATE_RENT * 8 + u.cfg.planes.reduce((t, p) => t + (p.own ? 0 : PLANE[p.t].lease * DEPOSIT), 0) : 0;
+  u.kind === 'coffee' || u.kind === 'taxi' ? u.rent * DEPOSIT_RENT : u.kind === 'airline' ? u.cfg.gates * GATE_RENT * 8 + u.cfg.planes.reduce((t, p) => t + (p.own ? 0 : PLANE[p.t].lease * DEPOSIT), 0) : 0;
 /** What a buyer would pay today. */
 export function exitValue(g: Game, c: Company, u: Unit): { got: number; land: number; permits: number; dep: number; fixed: number } {
   const p = avg(u.hist.map((h) => h.p), 13);
