@@ -31,8 +31,8 @@ export const SEGS: Record<Industry, SegDef[]> = {
     { id: 'local', name: 'Neighbours', w: [1.4, 0.9, 1, 1], pe: 3.6, tol: 0.9 },
   ],
   airline: [
-    { id: 'biz', name: 'Business flyers', w: [0.7, 1.2, 1.4, 1.4], pe: 2.7, tol: 1.3 },
-    { id: 'leis', name: 'Holiday flyers', w: [1.3, 0.9, 0.8, 0.7], pe: 4.0, tol: 0.94 },
+    { id: 'biz', name: 'Business flyers', w: [0.7, 1.2, 1.4, 1.4], pe: 3.3, tol: 1.26 },
+    { id: 'leis', name: 'Holiday flyers', w: [1.3, 0.9, 0.8, 0.7], pe: 5.0, tol: 0.92 },
   ],
 };
 export const RATINGS: Record<Industry, [string, string, string, string]> = {
@@ -204,10 +204,10 @@ export interface PlaneType {
   note: string;
 }
 export const PLANES: PlaneType[] = [
-  { id: 'prop', name: 'Heron 72 turboprop', seats: 72, range: 1700, speed: 510, fuel: 2.4, crew: 1040, care: 790, land: 1150, lease: 23e3, price: 8.6e6, model: 'prop', note: 'Short hops, small bills.' },
-  { id: 'jet', name: 'Swift 170', seats: 172, range: 5200, speed: 800, fuel: 4.7, crew: 1480, care: 1130, land: 2700, lease: 98e3, price: 38e6, model: 'narrow', note: 'The workhorse of every network.' },
-  { id: 'long', name: 'Swift 210 Long', seats: 206, range: 7600, speed: 810, fuel: 5.0, crew: 1680, care: 1230, land: 3200, lease: 128e3, price: 51e6, model: 'narrow', note: 'Reaches Europe with a single aisle.' },
-  { id: 'wide', name: 'Albatross 300', seats: 304, range: 14500, speed: 870, fuel: 8.5, crew: 2950, care: 2200, land: 6800, lease: 290e3, price: 118e6, model: 'wide', note: 'Any city on earth, if you can fill it.' },
+  { id: 'prop', name: 'Heron 72 turboprop', seats: 72, range: 1700, speed: 510, fuel: 2.4, crew: 1100, care: 860, land: 1100, lease: 26e3, price: 8.6e6, model: 'prop', note: 'Short hops, small bills.' },
+  { id: 'jet', name: 'Swift 170', seats: 172, range: 5200, speed: 800, fuel: 4.7, crew: 1800, care: 1400, land: 2900, lease: 160e3, price: 38e6, model: 'narrow', note: 'The workhorse of every network.' },
+  { id: 'long', name: 'Swift 210 Long', seats: 206, range: 7600, speed: 810, fuel: 5.0, crew: 2050, care: 1550, land: 3400, lease: 225e3, price: 51e6, model: 'narrow', note: 'Reaches Europe with a single aisle.' },
+  { id: 'wide', name: 'Albatross 300', seats: 304, range: 14500, speed: 870, fuel: 8.5, crew: 3300, care: 2500, land: 7000, lease: 370e3, price: 118e6, model: 'wide', note: 'Any city on earth, if you can fill it.' },
 ];
 export const PLANE = Object.fromEntries(PLANES.map((p) => [p.id, p]));
 export interface CityDef {

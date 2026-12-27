@@ -64,6 +64,34 @@ export const RIVALS: RivalDef[] = [
   R('circle', 'Great Circle Airways', 'airline', 0x8a1c2b, 'globe-hemisphere-west', 'GCA', { p_vale: 41, merrick: 9, mkt: 50 }, true, { skill: 7.5, style: 'premium', appetite: 0.4, boss: 'p_vale', tagline: 'The long way, done properly' }, ['long', 'long', 'jet', 'jet', 'wide']),
 ];
 
+/** People who start something new when the city has room for it. */
+export const NEWCOMERS: Record<Industry, { name: string; color: number; glyph: Glyph; tag: string }[]> = {
+  coffee: [
+    { name: 'Paper Moon Coffee', color: 0x4a5fa8, glyph: 'moon-stars', tag: 'Open when you are' },
+    { name: 'Tin Cup', color: 0x7a7f87, glyph: 'coffee', tag: 'No nonsense, one size' },
+    { name: 'Northlight Roasters', color: 0x2f7f86, glyph: 'compass', tag: 'Roasted this morning' },
+    { name: 'Marigold', color: 0xd99a00, glyph: 'flower', tag: 'Coffee with flowers' },
+    { name: 'Second Pour', color: 0x7b3f61, glyph: 'waves', tag: 'The second cup is the good one' },
+  ],
+  hotel: [
+    { name: 'The Quiet Hour', color: 0x3d5a80, glyph: 'moon-stars', tag: 'Phones off, please' },
+    { name: 'Copperline Hotels', color: 0xa85b2a, glyph: 'key', tag: 'Warm metal, warm rooms' },
+    { name: 'Little Atlas', color: 0x35714f, glyph: 'globe-hemisphere-west', tag: 'Rooms for people with maps' },
+    { name: 'Hotel Union', color: 0x8d2f3c, glyph: 'star-four', tag: 'Everybody is welcome' },
+  ],
+  taxi: [
+    { name: 'Magpie Rides', color: 0x3b3f8c, glyph: 'bird', tag: 'Shiny and quick' },
+    { name: 'Bluebird Cars', color: 0x2479c4, glyph: 'butterfly', tag: 'Good morning, all day' },
+    { name: 'Tortoise & Hare', color: 0x4d7c2a, glyph: 'rabbit', tag: 'One of us is fast' },
+    { name: 'Meterhead', color: 0xb0472f, glyph: 'steering-wheel', tag: 'Honest to the cent' },
+  ],
+  airline: [
+    { name: 'Pelican Air', color: 0x2a8c82, glyph: 'boat', tag: 'Room for your bags' },
+    { name: 'Northwind', color: 0x3c4f76, glyph: 'wind', tag: 'Colder places, warmer people' },
+    { name: 'Lark Airways', color: 0xc25a1f, glyph: 'feather', tag: 'First flight out' },
+  ],
+};
+
 export interface FirmDef {
   id: string;
   name: string;

@@ -1,6 +1,6 @@
 /** People who decide for you: managers, executives, a chief executive. Rivals use the same brains. */
 import { AREAS, SITE, SITES } from '../city/grid';
-import { bestRoutes, amenPick, autoUnit, fillHours, freeHours, startStaff, usualRate } from './auto';
+import { amenPick, autoUnit, fillHours, network, replan, startStaff, usualRate } from './auto';
 import { creditLeft, borrow, LOANS, repay } from './bank';
 import { avg, book, exitValue, closeUnit, makeUnit, openUnit, quote, TRAINING, DEPOSIT, uid } from './core';
 import { AMENITIES, CAMPAIGNS, CARS, LABS, PLANE, STARS } from './data/offers';
@@ -133,19 +133,16 @@ export function invest(g: Game, c: Company, u: Unit, money: number): { what: str
   w.go();
   return { what: w.what, cost: w.cost };
 }
-/** One more aircraft and the cities it should serve. */
-export function growFleet(g: Game, c: Company, u: UnitOf<'airline'>, money: number): string | null {
+/** One more aircraft, when the plan with it earns clearly more than its lease. */
+export function growFleet(g: Game, c: Company, u: UnitOf<'airline'>, money: number, skill = 7): string | null {
   const off = groupPerk(g, c, 'planes') ? 0.88 : 1;
+  const base = network(g, c, u, u.cfg.planes, 10).profit;
   let win: { t: string; gain: number; cost: number } | null = null;
   for (const t of ['prop', 'jet', 'long', 'wide']) {
     const cost = PLANE[t].lease * DEPOSIT + TRAINING;
     if (cost > money) continue;
-    const x = structuredClone(u);
-    x.cfg.planes.push({ id: 'try', t, own: false, cond: 1 });
-    const hours = freeHours(c, x, t);
-    const best = bestRoutes(g, c, x, t, 3, hours);
-    const gain = best.reduce((s, b, i) => s + Math.max(0, b.gain) * [0.8, 0.35, 0.2][i], 0) - PLANE[t].lease * off * 0.5;
-    if (gain > 9000 && (!win || gain / cost > win.gain / win.cost)) win = { t, gain, cost };
+    const gain = network(g, c, u, [...u.cfg.planes, { t, cond: 1 }], 10).profit - base - PLANE[t].lease * off;
+    if (gain > 5000 + PLANE[t].lease * 0.06 && (!win || gain / cost > win.gain / win.cost)) win = { t, gain, cost };
   }
   if (!win) return null;
   book.buy(c, 'deposits', PLANE[win.t].lease * DEPOSIT);
@@ -153,8 +150,29 @@ export function growFleet(g: Game, c: Company, u: UnitOf<'airline'>, money: numb
   u.book += TRAINING;
   u.spent += win.cost;
   u.cfg.planes.push({ id: uid(g, 'a'), t: win.t, own: false, cond: 1 });
-  fillHours(g, c, u, 3);
+  if (!replan(g, c, u, skill)) fillHours(g, c, u, 2);
   return PLANE[win.t].name;
+}
+/** Give back the aircraft that earns least when the airline bleeds. */
+export function shrinkFleet(g: Game, c: Company, u: UnitOf<'airline'>): string | null {
+  if (u.cfg.planes.length < 2) return null;
+  const base = network(g, c, u, u.cfg.planes, 10).profit;
+  let win: { t: string; gain: number } | null = null;
+  for (const t of new Set(u.cfg.planes.map((p) => p.t))) {
+    const rest = [...u.cfg.planes];
+    rest.splice(rest.findIndex((p) => p.t === t), 1);
+    const gain = PLANE[t].lease - (base - network(g, c, u, rest, 10).profit);
+    if (gain > 4000 && (!win || gain > win.gain)) win = { t, gain };
+  }
+  if (!win) return null;
+  const i = u.cfg.planes.findIndex((p) => p.t === (win as { t: string }).t);
+  const p = u.cfg.planes[i];
+  u.cfg.planes.splice(i, 1);
+  const d = Math.min(c.books.deposits, PLANE[p.t].lease * DEPOSIT);
+  book.sell(c, 'deposits', d, d * 0.6);
+  for (const r in u.cfg.routes) if (!u.cfg.planes.some((q) => q.t === u.cfg.routes[r].t)) delete u.cfg.routes[r];
+  replan(g, c, u, 9);
+  return PLANE[p.t].name;
 }
 
 // ---------- new locations ----------
@@ -265,11 +283,7 @@ export function staffWork(g: Game, c: Company) {
       if (d) {
         const done = autoUnit(g, c, u, d.sk, u.mgr && u.auto ? u.stance : stance, { only: d.only });
         if (done.length) say(g, u, `Changed ${list(done)}`, d.by);
-        if (u.kind === 'airline' && d.only.includes('product') && (g.week + hash(u.id)) % 8 === 0) {
-          const n = Object.keys(u.cfg.routes).length;
-          fillHours(g, c, u, 1);
-          if (Object.keys(u.cfg.routes).length > n) say(g, u, 'Opened a new route', d.by);
-        }
+        if (u.kind === 'airline' && d.only.includes('product') && (g.week + hash(u.id)) % 12 === 0 && replan(g, c, u, d.sk.product)) say(g, u, 'Wrote a new timetable', d.by);
       }
     }
     const coo = free('coo');
@@ -385,16 +399,22 @@ export function rivalWeek(g: Game, c: Company, tell: (t: string, b: string, sec:
   const cash = c.books.cash;
   if (c.sector === 'airline') {
     const u = c.units[0] as UnitOf<'airline'> | undefined;
-    if (u && u.build <= 0 && (g.week + hash(c.id)) % 17 === 0) {
-      fillHours(g, c, u, 1);
-      if (income > 20e3 && cash > 2.5e6 && chance(g, p.appetite * g.eco.conf) && u.cfg.planes.length < 14) {
-        const t = growFleet(g, c, u, cash * 0.6);
+    if (u && u.build <= 0 && (g.week + hash(c.id)) % 13 === 0) {
+      replan(g, c, u, q);
+      if (income < 0 && u.cfg.planes.length > 2 && g.week > 13) {
+        const t = shrinkFleet(g, c, u);
+        if (t) tell(`${c.name} parks a ${t}`, 'The aircraft goes back to its owner. The coffee on board stays.', 'business');
+      } else if (income > 20e3 && cash > 2.5e6 && chance(g, p.appetite * g.eco.conf) && u.cfg.planes.length < 14) {
+        const t = growFleet(g, c, u, cash * 0.6, q);
         if (t) tell(`${c.name} adds a ${t}`, `${c.name} grows its fleet at JFK to ${u.cfg.planes.length} aircraft.`, 'business');
       }
     }
-  } else if ((g.week + hash(c.id)) % 9 === 0 && chance(g, p.appetite * g.eco.conf)) {
-    const most = { coffee: 15, hotel: 8, taxi: 6 }[c.sector as 'coffee'] ?? 6;
-    if (c.units.length < most) {
+  } else if ((g.week + hash(c.id)) % 13 === 0 && chance(g, p.appetite * g.eco.conf)) {
+    const most = { coffee: 12, hotel: 7, taxi: 5 }[c.sector as 'coffee'] ?? 6;
+    // the city always keeps free addresses for you
+    const kind = c.sector as Industry;
+    const all = SITES.filter((s) => s.kind === KIND_SITE[kind]).length;
+    if (c.units.length < most && freeSites(g, kind).length > all * 0.36) {
       const idea = scout(g, c, c.sector as Industry, cash * 0.75, q, 6);
       if (idea && idea.back < (c.sector === 'hotel' ? 170 : 90)) {
         openIdea(g, c, idea, q);

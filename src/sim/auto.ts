@@ -1,10 +1,10 @@
 /** Decisions that managers, executives and rivals make. They use the same forecasts that the player sees. */
 import { SITE } from '../city/grid';
-import { AMENITIES, CABINS, CITIES, FOCUS, PRODUCTS, PROMOS, STARS } from './data/offers';
+import { AMENITIES, CABINS, CITIES, FOCUS, PLANE, PRODUCTS, PROMOS, STARS } from './data/offers';
 import {
-  airHours, airNeed, amenSlots, around, cloneUnit, crewNeed, GATE_FLIGHTS, has, hotelNeed, hotelRef, menuSlots, reaches, rotation, settled,
+  AIR_SALES, airCtx, airHours, airNeed, amenSlots, around, cloneUnit, crewNeed, GATE_FLIGHTS, GATE_RENT, has, HOURSWK, hotelNeed, hotelRef, leg, menuSlots, PAY, reaches, rotation, settled,
 } from './eval';
-import type { Around } from './eval';
+import type { AirCtx } from './eval';
 import { clamp, gauss } from './rng';
 import type { Company, Game, HotelCfg, Lvl, Skills, Stance, Unit, UnitEval, UnitOf } from './types';
 
@@ -67,17 +67,12 @@ export function dials(co: Company, u: Unit, fine = false): Dial[] {
     out.push({ field: 'people', label: 'wages', tries: wages });
     out.push({ field: 'product', label: 'area', tries: FOCUS.map((f) => (x: Unit) => x.kind === 'taxi' && (x.cfg.focus = f.id)) });
   } else {
-    const h = airHours(co, u.cfg);
-    for (const id in u.cfg.routes) {
-      const r = u.cfg.routes[id];
-      const spare = h[r.t][1] - h[r.t][0] + r.n * rotation(co, r.t, id);
-      const most = Math.max(1, Math.floor(spare / rotation(co, r.t, id)));
-      out.push({
-        field: 'product', label: 'timetable',
-        tries: [...new Set([r.n - 1, r.n - 2, r.n + 1, r.n + 2, Math.round(r.n * 0.75), Math.round(r.n * 1.35), most])].filter((n) => n >= 1 && n <= most && n !== r.n).map((n) => (x: Unit) => x.kind === 'airline' && (x.cfg.routes[id].n = n)),
-      });
-      out.push({ field: 'numbers', label: `fares`, tries: mults.map((m) => (x) => x.kind === 'airline' && (x.cfg.routes[id].fare = clamp(step(x.cfg.routes[id].fare * m, 0.01), 0.5, 2.2))) });
-    }
+    out.push({
+      field: 'numbers', label: 'fares',
+      tries: mults.map((m) => (x) => {
+        if (x.kind === 'airline') for (const id in x.cfg.routes) x.cfg.routes[id].fare = clamp(step(x.cfg.routes[id].fare * m, 0.01), 0.5, 2.2);
+      }),
+    });
     out.push({ field: 'people', label: 'ground crew', tries: staffTries(u.staff.n) });
     out.push({ field: 'people', label: 'wages', tries: wages });
     out.push({ field: 'product', label: 'cabin', tries: CABINS.map((_, i) => (x: Unit) => x.kind === 'airline' && (x.cfg.cabin = i as 0 | 1 | 2)) });
@@ -144,41 +139,123 @@ export interface RouteIdea {
   /** extra weekly profit for the airline */
   gain: number;
 }
-/** The best timetable and fare for a new city with the free hours of a type. */
-export function routeIdea(g: Game, co: Company, u: UnitOf<'airline'>, type: string, city: string, hours: number, ar?: Around, now?: number): RouteIdea | null {
-  const rot = rotation(co, type, city);
-  const most = Math.floor(hours / rot);
-  if (!reaches(type, city) || most < 1) return null;
-  const a = ar ?? around(g, co, u);
-  const was = now ?? settled(g, co, u, 5, a).profit;
-  let best: RouteIdea | null = null;
-  const seen = new Set<number>();
-  for (const part of [0.2, 0.4, 0.6, 0.8, 1]) {
-    const n = Math.max(1, Math.round(most * part));
-    if (seen.has(n)) continue;
-    seen.add(n);
-    for (const fare of [0.9, 1.05, 1.2]) {
-      const c = cloneUnit(u);
-      c.cfg.routes[city] = { ...freshRoute(g, type, n), fare };
-      c.staff.n = Math.max(c.staff.n, Math.round(airNeed(flightsOf(c), flightsOf(c) * 200)));
-      c.cfg.gates = Math.max(c.cfg.gates, Math.ceil(flightsOf(c) / GATE_FLIGHTS));
-      const gain = settled(g, co, c, 5, a).profit - was;
-      if (!best || gain > best.gain) best = { city, t: type, n, fare, gain };
+const STEPS = [2, 3, 5, 7, 9, 12, 15, 19, 24, 30, 37];
+const FARES = [0.8, 0.92, 1.05, 1.2, 1.38];
+/** What a route adds, with its share of gates, ground crew and sales costs. */
+const worthOfLeg = (x: AirCtx, id: string, t: string, n: number, fare: number, aw: number) => {
+  const l = leg(x, id, t, n, fare, aw);
+  return l.rev * (1 - AIR_SALES) - l.cost - n * (GATE_RENT / GATE_FLIGHTS + 0.16 * PAY.airline) - (2 * l.pax * PAY.airline) / 1100;
+};
+const bestFare = (x: AirCtx, id: string, t: string, n: number, aw: number, fares = FARES): [number, number] => {
+  let w = -1e12;
+  let f = 1;
+  for (const k of fares) {
+    const p = worthOfLeg(x, id, t, n, k, aw);
+    if (p > w) [w, f] = [p, k];
+  }
+  return [w, f];
+};
+/** Good cities for the free hours of one type, best first. */
+export function bestRoutes(g: Game, co: Company, u: UnitOf<'airline'>, type: string, k = 3, hours = freeHours(co, u, type)): RouteIdea[] {
+  const x = airCtx(g, co, u, around(g, co, u));
+  const out: RouteIdea[] = [];
+  for (const c of CITIES) {
+    if (u.cfg.routes[c.id] || !reaches(type, c.id)) continue;
+    const most = Math.floor(hours / rotation(co, type, c.id));
+    let best: RouteIdea | null = null;
+    for (const n of new Set([...STEPS.filter((v) => v < most), Math.min(most, 37)])) {
+      if (n < 1) continue;
+      const [gain, fare] = bestFare(x, c.id, type, n, 0.8);
+      if (!best || gain > best.gain) best = { city: c.id, t: type, n, fare, gain };
+    }
+    if (best) out.push(best);
+  }
+  return out.sort((a, b) => b.gain - a.gain).slice(0, k);
+}
+export interface Network {
+  routes: Record<string, { t: string; n: number; fare: number }>;
+  /** weekly profit before leases and fixed costs */
+  profit: number;
+}
+/** Spread the flying hours of a fleet over the map: always the next step that earns most per hour. */
+export function network(g: Game, co: Company, u: UnitOf<'airline'>, fleet: { t: string; cond: number }[], skill = 10): Network {
+  const x = airCtx(g, co, u, around(g, co, u));
+  const free: Record<string, number> = {};
+  for (const p of fleet) free[p.t] = (free[p.t] ?? 0) + HOURSWK[p.t] * (0.86 + 0.14 * p.cond);
+  const blur = ((10 - skill) / 10) * 0.22;
+  // profit of every sensible timetable, once
+  const table: { id: string; t: string; rot: number; p: number[]; f: number[] }[] = [];
+  for (const t in free) {
+    for (const c of CITIES) {
+      if (!reaches(t, c.id)) continue;
+      const had = u.cfg.routes[c.id];
+      const k = (1 + gauss(g) * blur) * (had?.t === t ? 1.08 : 1);
+      const p: number[] = [];
+      const f: number[] = [];
+      for (const n of STEPS) {
+        const [w, fare] = bestFare(x, c.id, t, n, Math.max(0.78, had?.aw ?? 0));
+        p.push(w > 0 ? w * k : w);
+        f.push(fare);
+      }
+      if (Math.max(...p) > 1200) table.push({ id: c.id, t, rot: rotation(co, t, c.id), p, f });
     }
   }
-  return best;
+  const at: Record<string, { row: (typeof table)[number]; i: number }> = {};
+  for (let guard = 0; guard < 200; guard++) {
+    let win: { row: (typeof table)[number]; i: number; rate: number } | null = null;
+    for (const row of table) {
+      const now = at[row.id];
+      if (now && now.row !== row) continue;
+      const i0 = now ? now.i : -1;
+      const p0 = now ? row.p[i0] : 0;
+      const n0 = now ? STEPS[i0] : 0;
+      for (let i = i0 + 1; i < STEPS.length; i++) {
+        const h = (STEPS[i] - n0) * row.rot;
+        if (h > free[row.t]) break;
+        const rate = (row.p[i] - p0) / h;
+        if (rate > 0 && row.p[i] - p0 > 400 && (!win || rate > win.rate)) win = { row, i, rate };
+      }
+    }
+    if (!win) break;
+    const now = at[win.row.id];
+    free[win.row.t] -= (STEPS[win.i] - (now ? STEPS[now.i] : 0)) * win.row.rot;
+    at[win.row.id] = { row: win.row, i: win.i };
+  }
+  const routes: Network['routes'] = {};
+  let profit = 0;
+  for (const id in at) {
+    const { row, i } = at[id];
+    const f0 = row.f[i];
+    const [w, fare] = bestFare(x, id, row.t, STEPS[i], 0.8, [f0 * 0.94, f0, f0 * 1.06]);
+    routes[id] = { t: row.t, n: STEPS[i], fare: Math.round(fare * 100) / 100 };
+    profit += w;
+  }
+  return { routes, profit };
 }
-export function bestRoutes(g: Game, co: Company, u: UnitOf<'airline'>, type: string, k = 3, hours = freeHours(co, u, type)): RouteIdea[] {
-  const a = around(g, co, u);
-  const was = settled(g, co, u, 5, a).profit;
-  return CITIES.filter((c) => !u.cfg.routes[c.id])
-    .map((c) => routeIdea(g, co, u, type, c.id, hours, a, was))
-    .filter((x): x is RouteIdea => !!x)
-    .sort((x, y) => y.gain - x.gain)
-    .slice(0, k);
+/** Put a plan into practice: timetable, gates and ground crew. */
+export function fly(g: Game, u: UnitOf<'airline'>, plan: Network['routes']) {
+  const was = u.cfg.routes;
+  u.cfg.routes = Object.fromEntries(Object.entries(plan).map(([id, p]) => [id, { ...(was[id] ?? freshRoute(g, p.t, p.n)), ...p }]));
+  const f = flightsOf(u);
+  u.cfg.gates = Math.max(1, Math.ceil(f / GATE_FLIGHTS));
+  u.staff.n = Math.max(4, Math.round(airNeed(f, Object.entries(plan).reduce((t, [, p]) => t + 2 * p.n * PLANE[p.t].seats * 0.78, 0))));
 }
-/** Fill free aircraft hours with the most profitable cities. */
-export function fillHours(g: Game, co: Company, u: UnitOf<'airline'>, tries = 3) {
+/** Rework the whole timetable when that is clearly better than the current one. */
+export function replan(g: Game, co: Company, u: UnitOf<'airline'>, skill: number): boolean {
+  const n = network(g, co, u, u.cfg.planes, skill);
+  const t = cloneUnit(u);
+  fly(g, t, n.routes);
+  const ar = around(g, co, u);
+  const now = settled(g, co, u, 4, ar);
+  if (settled(g, co, t, 4, ar).profit < now.profit + Math.abs(now.rev) * 0.012) return false;
+  u.cfg.routes = t.cfg.routes;
+  u.cfg.gates = t.cfg.gates;
+  u.staff.n = t.staff.n;
+  return true;
+}
+/** Use free hours for the best new cities, without touching the existing timetable. */
+export function fillHours(g: Game, co: Company, u: UnitOf<'airline'>, tries = 3): string[] {
+  const done: string[] = [];
   for (let i = 0; i < tries; i++) {
     let win: RouteIdea | null = null;
     for (const t of new Set(u.cfg.planes.map((p) => p.t))) {
@@ -189,7 +266,9 @@ export function fillHours(g: Game, co: Company, u: UnitOf<'airline'>, tries = 3)
     u.cfg.routes[win.city] = { ...freshRoute(g, win.t, win.n), fare: win.fare };
     u.cfg.gates = Math.max(u.cfg.gates, Math.ceil(flightsOf(u) / GATE_FLIGHTS));
     u.staff.n = Math.max(u.staff.n, Math.round(airNeed(flightsOf(u), flightsOf(u) * 200)));
+    done.push(win.city);
   }
+  return done;
 }
 
 // ---------- sensible starting points ----------

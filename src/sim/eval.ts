@@ -167,12 +167,13 @@ export interface Around {
   link: number;
   perks: Set<string>;
   tired: number;
+  sky?: Record<string, [number, number]>;
 }
 export function around(g: Game, c: Company, u: Unit): Around {
   const perks = new Set<string>();
   for (const x of group(g, c.id)) if (x.ext?.perk) perks.add(x.ext.perk);
   const help = !c.ai && g.you.perks.includes('chain') ? 1.33 : 1;
-  return { comp: pull(g, u), link: linkSum(links(g, u)) * help, perks, tired: stretch(g, c, u) };
+  return { comp: pull(g, u), link: linkSum(links(g, u)) * help, perks, tired: stretch(g, c, u), sky: u.kind === 'airline' ? sky(g, c.id) : undefined };
 }
 /** The economy as a company feels it. */
 const feel = (g: Game, c: Company) => (!c.ai && g.you.perks.includes('crisis') && g.eco.conf < 1 ? { ...g.eco, conf: 1 - (1 - g.eco.conf) * 0.67 } : g.eco);
@@ -531,128 +532,171 @@ export function airHours(co: Company, c: UnitOf<'airline'>['cfg']): Record<strin
 /** Desk, ground handling and local marketing at the other end. */
 export const station = (city: string) => Math.round(4500 + 2.2 * KM[city]);
 export const airNeed = (freq: number, pax: number) => 5 + freq * 0.16 + pax / 1100;
+/** Share of all travellers who think about a smaller airline at all. */
+const AIR_DEMAND = 1.35;
+/** Airport tax for every passenger. */
+const AIR_FEE = 13;
+export const AIR_SALES = 0.1;
+export const LOUNGE = [0, 9e3, 24e3, 52e3];
+/** Control room, safety and spare parts: a base sum and one for every type of aircraft. */
+export const AIR_BASE = 9e3;
+export const AIR_TYPE = 8e3;
 export const GATE_FLIGHTS = 48;
 export const GATE_RENT = 8600;
-function airline(g: Game, co: Company, u: UnitOf<'airline'>, ar: Around): UnitEval {
+/** Attraction of the other airlines on every city, so that it is only added up once. */
+export function sky(g: Game, co: string): Record<string, [number, number]> {
+  const out: Record<string, [number, number]> = {};
+  for (const id of g.order) {
+    const o = g.cos[id];
+    if (!o || o.dead || id === co || o.sector !== 'airline') continue;
+    for (const v of o.units) {
+      const q = v.last?.routes;
+      if (v.kind !== 'airline' || !q) continue;
+      for (const city in q) {
+        const aw = 0.35 + 0.65 * (v.cfg.routes[city]?.aw ?? 0.5);
+        out[city] ??= [0, 0];
+        out[city][0] += (q[city].att[0] ?? 0) * aw;
+        out[city][1] += (q[city].att[1] ?? 0) * aw;
+      }
+    }
+  }
+  return out;
+}
+/** Everything about an airline that is the same for all of its routes. */
+export interface AirCtx {
+  su: number;
+  conf: number;
+  tour: number;
+  hol: number;
+  cabin: number;
+  seats: number;
+  paxCost: number;
+  fuel: number;
+  care: number;
+  lounge: number;
+  allied: number;
+  brand: number;
+  link: number;
+  promo: number[];
+  r4: number[];
+  sky: Record<string, [number, number]>;
+}
+export function airCtx(g: Game, co: Company, u: UnitOf<'airline'>, ar: Around, promo = promoOf(u).seg): AirCtx {
   const c = u.cfg;
   const eco = feel(g, co);
-  const su = summer(g.week);
   const cab = CABINS[c.cabin];
+  const cond = c.planes.length ? c.planes.reduce((t, p) => t + p.cond, 0) / c.planes.length : 1;
+  const w = g.week % 52;
+  return {
+    su: summer(g.week), conf: 0.4 + 0.6 * eco.conf, tour: eco.tour, hol: w >= 46 && w <= 51 ? 0.12 : w < 6 ? -0.08 : 0, cabin: cab.q, seats: cab.seats * (has(co, 'slim') ? 1.06 : 1), paxCost: cab.pax * 11,
+    fuel: eco.fuel * (has(co, 'wing') ? 0.94 : 1) * (ar.perks.has('fuel') ? 0.88 : 1), care: 1.35 - 0.35 * cond, lounge: c.lounge, allied: has(co, 'alliance') ? 0.14 : 0, brand: co.brand, link: ar.link, promo, r4: u.r4,
+    sky: ar.sky ?? {},
+  };
+}
+export interface Leg extends RouteEval {
+  fuel: number;
+  crew: number;
+  care: number;
+  /** meals, bags, sales */
+  serve: number;
+  seg: SegResult[];
+  why: Driver[];
+  known: number;
+}
+/** One city: `f` return flights a week with one type of aircraft. */
+export function leg(x: AirCtx, id: string, type: string, f: number, fareK: number, aw: number): Leg {
+  const city = CITY[id];
+  const t = PLANE[type];
+  const km = KM[id];
+  const block = km / t.speed + 0.62;
+  const seats = f * t.seats * x.seats;
+  const W = city.dem * AIR_DEMAND * (1 + city.season * x.su * 0.55 + x.hol);
+  const P = [W * city.biz * x.conf, W * (1 - city.biz) * (0.5 + 0.5 * x.tour) * x.conf];
+  const o = x.sky[id];
+  const comp = [city.comp * 1.3 + (o ? o[0] : 0), city.comp * 1.1 + (o ? o[1] : 0)];
+  const T: Terms[] = SEGS.airline.map((d, i) => ({
+    price: dear(d.pe, fareK / d.tol),
+    a: 0.3 * d.w[1] * (x.r4[1] - 3),
+    b: 0.3 * d.w[2] * (x.r4[2] - 3),
+    c: 0.46 * d.w[3] * Math.log(Math.max(1, f) / 9),
+    offer: x.allied + (i === 0 ? 0.09 * x.lounge : 0.02 * x.lounge),
+    promo: x.promo[i],
+    brand: 0.5 * x.brand - 0.06,
+    link: x.link,
+  }));
+  const m = choose('airline', P, T, 1.7, comp);
+  const known = 0.35 + 0.65 * aw;
+  const want = m.want * known;
+  const pax = fill(want, seats * 0.97, 5);
+  const mixB = m.seg[0].n / (m.seg[0].n + m.seg[1].n || 1);
+  const fare = refFare(id) * fareK * (mixB * 1.3 + (1 - mixB) * 0.86);
+  const rev = 2 * pax * fare * 1.045;
+  const fuel = 2 * f * km * t.fuel * x.fuel;
+  const crew = 2 * f * block * t.crew;
+  const care = 2 * f * (block * t.care * x.care + t.land) + 2 * pax * AIR_FEE + station(id);
+  const serve = 2 * pax * x.paxCost * (1 + km / 5500);
+  const cost = fuel + crew + care + serve;
+  return { freq: f, seats, pax, lf: seats ? pax / seats : 0, rev, cost, profit: rev - cost, att: m.att, fare, want, fuel, crew, care, serve, seg: m.seg, why: m.why, known };
+}
+function airline(g: Game, co: Company, u: UnitOf<'airline'>, ar: Around): UnitEval {
+  const c = u.cfg;
   const pr = promoOf(u);
-  const ln = ar.link;
-  const wing = has(co, 'wing') ? 0.94 : 1;
-  const air = ar.perks.has('planes') ? 0.88 : 1;
-  const gas = ar.perks.has('fuel') ? 0.88 : 1;
+  const x = airCtx(g, co, u, ar, pr.seg);
+  const cab = CABINS[c.cabin];
   const hours = airHours(co, c);
   const cond = c.planes.length ? c.planes.reduce((t, p) => t + p.cond, 0) / c.planes.length : 1;
-  const plan: Record<string, { freq: number; seats: number; fuel: number; crew: number; care: number; land: number }> = {};
   let flights = 0;
   let cut = 1;
+  const freq: Record<string, number> = {};
   for (const id in c.routes) {
     const r = c.routes[id];
     const [need, have] = hours[r.t];
     const k = need > have ? have / need : 1;
     const f = reaches(r.t, id) ? r.n * k : 0;
-    if (f <= 0.01) continue;
-    cut = Math.min(cut, k);
-    const t = PLANE[r.t];
-    const km = KM[id];
-    const block = km / t.speed + 0.62;
-    plan[id] = {
-      freq: f,
-      seats: f * t.seats * cab.seats * (has(co, 'slim') ? 1.06 : 1),
-      fuel: 2 * f * km * t.fuel * eco.fuel * wing * gas,
-      crew: 2 * f * block * t.crew,
-      care: 2 * f * block * t.care * (1.35 - 0.35 * cond),
-      land: 2 * f * t.land,
-    };
-    flights += f;
+    freq[id] = f > 0.01 ? f : 0;
+    if (freq[id]) cut = Math.min(cut, k);
+    flights += freq[id];
   }
   const room = flights > c.gates * GATE_FLIGHTS ? (c.gates * GATE_FLIGHTS) / flights : 1;
   const routes: Record<string, RouteEval> = {};
-  let vol = 0;
-  let want = 0;
-  let cap = 0;
-  let rev = 0;
-  let goods = 0;
-  let crew = 0;
-  let care = 0;
-  let freqSum = 0;
-  let fareSum = 0;
+  let [vol, want, cap, rev, goods, crew, care, freqSum, fareSum, whyW] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   const seg: SegResult[] = SEGS.airline.map((d) => ({ id: d.id, n: 0, share: 0, plus: '', minus: '' }));
   const whyAcc: Record<string, number> = {};
-  let whyW = 0;
-  const conf = 0.4 + 0.6 * eco.conf;
   for (const id in c.routes) {
     const r = c.routes[id];
-    const city = CITY[id];
-    const pl = plan[id];
-    if (!pl) {
+    if (!freq[id]) {
       routes[id] = { freq: 0, seats: 0, pax: 0, lf: 0, rev: 0, cost: 0, profit: 0, att: [0, 0], fare: refFare(id) * r.fare, want: 0 };
       continue;
     }
-    const freq = pl.freq * room;
-    const seats = pl.seats * room;
-    const W = city.dem * 0.43 * (1 + city.season * su * 0.55);
-    const P = [W * city.biz * conf, W * (1 - city.biz) * (0.5 + 0.5 * eco.tour) * (0.4 + 0.6 * eco.conf)];
-    const comp = [city.comp * 1.3, city.comp * 1.1];
-    for (const oid of g.order) {
-      const o = g.cos[oid];
-      if (!o || o.dead || o.id === co.id) continue;
-      for (const v of o.units) {
-        const q = v.last?.routes?.[id];
-        if (v.kind !== 'airline' || !q) continue;
-        const aw = 0.35 + 0.65 * (v.cfg.routes[id]?.aw ?? 0.5);
-        comp[0] += (q.att[0] ?? 0) * aw;
-        comp[1] += (q.att[1] ?? 0) * aw;
-      }
-    }
-    const T: Terms[] = SEGS.airline.map((d, i) => ({
-      price: dear(d.pe, r.fare / d.tol),
-      a: 0.3 * d.w[1] * (u.r4[1] - 3),
-      b: 0.3 * d.w[2] * (u.r4[2] - 3),
-      c: 0.36 * d.w[3] * Math.log(Math.max(1, freq) / 8),
-      offer: (has(co, 'alliance') ? 0.14 : 0) + (i === 0 ? 0.09 * c.lounge : 0.02 * c.lounge),
-      promo: pr.seg[i],
-      brand: 0.9 * co.brand - 0.08,
-      link: ln,
-    }));
-    const m = choose('airline', P, T, 1.7, comp);
-    const known = 0.35 + 0.65 * r.aw;
-    const w = m.want * known;
-    const pax = fill(w, seats * 0.97, 5);
-    const mixB = m.seg[0].n / (m.seg[0].n + m.seg[1].n || 1);
-    const fare = refFare(id) * r.fare * (mixB * 1.3 + (1 - mixB) * 0.86);
-    const income = 2 * pax * fare * 1.045;
-    const direct = (pl.fuel + pl.crew + pl.care + pl.land) * room + 2 * pax * cab.pax * 11 * (1 + KM[id] / 5500) + station(id);
-    routes[id] = { freq, seats, pax, lf: seats ? pax / seats : 0, rev: income, cost: direct, profit: income - direct, att: m.att, fare, want: w };
-    vol += 2 * pax;
-    want += 2 * w;
-    cap += 2 * seats;
-    rev += income;
-    goods += pl.fuel * room + 2 * pax * cab.pax * 11 * (1 + KM[id] / 5500);
-    crew += pl.crew * room;
-    care += (pl.care + pl.land) * room + station(id);
-    freqSum += freq;
-    fareSum += fare * 2 * pax;
-    m.seg.forEach((q, i) => {
-      seg[i].n += 2 * q.n * known;
+    const l = leg(x, id, r.t, freq[id] * room, r.fare, r.aw);
+    routes[id] = { freq: l.freq, seats: l.seats, pax: l.pax, lf: l.lf, rev: l.rev, cost: l.cost, profit: l.profit, att: l.att, fare: l.fare, want: l.want };
+    vol += 2 * l.pax;
+    want += 2 * l.want;
+    cap += 2 * l.seats;
+    rev += l.rev;
+    goods += l.fuel + l.serve;
+    crew += l.crew;
+    care += l.care;
+    freqSum += l.freq;
+    fareSum += l.fare * 2 * l.pax;
+    l.seg.forEach((q, i) => {
+      seg[i].n += 2 * q.n * l.known;
       seg[i].share += q.share * 2 * q.n;
       if (!seg[i].plus) seg[i].plus = q.plus;
       if (!seg[i].minus) seg[i].minus = q.minus;
     });
-    for (const d of m.why) whyAcc[d.label] = (whyAcc[d.label] ?? 0) + d.v * w;
-    whyW += w;
+    for (const d of l.why) whyAcc[d.label] = (whyAcc[d.label] ?? 0) + d.v * l.want;
+    whyW += l.want;
   }
   for (const q of seg) q.share = q.n ? q.share / q.n : 0;
-  const lease = c.planes.reduce((t, p) => t + (p.own ? 0 : PLANE[p.t].lease), 0) * air;
+  const lease = c.planes.reduce((t, p) => t + (p.own ? 0 : PLANE[p.t].lease), 0) * (ar.perks.has('planes') ? 0.88 : 1);
   const cost: Costs = {
     goods: goods * (1 - opsCut(co) * 0.4) * (1 - fxOf(u, 'goods') * 0.4),
     wages: crew + u.staff.n * PAY.airline * u.staff.wage,
     mgr: u.mgr?.pay ?? 0,
     rent: c.gates * GATE_RENT + lease,
     promo: pr.cost,
-    other: care + rev * 0.045 + [0, 9e3, 24e3, 52e3][c.lounge] + 4200,
+    other: care + rev * AIR_SALES + LOUNGE[c.lounge] + AIR_BASE + AIR_TYPE * new Set(c.planes.map((p) => p.t)).size,
     dep: u.book / 1040,
   };
   const need = airNeed(freqSum, vol);
@@ -663,10 +707,10 @@ function airline(g: Game, co: Company, u: UnitOf<'airline'>, ar: Around): UnitEv
   const aim = [
     clamp(3.5 - 3.2 * Math.log(fareIdx) + 0.25 * cab.q, 0.6, 5),
     soft(1.35 + cab.q + 0.95 * cond + (has(co, 'wifi') ? 0.45 : 0) + 0.1 * c.lounge + 0.03 * (mg?.product ?? 0) + fxOf(u, 'product')),
-    clamp(soft(0.75 + 1.3 * u.staff.skill + 0.8 * u.staff.morale + 0.8 * Math.min(1.15, ratio) + 0.75 * cond + 0.04 * (mg?.numbers ?? 0) + fxOf(u, 'service')) - (ratio < 0.85 ? (0.85 - ratio) * 3 : 0) - (room < 1 ? 0.5 : 0) - (1 - cut) * 3, 0.5, 5),
+    clamp(soft(0.75 + 1.3 * u.staff.skill + 0.8 * u.staff.morale + 0.8 * Math.min(1.15, ratio) + 0.75 * cond + 0.04 * (mg?.numbers ?? 0) + fxOf(u, 'service') + shiftOf(g, co, u) * 0.25) - (ratio < 0.85 ? (0.85 - ratio) * 3 : 0) - (room < 1 ? 0.5 : 0) - (1 - cut) * 3, 0.5, 5),
     nR ? clamp(1.35 + 0.95 * Math.log(1 + freqSum / nR / 3.2) + 0.05 * nR, 0.6, 5) : 1,
   ];
-  const why = [{ label: 'Routes', v: 0 }, ...Object.entries(whyAcc).map(([label, v]) => ({ label, v: v / Math.max(1, whyW) }))].filter((d) => d.v);
+  const why = Object.entries(whyAcc).map(([label, v]) => ({ label, v: v / Math.max(1, whyW) })).filter((d) => Math.abs(d.v) > 0.005);
   return {
     vol, want, cap, util: cap ? vol / cap : 0, lost: Math.max(0, want - vol), rev, extra: rev * 0.043, cost, profit: rev - sumCost(cost), aim, score: score(u),
     seg: scale(seg, vol), why, avg: vol ? fareSum / vol : 0, att: [0, 0], awAim: awAim(co, u, pr.aw), mem: 0, routes, hours,
