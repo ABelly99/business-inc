@@ -76,7 +76,7 @@ export function areaOf(i: number, j: number): AreaId {
   if (j <= 12) return i === 0 ? 'hudson' : i === 1 ? 'chelsea' : 'midtown';
   if (j <= 15) return i <= 1 ? 'chelsea' : 'flatiron';
   if (j === 16) return i <= 2 ? 'village' : 'evillage';
-  if (j <= 18) return i <= 2 ? 'soho' : 'les';
+  if (j <= 18) return i <= 2 ? 'soho' : j === 17 ? 'evillage' : 'les';
   if (j === 19) return i <= 1 ? 'tribeca' : 'les';
   return 'fidi';
 }
@@ -207,7 +207,7 @@ function makeSites(): Site[] {
   out.push({ id: 'nyx', kind: 'exchange', name: 'The Stock Exchange', area: 'fidi', x: 182, z: 575, size: 0, traffic: 0, price: 0, note: 'Shares, funds and listings' });
   out.push({ id: 'ib', kind: 'ibank', name: 'Sterling & Vale', area: 'fidi', x: 318, z: 474, size: 0, traffic: 0, price: 0, note: 'Listings, mergers and takeovers' });
   const H: [string, string, AreaId, number, number, number, string][] = [
-    ['home0', 'Walk-up studio', 'evillage', 250, 274, 0, 'A bed, a hotplate and a view of a wall.'],
+    ['home0', 'Walk-up studio', 'evillage', 238, 322, 0, 'A bed, a hotplate and a view of a wall.'],
     ['home1', 'Harlem one-bedroom', 'harlem', 178, -476, 420_000, 'High ceilings, good neighbours.'],
     ['home2', 'Williamsburg loft', 'willy', 700, 74, 1_150_000, 'Old factory windows and a freight lift.'],
     ['home3', 'Village townhouse', 'village', 40, 276, 4_800_000, 'Four floors, a garden and a red door.'],

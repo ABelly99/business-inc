@@ -287,6 +287,25 @@ export function personMesh(b = new MeshBuilder()): MeshBuilder {
   return b;
 }
 
+/** Low-detail walker for the city map. Same slots and bones as the full figure. */
+export function walkerMesh(b = new MeshBuilder()): MeshBuilder {
+  const m = mat(W);
+  const part = (slot: number, bone: number, fn: () => void) => {
+    b.slot = slot;
+    b.bone = bone;
+    fn();
+    b.slot = b.bone = 0;
+  };
+  for (const s of [1, -1]) {
+    part(4, s === 1 ? 2 : 3, () => b.cbox(0.1 * s, 0.04, 0, 0.17, 0.9, 0.19, m, { skip: 't' }));
+    part(3, s === 1 ? 6 : 7, () => b.cbox(0.27 * s, 0.86, 0, 0.12, 0.58, 0.14, m, {}));
+  }
+  part(3, 0, () => b.lathe(0, 0, [[0.18, 0.86], [0.21, 1.34], [0.06, 1.48]], 6, m, { sz: 0.7 }));
+  part(1, 1, () => b.blob(0, 1.64, 0, 0.12, 0.14, 0.12, 6, 4, m));
+  part(2, 1, () => b.blob(0, 1.7, -0.03, 0.13, 0.12, 0.13, 6, 4, m));
+  return b;
+}
+
 /** Trees. Slot 6 takes the seasonal leaf colour. */
 export function treeMesh(kind: 'round' | 'tall' | 'pine' | 'bush', b = new MeshBuilder()): MeshBuilder {
   const leaf = (fn: () => void) => {

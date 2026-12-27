@@ -99,6 +99,12 @@ function garden(b: B, x0: number, z0: number, x1: number, z1: number, y: number,
     b.blob(rr(r, x0 + 0.7, x1 - 0.7), y + 0.75, rr(r, z0 + 0.7, z1 - 0.7), 0.75, 0.7, 0.75, 6, 4, mat(g));
   }
 }
+/** Patch of wild grass and shrubs. */
+export function garden2(b: B, x0: number, z0: number, x1: number, z1: number, y: number) {
+  const r = rngFrom(Math.round(x0 * 7 + z0));
+  b.box(x0, y, z0, x1, y + 0.1, z1, mat(0x9ab35a), { skip: 'L' });
+  for (let i = 0; i < 9; i++) b.blob(rr(r, x0, x1), y + 0.4, rr(r, z0, z1), 0.7, 0.5, 0.7, 5, 3, mat(pick(r, [0x7fa04a, 0x8fae52, 0x6f9443])));
+}
 /** Scatter equipment over a flat roof. */
 export function roofStuff(b: B, x0: number, z0: number, x1: number, z1: number, y: number, r: Rng, o: { tower?: number; green?: number; tone?: number } = {}) {
   const w = x1 - x0;
