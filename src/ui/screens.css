@@ -271,3 +271,8 @@
 .ticket .stub { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 5px; background: var(--brass-400); color: var(--brass-ink); flex: none; }
 .ticket .num { color: var(--brass-700); }
 @keyframes ticket { from { transform: translateY(-110px); } }
+
+/* ---------- the stage ---------- */
+.scene { background: repeating-linear-gradient(90deg, var(--room-deep) 0 26px, color-mix(in oklab, var(--room-deep), var(--room-high) 26%) 26px 52px); }
+.tipup { position: absolute; z-index: 2; transform: translate(-50%, 0); font-weight: 800; font-size: var(--t-15); font-variant-numeric: tabular-nums; color: var(--mint-300, var(--good)); text-shadow: 0 1px 3px rgb(0 0 0 / 0.7); animation: tipup 1.4s cubic-bezier(0.2, 0.7, 0.4, 1) forwards; pointer-events: none; }
+@keyframes tipup { from { opacity: 0; transform: translate(-50%, 6px) scale(0.7); } 18% { opacity: 1; transform: translate(-50%, -8px) scale(1.06); } 70% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -46px); } }

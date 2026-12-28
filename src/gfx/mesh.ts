@@ -309,6 +309,18 @@ export class MeshBuilder {
     this.idx3(i0, i2, i3);
     return this;
   }
+  /** Quad with given texture coordinates, so that a pattern runs on across neighbours; colours may fade upwards. */
+  face(a: V3, b: V3, c: V3, d: V3, m: Mat, uv: [number, number, number, number], up: Mat = m) {
+    const n = norm(cross(sub(b, a), sub(d, a)));
+    const [u0, v0, u1, v1] = uv;
+    const i0 = this.vert(a, n, u0, v0, m);
+    const i1 = this.vert(b, n, u1, v0, m);
+    const i2 = this.vert(c, n, u1, v1, up);
+    const i3 = this.vert(d, n, u0, v1, up);
+    this.idx3(i0, i1, i2);
+    this.idx3(i0, i2, i3);
+    return this;
+  }
   /** Quad drawn on both sides (thin things like flags and awnings). */
   quad2(a: V3, b: V3, c: V3, d: V3, m: Mat) {
     return this.quad(a, b, c, d, m).quad(b, a, d, c, m);

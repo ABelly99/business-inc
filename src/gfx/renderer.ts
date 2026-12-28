@@ -244,6 +244,8 @@ export class Renderer {
   bldDirty = true;
   shadowSize: number;
   shadows = true;
+  /** depth of the view, when the usual one does not fit */
+  range = 0;
   lost = false;
   stats = { tris: 0 };
   onRestore: (() => void) | null = null;
@@ -536,7 +538,7 @@ export class Renderer {
     const kx = (2 / cam.w) * C45 * cam.zoom;
     const ky = (2 / cam.h) * KY * cam.zoom;
     const kh = (2 / cam.h) * COS30 * cam.zoom;
-    const R = this.indoor ? 60 : 2200;
+    const R = this.range || (this.indoor ? 60 : 2200);
     m[0] = kx;
     m[1] = -ky;
     m[2] = -0.6124 / R;

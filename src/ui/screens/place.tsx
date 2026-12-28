@@ -89,7 +89,7 @@ function Home({ g, c, u, hs }: P & { hs: Hint[] }) {
   const was = u.hist[n - 2];
   return (
     <>
-      <Scene unit={u} c={c} live />
+      <Scene unit={u} c={c} serve={u.kind === 'coffee' ? cents(e.avg) : undefined} />
       <button type="button" class="advice" onClick={() => (hs[0].tab === 'home' ? setMore(!more) : setTab(h.key, hs[0].tab))}>
         <span class="grow">
           <b class="t15">{hs[0].t}</b>

@@ -22,7 +22,7 @@ import { AmenPick, carsFor, LevelPick, MenuPick, StarPick, StylePick } from '../
 import { aUnit, BillList, Outcome, TONE } from '../kit/parts';
 import { Dial } from '../kit/slider';
 import { Room } from '../kit/shell';
-import { Scene } from '../scene/scene';
+import { Sample, Scene } from '../scene/scene';
 import { cloneUnit } from '../../sim/eval';
 
 const KIND: Record<string, Industry> = { shop: 'coffee', lot: 'hotel', garage: 'taxi', airport: 'airline' };
@@ -47,7 +47,7 @@ const FIRM: Record<Industry, [string, string]> = {
 function NeedCompany({ kind, site }: { kind: Industry; site: string }) {
   return (
     <Room tone={TONE[kind]} title={FIRM[kind][0]} sub={SITE[site].name} foot={<Btn size="big" wide icon="signature" onClick={() => sheet('found', kind)}>Found {FIRM[kind][0].replace(/^./, (x) => x.toLowerCase())}</Btn>}>
-      <Scene plan={kind} site={site} />
+      <Sample kind={kind} site={site} />
       <div class="pad">
         <h2 class="t24 w8">First, a company</h2>
         <p class="dim">{FIRM[kind][1]}</p>
@@ -120,7 +120,7 @@ function Plan({ c, site, kind, cos, setCo }: { c: Company; site: string; kind: I
         </div>
       }
     >
-      <Scene unit={u} c={c} />
+      <Scene unit={u} c={c} plan />
       <div class="pad">
         {u.kind === 'coffee' && (
           <>

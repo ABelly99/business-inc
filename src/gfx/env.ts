@@ -101,9 +101,10 @@ export function indoorEnv(night = 0, clear: [number, number, number, number] = [
   e.sun = [-0.38, 0.82, 0.43];
   const l = Math.hypot(...e.sun);
   e.sun = [e.sun[0] / l, e.sun[1] / l, e.sun[2] / l];
-  e.sunCol = [0.42 - 0.12 * night, 0.4 - 0.13 * night, 0.36 - 0.08 * night];
-  e.sky = [0.76 - 0.1 * night, 0.76 - 0.13 * night, 0.76 - 0.08 * night];
-  e.side = [0.7 - 0.1 * night, 0.69 - 0.12 * night, 0.72 - 0.06 * night];
+  // in the evening the lamps take over, so the room turns warmer instead of darker
+  e.sunCol = [0.42 - 0.1 * night, 0.4 - 0.17 * night, 0.36 - 0.24 * night];
+  e.sky = [0.76 + 0.03 * night, 0.76 - 0.07 * night, 0.76 - 0.18 * night];
+  e.side = [0.71 + 0.04 * night, 0.7 - 0.05 * night, 0.72 - 0.17 * night];
   e.gnd = [0.5, 0.48, 0.48];
   e.night = night;
   e.clear = clear;
