@@ -2,6 +2,7 @@
 import { useState } from 'preact/hooks';
 import { city } from '../../app/city';
 import { back, room, run, sheet, toast, toMap, useGame } from '../../app/state';
+import { GIFTS } from '../../city/gifts';
 import { AREAS, SITE } from '../../city/grid';
 import { homeShot } from '../../scenes/make';
 import { buyHome, buyItem, give, moveHome, sellHome, sellItem } from '../../sim/actions';
@@ -216,12 +217,13 @@ export function GiftSheet({ id = '' }: { id?: string }) {
   if (!p) return null;
   const done = g.projects.includes(id);
   const poor = g.you.cash < p.price;
-  const show = () => { toMap(); city?.flyTo(p.x, p.z, 3.4, 1.2); };
+  const at = GIFTS[id];
+  const show = () => { toMap(); city?.flyTo(at.x - 6, at.z - 6, 5.2, 1.3); };
   return (
     <Sheet
       tone="r-home" title={p.name} sub={done ? 'A gift from you' : money(p.price)}
       foot={done ? <Btn wide size="big" icon="map-trifold" onClick={show}>Show it on the map</Btn> : (
-        <Btn wide size="big" icon="hand-heart" disabled={poor} sub={poor ? `${money(p.price - g.you.cash)} missing` : undefined} sound={null} onClick={() => { if (run((gg) => give(gg, id), 'cash')) { show(); toast(`${p.name}: the city says thank you`, 'good'); } }}>Give {money(p.price)}</Btn>
+        <Btn wide size="big" icon="hand-heart" disabled={poor} sub={poor ? `${money(p.price - g.you.cash)} missing` : undefined} sound={null} onClick={() => { if (run((gg) => give(gg, id), 'cash')) { show(); setTimeout(() => city?.celebrate(id), 1300); toast(`${p.name}: the city says thank you`, 'good'); } }}>Give {money(p.price)}</Btn>
       )}
     >
       <div class="showcase wide" style={{ backgroundImage: `url(./art/gift-${id}.webp)` }} />

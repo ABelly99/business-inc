@@ -10,12 +10,12 @@ const BRASS = 0xc79a45;
 export function piano(s: Room, x: number, z: number, rot: number, k = 1) {
   const { b } = s;
   b.push().translate(x, 0, z).rotY(rot).scale(k);
-  b.extrude([[-0.75, -0.7], [0.75, -0.7], [0.75, 0.3], [0.35, 1.0], [-0.25, 1.15], [-0.75, 0.75]], 0.62, 0.9, mat(0x17181b), { top: mat(0x26282d) });
-  for (const [i, j] of [[-0.6, -0.5], [0.6, -0.5], [-0.3, 0.9]]) b.cyl(i, j, 0.045, 0, 0.62, 7, mat(0x17181b), null);
+  b.extrude([[-0.75, -0.7], [0.75, -0.7], [0.75, 0.3], [0.35, 1.0], [-0.25, 1.15], [-0.75, 0.75]], 0.62, 0.9, mat(0x2a2c32), { top: mat(0x43464e) });
+  for (const [i, j] of [[-0.6, -0.5], [0.6, -0.5], [-0.3, 0.9]]) b.cyl(i, j, 0.045, 0, 0.62, 7, mat(0x2a2c32), null);
   b.box(-0.7, 0.66, -0.94, 0.7, 0.72, -0.7, mat(0xf4f0e6));
   for (let i = 0; i < 20; i++) if (i % 7 !== 2 && i % 7 !== 6) b.box(-0.66 + i * 0.068, 0.72, -0.82, -0.63 + i * 0.068, 0.74, -0.7, mat(0x17181b));
   b.push().translate(-0.72, 0.9, 0.2).rotZ(0.75);
-  b.box(0, 0, -0.85, 1.4, 0.03, 0.85, mat(0x202226));
+  b.box(0, 0, -0.85, 1.4, 0.03, 0.85, mat(0x34373e));
   b.pop().pop();
 }
 const plinth = (s: Room, r: number, h: number, c = 0xf1ece2) => s.b.box(-r, 0, -r, r, h, r, mat(c), { top: mat(shade(c, 1.06)) });
@@ -190,6 +190,7 @@ export function treasure(s: Room, id: string, x: number, z: number, rot: number,
     f.ph = 1.45;
     return;
   }
+  if (id === 'piano') return void piano(s, x, z, rot, k);
   const d = DRAW[id];
   if (!d) return;
   for (const q of [s.b, s.n, s.g]) q.push().translate(x, y + up, z).rotY(rot).scale(k);

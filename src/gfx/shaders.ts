@@ -90,7 +90,7 @@ uniform vec3 uBrand;
 uniform float uIndoor;
 uniform float uAlpha;
 uniform sampler2D uTex;
-uniform vec4 uRects[24];
+uniform vec4 uRects[26];
 out vec4 o;
 
 float ptrain(float x,float a,float b,float w){

@@ -251,7 +251,7 @@ export class Renderer {
   onRestore: (() => void) | null = null;
   brand: RGB = [1, 1, 1];
   /** atlas rectangles for the logos that can appear on signs, 4 floats each */
-  rects = new Float32Array(24 * 4);
+  rects = new Float32Array(26 * 4);
   /** area that can cast or receive shadows, used to fit the shadow map */
   bounds = { x0: -100, z0: -100, x1: 100, z1: 100, h: 40 };
 

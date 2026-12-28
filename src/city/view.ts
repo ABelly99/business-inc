@@ -6,6 +6,7 @@ import { rngFrom } from '../gfx/models/buildings';
 import { Batch, C45, type Cam, COS30, KIND, KY, project, Renderer, type StaticMesh, unproject } from '../gfx/renderer';
 import { Atlas, inkOn, LOGO_SLOTS, PIN_H, PIN_W } from './atlas';
 import { type BuildingInfo, buildCity, type CityData, type Loop } from './build';
+import { buildGifts, GIFTS, giftId, HEART_SLOT, NAME_SLOT, type Owner } from './gifts';
 import { AREAS, type AreaId, SITE, SITES } from './grid';
 import { CAR_KINDS, Traffic } from './traffic';
 import { buildUnits, type UnitLook } from './units';
@@ -35,6 +36,9 @@ export interface WorldLook {
   cabs: { share: number; color: number; accent: number };
   /** planes at the gates: livery colours */
   gates: { color: number; accent: number }[];
+  /** what the player gave to the city, and the name and colours for it */
+  gifts: string[];
+  owner: Owner;
   week: number;
   weather: 'clear' | 'cloud' | 'rain' | 'snow';
 }
@@ -113,6 +117,8 @@ export class CityView {
   private hVel!: Float32Array;
   private hTarget!: Float32Array;
   private rise = -1;
+  private given: string[] = [];
+  private cleared: { x: number; z: number; r: number }[] = [];
   private focus: string | null = null;
   private fly: { t: number; d: number; x0: number; z0: number; k0: number; x1: number; z1: number; k1: number; done?: () => void } | null = null;
   private vel = { x: 0, z: 0 };
@@ -221,8 +227,17 @@ export class CityView {
         this.atlas.logo(this.slots.get(b.id)!, b.glyph);
       }
     }
+    if (!this.brandSig.has('heart')) {
+      this.brandSig.set('heart', '1');
+      this.atlas.logo(HEART_SLOT, 'heart');
+    }
+    if (w.gifts.includes('stadium') && this.brandSig.get('name') !== w.owner.name) {
+      this.brandSig.set('name', w.owner.name);
+      this.atlas.nameSign(NAME_SLOT, w.owner.name);
+    }
     this.r.rects.set(this.atlas.rects);
-    const sig = (q: WorldLook | null) => (q ? JSON.stringify([q.units, q.brands]) : '');
+    this.makeRoom(w.gifts, !!prev);
+    const sig = (q: WorldLook | null) => (q ? JSON.stringify([q.units, q.brands, q.gifts, q.gifts.length ? q.owner : 0]) : '');
     if (sig(prev) !== sig(w) || !this.units) this.rebuildUnits(w);
     this.traffic.brandShare = w.cabs.share;
     this.traffic.brandColor = w.cabs.color;
@@ -252,11 +267,38 @@ export class CityView {
     const id = this.data.siteBuilding[site];
     return this.data.siteTop[site] ?? this.info.get(id)?.h ?? 4;
   }
+  /** Old buildings go down where a gift stands, and the gift grows out of the ground. */
+  private makeRoom(ids: string[], grow: boolean) {
+    if (ids.join() === this.given.join()) return;
+    this.cleared = [];
+    for (const id of ids) {
+      const p = GIFTS[id];
+      if (!p) continue;
+      if (p.clear) this.cleared.push({ x: p.x, z: p.z, r: p.clear });
+      this.heights[giftId(id)] = grow && !this.given.includes(id) && !this.reduced ? 0 : 1;
+    }
+    this.given = [...ids];
+    this.upright();
+    if (!grow) for (const b of this.data.buildings) this.heights[b.id] = this.hTarget[b.id];
+    this.camSig = '';
+    this.sendHeights();
+  }
+  /** Every building at its full height, except those that made room for a gift. */
+  private upright() {
+    this.hTarget.fill(1);
+    for (const id of this.given) for (const o of GIFTS[id]?.out ?? []) this.hTarget[o] = 0;
+  }
+  private sendHeights() {
+    const b = this.r.bld;
+    for (let i = 0; i < 4096; i++) b[i * 4] = this.heights[i];
+    this.r.bldDirty = true;
+  }
   private rebuildUnits(w: WorldLook) {
     if (this.units) this.r.removeMesh(this.units);
     const lots = SITES.filter((s) => s.kind === 'lot' || s.kind === 'garage').map((s) => s.id);
     const units = w.units.map((u) => ({ ...u, logo: this.slotOf(String(u.logo)) }));
     const b = buildUnits(units, this.info, this.data.siteBuilding, this.data.siteTop, lots);
+    buildGifts(b, w.gifts, w.owner);
     this.units = b.ni ? this.r.addMesh(b) : null;
   }
   setFilter(f: ((p: Pin) => boolean) | null) {
@@ -291,7 +333,7 @@ export class CityView {
   /** Fly to a place and lower the buildings that stand in front of it. */
   focusSite(site: string | null, zoom = 5.2) {
     this.focus = site;
-    this.hTarget.fill(1);
+    this.upright();
     if (!site) return;
     const s = SITE[site];
     if (!s) return;
@@ -519,9 +561,9 @@ export class CityView {
     if (p) setTimeout(() => (p.v += 5), delay * 1000);
   }
   celebrate(site: string) {
-    const s = SITE[site];
+    const s = GIFTS[site] ?? SITE[site];
     if (!s) return;
-    const y = this.topOf(site);
+    const y = GIFTS[site]?.top ?? this.topOf(site);
     this.fx.push({ kind: 'balloons', x: s.x, y, z: s.z, vx: 0, vy: 0, t: 0, life: 7 });
     if (this.reduced) return;
     this.fx.push({ kind: 'ring', x: s.x, y, z: s.z, vx: 0, vy: 0, t: 0, life: 0.7 });
@@ -656,16 +698,15 @@ export class CityView {
       for (const b of this.data.buildings) {
         const d = Math.hypot((b.x0 + b.x1) / 2 - this.cam.x, (b.z0 + b.z1) / 2 - this.cam.z);
         const t = clamp((this.rise - d * 0.0021 - 0.1) / 0.75, 0, 1);
-        H[b.id] = t <= 0 ? 0.001 : outBack(t);
+        H[b.id] = Math.min(this.hTarget[b.id], 1) * (t <= 0 ? 0.001 : outBack(t));
       }
       dirty = true;
       if (this.rise > 3.4) {
         this.rise = -1;
-        H.fill(1);
+        H.set(this.hTarget);
       }
     } else {
-      for (const b of this.data.buildings) {
-        const i = b.id;
+      for (const i of [...this.data.buildings.map((b) => b.id), ...this.given.map(giftId)]) {
         const t = this.hTarget[i];
         if (Math.abs(H[i] - t) > 0.001 || Math.abs(this.hVel[i]) > 0.001) {
           this.hVel[i] += ((t - H[i]) * 130 - this.hVel[i] * 21) * dt;
@@ -678,11 +719,7 @@ export class CityView {
         }
       }
     }
-    if (dirty) {
-      const b = this.r.bld;
-      for (let i = 0; i < 4096; i++) b[i * 4] = H[i];
-      this.r.bldDirty = true;
-    }
+    if (dirty) this.sendHeights();
   }
 
   private visible = (x: number, z: number): boolean => {
@@ -692,10 +729,28 @@ export class CityView {
     return Math.abs(sx) < c.w / 2 + 30 && sy > -c.h / 2 - 30 && sy < c.h / 2 + 50;
   };
 
+  /** People who play, listen and wait where the player gave something. */
+  private visitors() {
+    const t = this.time;
+    for (const id of this.given) for (const c of GIFTS[id]?.crowd ?? []) {
+      if (!this.visible(c.x, c.z)) continue;
+      for (let i = 0; i < c.n; i++) {
+        const w = this.walkers[(i * 7 + 40) % this.walkers.length];
+        const k = i * 2.4 + 1;
+        const at = (q: number): [number, number] => [c.x + Math.sin(q * 0.9 + k) * c.rx * (0.45 + 0.55 * Math.abs(Math.sin(k * 3))), c.z + Math.cos(q * 0.7 + k * 1.7) * c.rz * (0.4 + 0.6 * Math.abs(Math.cos(k * 2)))];
+        const q = t * c.v;
+        const [x, z] = at(q);
+        const [X, Z] = at(q + 0.05);
+        const fast = c.v > 0.1;
+        this.walk.add(x, 0.44, z, fast ? Math.atan2(X - x, Z - z) : Math.atan2(GIFTS[id].x - x, GIFTS[id].z - z), w.scale, w.cols, t * (fast ? 5 + c.v * 5 : 0) + k, fast ? 1 : 0, 0);
+      }
+    }
+  }
   private updateWalkers(dt: number) {
     const b = this.walk;
     b.clear();
     if (this.cam.zoom < 1.9) return;
+    this.visitors();
     const r = this.rnd;
     const near: Loop[] = [];
     for (const l of this.data.loops) {
@@ -911,7 +966,7 @@ export class CityView {
       for (const b of this.treeB) b.clear();
       const cols = [0];
       for (const t of this.data.trees) {
-        if (!this.visible(t.x, t.z)) continue;
+        if (!this.visible(t.x, t.z) || this.cleared.some((q) => (q.x - t.x) ** 2 + (q.z - t.z) ** 2 < q.r * q.r)) continue;
         cols[0] = (Math.floor(t.a * 255) << 16) | (Math.floor(t.b * 255) << 8);
         this.treeB[t.k].add(t.x, t.y, t.z, t.a * 6.28, t.s, cols);
       }

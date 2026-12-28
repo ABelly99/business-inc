@@ -96,7 +96,10 @@ export function lookOf(g: Game): WorldLook {
     const n = u?.kind === 'airline' ? u.cfg.planes.length : 0;
     if (Math.floor(i / air.length) < n) gates[i] = { color: c.color, accent: inkOn(c.color) === '#ffffff' ? 0xffffff : 0x23252a };
   }
+  const top = cos.filter(own).sort((a, b) => b.units.length - a.units.length)[0];
+  const paint = top?.color ?? 0xb5432f;
   return {
+    gifts: g.projects, owner: { color: paint, ink: inkOn(paint) === '#ffffff' ? 0xffffff : 0x23252a, name: `${g.you.name.trim().toUpperCase()} ARENA` },
     brands: brands.map((c) => ({ id: c.id, color: c.color, glyph: c.glyph in GLYPHS ? c.glyph : 'star' })), units, pins,
     cabs: { share: all ? Math.min(0.75, (ours / all) * 1.2) : 0, color: best?.color ?? 0xf4c20d, accent: 0xffffff }, gates, week: g.week, weather: g.weather,
   };

@@ -7,7 +7,9 @@ const W = 2048;
 const H = 1536;
 export const PIN_W = 50;
 export const PIN_H = 80;
+/** logos of companies; two more slots hold the name on the arena and a heart */
 export const LOGO_SLOTS = 24;
+export const RECTS = LOGO_SLOTS + 2;
 
 const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 const paths = new Map<string, Path2D>();
@@ -35,7 +37,7 @@ export class Atlas {
   private g: CanvasRenderingContext2D;
   uv = new Map<string, UV>();
   chars = new Map<string, { uv: UV; w: number }>();
-  rects = new Float32Array(LOGO_SLOTS * 4);
+  rects = new Float32Array(RECTS * 4);
   version = 0;
   private cx = 2;
   private cy = 2;
@@ -175,6 +177,25 @@ export class Atlas {
     this.paint(key, 42, 42, (g) => drawGlyph(g, glyph, 21, 21, 38, '#fff'));
     const u = this.uv.get(key)!;
     this.rects.set(u, slot * 4);
+  }
+
+  /** A wide sign with a name on it. The picture is five times as wide as high. */
+  nameSign(slot: number, text: string) {
+    const key = `logo${slot}`;
+    this.paint(key, 210, 42, (g) => {
+      let f = 34;
+      const set = () => (g.font = `800 ${f}px ${this.font}`);
+      set();
+      while (f > 12 && g.measureText(text).width > 196) {
+        f -= 1;
+        set();
+      }
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillStyle = '#fff';
+      g.fillText(text, 105, 22.5);
+    });
+    this.rects.set(this.uv.get(key)!, slot * 4);
   }
 
   private base() {

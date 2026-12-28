@@ -79,17 +79,15 @@ export interface ProjectDef {
   /** lasting extra footfall by area */
   lift: Partial<Record<AreaId, number>>;
   area: string;
-  x: number;
-  z: number;
 }
 export const PROJECTS: ProjectDef[] = [
-  { id: 'court', name: 'Basketball courts', price: 150e3, note: 'Four hoops and new lights on 135th Street.', gives: 'Harlem is 10 % busier for good', lift: { harlem: 0.1 }, area: 'harlem', x: 250, z: -522 },
-  { id: 'garden', name: 'Community garden', price: 400e3, note: 'Tomatoes where the parking lot was.', gives: 'The Lower East Side is 10 % busier for good', lift: { les: 0.1, evillage: 0.04 }, area: 'les', x: 250, z: 372 },
-  { id: 'music', name: 'Bandstand in the park', price: 1.2e6, note: 'Free concerts every Sunday.', gives: 'Both sides of the park are busier for good', lift: { uws: 0.08, ues: 0.05 }, area: 'uws', x: 148, z: -330 },
-  { id: 'library', name: 'Reading rooms', price: 3.5e6, note: 'Six libraries stay open until ten.', gives: 'The Village and Harlem are busier for good', lift: { village: 0.08, evillage: 0.06, harlem: 0.05 }, area: 'village', x: 182, z: 276 },
-  { id: 'ferry', name: 'Free harbour ferry', price: 12e6, note: 'A boat every fifteen minutes.', gives: 'Downtown and Brooklyn are busier for good', lift: { fidi: 0.09, dumbo: 0.09, willy: 0.07, lic: 0.05 }, area: 'fidi', x: 330, z: 586 },
-  { id: 'hospital', name: 'Children’s hospital wing', price: 40e6, note: 'With a slide between the floors.', gives: 'The Upper East Side is busier, the whole city respects you', lift: { ues: 0.08 }, area: 'ues', x: 318, z: -290 },
-  { id: 'stadium', name: 'Your name on the arena', price: 150e6, note: 'Eighteen thousand people say it every night.', gives: 'Everybody knows your companies', lift: { chelsea: 0.12, hells: 0.08, hudson: 0.08 }, area: 'chelsea', x: 114, z: 75 },
+  { id: 'court', name: 'Basketball courts', price: 150e3, note: 'Four hoops and new lights on 125th Street.', gives: 'Harlem is 10 % busier for good', lift: { harlem: 0.1 }, area: 'harlem' },
+  { id: 'garden', name: 'Community garden', price: 400e3, note: 'Tomatoes where the parking lot was.', gives: 'The Lower East Side is 10 % busier for good', lift: { les: 0.1, evillage: 0.04 }, area: 'les' },
+  { id: 'music', name: 'Bandstand in the park', price: 1.2e6, note: 'Free concerts every Sunday.', gives: 'Both sides of the park are busier for good', lift: { uws: 0.08, ues: 0.05 }, area: 'uws' },
+  { id: 'library', name: 'Reading rooms', price: 3.5e6, note: 'Six libraries stay open until ten.', gives: 'The Village and Harlem are busier for good', lift: { village: 0.08, evillage: 0.06, harlem: 0.05 }, area: 'village' },
+  { id: 'ferry', name: 'Free harbour ferry', price: 12e6, note: 'A boat every fifteen minutes.', gives: 'Downtown and Brooklyn are busier for good', lift: { fidi: 0.09, dumbo: 0.09, willy: 0.07, lic: 0.05 }, area: 'fidi' },
+  { id: 'hospital', name: 'Children’s hospital wing', price: 40e6, note: 'With a slide between the floors.', gives: 'The Upper East Side is busier, the whole city respects you', lift: { ues: 0.08 }, area: 'ues' },
+  { id: 'stadium', name: 'Your name on the arena', price: 150e6, note: 'Eighteen thousand people say it every night.', gives: 'Everybody knows your companies', lift: { chelsea: 0.12, hells: 0.08, hudson: 0.08 }, area: 'chelsea' },
 ];
 export const PROJECT = Object.fromEntries(PROJECTS.map((p) => [p.id, p]));
 

@@ -11,7 +11,7 @@
     "lint": "biome check src tests",
     "format": "biome check --write src tests",
     "shots": "node tools/shots.mjs",
-    "icons": "node tools/render-icons.mjs",
+    "art": "node tools/render-art.mjs",
     "balance": "vite-node tools/balance.ts"
   },
   "devDependencies": {

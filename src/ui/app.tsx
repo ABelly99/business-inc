@@ -111,7 +111,8 @@ export function App() {
     // from the evening of the title to the morning of the game
     city.hold = null;
     city.newDay();
-    city.flyTo(150, 40, 2.4, 1.6);
+    // unless a place is already open, which has the camera then
+    if (!layers.value.length) city.flyTo(150, 40, 2.4, 1.6);
   }, [isOn]);
   useEffect(() => {
     if (city && !isOn && ready >= 1) {
