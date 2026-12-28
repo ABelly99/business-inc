@@ -14,14 +14,15 @@ import { Room } from '../kit/shell';
 const open = (m: Msg) => !!m.opts && !m.done;
 export function InboxRoom() {
   const g = useGame();
-  const all = [...g.inbox].reverse();
-  const ask = all.filter(open);
+  // the newest letter first, but those that wait the longest come before everything else
+  const all = g.inbox;
+  const ask = all.filter(open).reverse();
   const rest = all.filter((m) => !open(m));
   const Row = (m: Msg) => (
     <button type="button" key={m.id} class={cx('li mail', !m.read && 'new')} onClick={() => room('letter', m.id)}>
       <Face f={m.face} s={42} />
       <span class="grow">
-        <span class="row between t12 dim"><span class="cut">{m.from}</span><span style={{ flex: 'none' }}>{g.week === m.w ? 'This week' : `${dateOf(m.w).month.slice(0, 3)}, week ${dateOf(m.w).nth}`}</span></span>
+        <span class="row between t12 dim"><span class="cut">{m.by ? `${m.by} answered` : m.from}</span><span style={{ flex: 'none' }}>{g.week === m.w ? 'This week' : `${dateOf(m.w).month.slice(0, 3)}, week ${dateOf(m.w).nth}`}</span></span>
         <b class="cut" style={{ display: 'block' }}>{m.title}</b>
         <span class="t13 dim cut" style={{ display: 'block' }}>{m.done ?? m.body}</span>
       </span>
@@ -74,7 +75,7 @@ export function LetterRoom({ id = '' }: { id?: string }) {
           <span class="t13">{dateOf(m.w).long}</span>
           <h2>{m.title}</h2>
           {m.body.split('\n').map((p) => <p key={p}>{p}</p>)}
-          {m.done && <p class="reply"><Icon n="check" s={18} /><span>{m.done}</span></p>}
+          {m.done && <p class="reply"><Icon n="check" s={18} /><span>{m.by && <b>{m.by} decided: </b>}{m.done}</span></p>}
         </article>
         {open(m) && (
           <div class="stack g3 up">

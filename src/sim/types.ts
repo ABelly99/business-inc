@@ -366,6 +366,8 @@ export interface Msg {
   /** last week to answer */
   due?: number;
   done?: string;
+  /** name of the manager who answered for you */
+  by?: string;
   read: boolean;
   /** screen to open from the message */
   go?: string;

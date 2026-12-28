@@ -4,7 +4,7 @@ import { follow } from '../../app/go';
 import { myUnits, unitOf } from '../../app/play';
 import { back, calm, room, useGame } from '../../app/state';
 import { SITE } from '../../city/grid';
-import { activeGoals } from '../../sim/goals';
+import { goalBoard } from '../../sim/goals';
 import { dateOf, money, waiting, weeks } from '../../sim/say';
 import { Bar, Btn, cx, Delta, Icon, Logo, Num } from '../kit/base';
 import { Spark } from '../kit/charts';
@@ -17,7 +17,8 @@ export function WeekSheet() {
   const g = useGame();
   const r = g.report;
   const d = dateOf(r?.w ?? g.week);
-  const goals = activeGoals(g).filter((x) => x.at(g) < 1).slice(0, 2);
+  // the two that are closest: what is almost done is worth another week
+  const goals = goalBoard(g).filter((x) => x.tier !== 'dream' && x.at(g) < 1).sort((a, b) => b.at(g) - a.at(g)).slice(0, 2);
   const list = useMemo(() => {
     if (!r) return [];
     const by = [...r.units].map((u) => ({ ...u, d: u.profit - u.was }));

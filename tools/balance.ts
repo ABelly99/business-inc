@@ -106,7 +106,7 @@ function play(seed: number) {
     // a second, third and fourth business
     const next = (['taxi', 'hotel', 'airline'] as Industry[]).find((k) => !own.some((c) => c.sector === k));
     const top = own.sort((a, b) => b.books.cash - a.books.cash)[0];
-    const need = { coffee: 0, taxi: 0.9e6, hotel: 2.6e6, airline: 6.8e6 };
+    const need = { coffee: 0, taxi: 0.9e6, hotel: 2.2e6, airline: 2.6e6 };
     if (next && top && spareOf(top) + g.you.cash > need[next] && top.units.length >= 4) {
       if (spareOf(top) > g.you.cash) special(g, top, spareOf(top) * 0.95);
       const c = found(g, YOU, { name: `Bot ${next}`, color: 0x226644, glyph: 'bird' }, next, g.you.cash * 0.9);

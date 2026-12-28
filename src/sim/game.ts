@@ -11,6 +11,7 @@ import { weatherFor } from './economy';
 import { around, evalUnit, firstYear, mature } from './eval';
 import { addCompany, emptyGame, newCompany, you0 } from './make';
 import { fair, setPrice, sig, worthOf } from './market';
+import { skipReached } from './goals';
 import { live, MARKET } from './own';
 import { refreshPools } from './people';
 import { clamp, gauss, ri, rr } from './rng';
@@ -194,5 +195,6 @@ export function newGame(o: NewGame, step: (p: number) => void = () => {}): Game 
   news(g, 'city', 'Snow, and nobody minds', 'Central Park belongs to the sledges. Cafés sell hot chocolate faster than they can stir it.');
   news(g, 'business', 'Who will feed, drive and house this city?', 'New York starts the year with more visitors than beds, and more cabs than patience.');
   g.papers = [{ w: 0, items: [...g.news] }];
+  skipReached(g);
   return g;
 }

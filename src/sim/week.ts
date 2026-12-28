@@ -435,7 +435,8 @@ export function nextWeek(g: Game): WeekReport {
   const isPaper = paper(g);
 
   const notes: WeekReport['notes'] = [];
-  for (const m of g.inbox) if (!letters.has(m.id)) notes.push({ t: m.title, tone: m.tone ?? 'info', go: `mail:${m.id}` });
+  const fresh = g.inbox.filter((m) => !letters.has(m.id));
+  for (const m of fresh) if (!m.by) notes.push({ t: m.title, tone: m.tone ?? 'info', go: `mail:${m.id}` });
   for (const c of own) {
     for (const u of c.units) {
       if (u.build <= 0 && u.opened === g.week) notes.push({ t: `${SITE[u.site].name} is open`, tone: 'good', go: `unit:${u.id}` });
@@ -443,6 +444,7 @@ export function nextWeek(g: Game): WeekReport {
       if (!u.mgr && !c.ceo && u.cond < 0.5 && u.cond > 0.49) notes.push({ t: `${SITE[u.site].name} looks worn. Renovating costs ${money(renovateCost(u))}`, tone: 'bad', go: `unit:${u.id}` });
     }
   }
+  for (const m of fresh) if (m.by) notes.push({ t: `${m.by} took care of a letter: ${m.title}`, tone: 'info', go: `mail:${m.id}` });
   if (g.you.level > lvl) notes.push({ t: `Level ${g.you.level}: ${titleOf(g.you.level)}`, tone: 'good', go: 'career' });
   const rep: WeekReport = {
     w: g.week,

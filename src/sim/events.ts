@@ -3,13 +3,13 @@ import { AREAS, SITE } from '../city/grid';
 import { avg, book, exitValue, closeUnit, uid } from './core';
 import { CITY, PLANE } from './data/offers';
 import { carsOf } from './eval';
-import { fullName, makePerson } from './people';
+import { fullName, makePerson, overall } from './people';
 import { bossOf, live, mine, stake, YOU, yours } from './own';
 import { emergency } from './bank';
 import { cap, checkControl, fair, inject, perShare, purse, transfer } from './market';
 import { mail, money, news } from './say';
 import { chance, clamp, pick, ri, rnd, rr } from './rng';
-import type { Company, Game, Msg, Unit, UnitOf } from './types';
+import type { Company, Game, Msg, Person, Unit, UnitOf } from './types';
 
 type D = Record<string, string | number>;
 interface Ev {
@@ -23,6 +23,10 @@ interface Ev {
   pick?: (g: Game, d: D, i: number, m: Msg) => string;
   /** option when nobody answers in time */
   def?: number;
+  /** an everyday matter: the option a good manager would take */
+  mgr?: number;
+  /** a matter for the head of the company: the option a good chief executive would take */
+  ceo?: number;
 }
 
 // ---------- helpers ----------
@@ -60,7 +64,7 @@ const coOf = (g: Game, d: D) => (g.cos[d.c as string] && !g.cos[d.c as string].d
 export const EVENTS: Ev[] = [
   // ---------- cafés ----------
   {
-    id: 'influencer', w: 1.2, rest: 14,
+    id: 'influencer', w: 1.2, rest: 14, mgr: 0,
     make: (g) => {
       const u = one(g, 'coffee');
       if (!u) return null;
@@ -81,7 +85,7 @@ export const EVENTS: Ev[] = [
     def: 1,
   },
   {
-    id: 'machine', w: 1.3, rest: 16,
+    id: 'machine', w: 1.3, rest: 16, mgr: 0,
     make: (g) => {
       const u = one(g, 'coffee', (x) => x.cond < 0.92);
       if (!u) return null;
@@ -100,7 +104,7 @@ export const EVENTS: Ev[] = [
     def: 1,
   },
   {
-    id: 'inspect', w: 1, rest: 26,
+    id: 'inspect', w: 1, rest: 26, mgr: 0,
     make: (g) => {
       const u = one(g, undefined, (x) => x.kind === 'coffee' || x.kind === 'hotel');
       if (!u) return null;
@@ -123,7 +127,7 @@ export const EVENTS: Ev[] = [
     def: 1,
   },
   {
-    id: 'beans', w: 0.9, rest: 40,
+    id: 'beans', w: 0.9, rest: 40, ceo: 0,
     make: (g) => {
       const c = mine(g).find((x) => x.sector === 'coffee' && x.units.filter((u) => u.build <= 0).length > 0);
       if (!c || g.eco.beans > 1.25) return null;
@@ -143,7 +147,7 @@ export const EVENTS: Ev[] = [
     def: 1,
   },
   {
-    id: 'wedding', w: 0.8, rest: 30,
+    id: 'wedding', w: 0.8, rest: 30, mgr: 1,
     make: (g) => {
       const u = one(g, 'coffee', (x) => x.r4[2] > 3.2);
       if (!u) return null;
@@ -161,7 +165,7 @@ export const EVENTS: Ev[] = [
     def: 1,
   },
   {
-    id: 'laptop', w: 0.9, rest: 40,
+    id: 'laptop', w: 0.9, rest: 40, mgr: 1,
     make: (g) => {
       const u = one(g, 'coffee', (x) => (AREAS[SITE[x.site].area].student ?? 0) > 0.3);
       if (!u) return null;
@@ -180,7 +184,7 @@ export const EVENTS: Ev[] = [
   },
   // ---------- hotels ----------
   {
-    id: 'star', w: 1.1, rest: 26,
+    id: 'star', w: 1.1, rest: 26, mgr: 1,
     make: (g) => {
       const u = one(g, 'hotel', (x) => x.kind === 'hotel' && x.cfg.star >= 3);
       if (!u) return null;
@@ -201,7 +205,7 @@ export const EVENTS: Ev[] = [
     def: 1,
   },
   {
-    id: 'bugs', w: 0.8, rest: 40,
+    id: 'bugs', w: 0.8, rest: 40, mgr: 0,
     make: (g) => {
       const u = one(g, 'hotel', (x) => x.cond < 0.95);
       if (!u || u.kind !== 'hotel') return null;
@@ -220,7 +224,7 @@ export const EVENTS: Ev[] = [
     def: 1,
   },
   {
-    id: 'congress', w: 1, rest: 20,
+    id: 'congress', w: 1, rest: 20, mgr: 0,
     make: (g) => {
       const u = one(g, 'hotel');
       if (!u || u.kind !== 'hotel') return null;
@@ -244,7 +248,7 @@ export const EVENTS: Ev[] = [
     def: 1,
   },
   {
-    id: 'critic', w: 1, rest: 30,
+    id: 'critic', w: 1, rest: 30, mgr: 0,
     make: (g) => {
       const u = one(g, undefined, (x) => x.kind === 'hotel' || x.kind === 'coffee', 10);
       if (!u) return null;
@@ -274,7 +278,7 @@ export const EVENTS: Ev[] = [
   },
   // ---------- taxis ----------
   {
-    id: 'strike', w: 1.1, rest: 30,
+    id: 'strike', w: 1.1, rest: 30, mgr: 1,
     make: (g) => {
       const u = one(g, 'taxi', (x) => x.kind === 'taxi' && (x.cfg.split < 0.42 || x.staff.morale < 0.55));
       if (!u || u.kind !== 'taxi') return null;
@@ -300,7 +304,7 @@ export const EVENTS: Ev[] = [
     def: 2,
   },
   {
-    id: 'bag', w: 0.9, rest: 50,
+    id: 'bag', w: 0.9, rest: 50, mgr: 0,
     make: (g) => {
       const u = one(g, 'taxi');
       if (!u) return null;
@@ -319,7 +323,7 @@ export const EVENTS: Ev[] = [
     def: 0,
   },
   {
-    id: 'permits', w: 0.9, rest: 26,
+    id: 'permits', w: 0.9, rest: 26, ceo: 0,
     make: (g) => {
       const u = one(g, 'taxi', (x) => x.kind === 'taxi' && carsOf(x) + 3 <= SITE[x.site].size);
       if (!u) return null;
@@ -337,7 +341,7 @@ export const EVENTS: Ev[] = [
     def: 1,
   },
   {
-    id: 'dashcam', w: 0.8, rest: 40,
+    id: 'dashcam', w: 0.8, rest: 40, mgr: 0,
     make: (g) => {
       const u = one(g, 'taxi');
       if (!u) return null;
@@ -366,7 +370,7 @@ export const EVENTS: Ev[] = [
   },
   // ---------- airline ----------
   {
-    id: 'storm', w: 1.3, rest: 14,
+    id: 'storm', w: 1.3, rest: 14, mgr: 0,
     make: (g) => {
       const u = one(g, 'airline', (x) => (x.last?.vol ?? 0) > 100);
       if (!u || (g.weather !== 'snow' && g.weather !== 'rain')) return null;
@@ -386,7 +390,7 @@ export const EVENTS: Ev[] = [
     def: 1,
   },
   {
-    id: 'subsidy', w: 1, rest: 30,
+    id: 'subsidy', w: 1, rest: 30, ceo: 0,
     make: (g) => {
       const u = one(g, 'airline');
       if (!u || u.kind !== 'airline') return null;
@@ -406,7 +410,7 @@ export const EVENTS: Ev[] = [
     def: 1,
   },
   {
-    id: 'hedge', w: 0.9, rest: 40,
+    id: 'hedge', w: 0.9, rest: 40, ceo: 1,
     make: (g) => {
       const c = mine(g).find((x) => (x.sector === 'airline' || x.sector === 'taxi') && x.units.some((u) => u.build <= 0));
       if (!c) return null;
@@ -424,7 +428,7 @@ export const EVENTS: Ev[] = [
     def: 1,
   },
   {
-    id: 'pilots', w: 0.9, rest: 40,
+    id: 'pilots', w: 0.9, rest: 40, mgr: 0,
     make: (g) => {
       const u = one(g, 'airline', (x) => x.staff.morale < 0.75);
       if (!u) return null;
@@ -444,7 +448,7 @@ export const EVENTS: Ev[] = [
   },
   // ---------- any location ----------
   {
-    id: 'film', w: 1, rest: 26,
+    id: 'film', w: 1, rest: 26, mgr: 0,
     make: (g) => {
       const u = one(g, undefined, (x) => x.kind !== 'airline');
       if (!u) return null;
@@ -462,7 +466,7 @@ export const EVENTS: Ev[] = [
     def: 2,
   },
   {
-    id: 'landlord', w: 1.1, rest: 20,
+    id: 'landlord', w: 1.1, rest: 20, ceo: 0,
     make: (g) => {
       const u = one(g, undefined, (x) => (x.kind === 'coffee' || x.kind === 'taxi') && x.hist.length > 20);
       if (!u) return null;
@@ -479,7 +483,7 @@ export const EVENTS: Ev[] = [
     def: 1,
   },
   {
-    id: 'offer', w: 1, rest: 26,
+    id: 'offer', w: 1, rest: 26, ceo: 1,
     make: (g) => {
       const all = units(g, undefined, 16).filter((u) => u.kind !== 'airline');
       if (all.length < 2) return null;
@@ -515,7 +519,7 @@ export const EVENTS: Ev[] = [
     def: 1,
   },
   {
-    id: 'neighbour', w: 0.8, rest: 30,
+    id: 'neighbour', w: 0.8, rest: 30, mgr: 0,
     make: (g) => {
       const u = one(g, undefined, (x) => x.kind !== 'airline');
       if (!u) return null;
@@ -560,7 +564,7 @@ export const EVENTS: Ev[] = [
     def: 1,
   },
   {
-    id: 'reward', w: 0.8, rest: 30,
+    id: 'reward', w: 0.8, rest: 30, ceo: 0,
     make: (g) => {
       const c = main(g);
       if (!c || c.units.length < 3) return null;
@@ -620,7 +624,7 @@ export const EVENTS: Ev[] = [
     def: 2,
   },
   {
-    id: 'war', w: 1, rest: 26,
+    id: 'war', w: 1, rest: 26, mgr: 1,
     make: (g) => {
       const u = one(g, undefined, (x) => (x.kind === 'coffee' || x.kind === 'taxi') && x.hist.length > 10);
       const r = u ? live(g).filter((c) => c.ai && c.sector === u.kind && c.units.some((v) => Math.hypot(SITE[v.site].x - SITE[u.site].x, SITE[v.site].z - SITE[u.site].z) < 130)) : [];
@@ -644,7 +648,7 @@ export const EVENTS: Ev[] = [
     def: 2,
   },
   {
-    id: 'bulk', w: 0.9, rest: 20,
+    id: 'bulk', w: 0.9, rest: 20, ceo: 0,
     make: (g) => {
       const c = main(g);
       if (!c || c.units.filter((u) => u.build <= 0).length < 2) return null;
@@ -831,7 +835,7 @@ export const EVENTS: Ev[] = [
     def: 1,
   },
   {
-    id: 'spare', w: 0.7, rest: 30,
+    id: 'spare', w: 0.7, rest: 30, ceo: 0,
     make: (g) => {
       const c = main(g);
       if (!c || !c.hq.site) return null;
@@ -851,7 +855,7 @@ export const EVENTS: Ev[] = [
     def: 1,
   },
   {
-    id: 'plane', w: 0.7, rest: 60,
+    id: 'plane', w: 0.7, rest: 60, ceo: 0,
     make: (g) => {
       const u = one(g, 'airline', (x) => x.kind === 'airline' && x.cfg.planes.length > 1);
       if (!u || u.kind !== 'airline') return null;
@@ -931,9 +935,27 @@ export function eventWeek(g: Game) {
     const m = e.make(g);
     if (!m) continue;
     g.flags[`ev_${e.id}`] = g.week;
-    mail(g, { ...m, ev: e.id, due: m.opts ? g.week + 2 : undefined });
+    const by = m.opts ? decider(g, e, m.d ?? {}) : null;
+    const sent = mail(g, { ...m, ev: e.id, due: m.opts ? g.week + 2 : undefined });
+    if (by) settle(g, e, sent, by);
     return;
   }
+}
+/** Everyday letters stay with the manager of the place, company letters with a hired chief executive. */
+function decider(g: Game, e: Ev, d: D): Person | null {
+  const x = find(g, d);
+  const c = x?.c ?? coOf(g, d);
+  if (!c || c.ext) return null;
+  if (e.mgr !== undefined && x?.u.mgr && chance(g, 0.3 + 0.07 * overall(x.u.mgr.sk))) return x.u.mgr;
+  return (e.mgr ?? e.ceo) !== undefined && c.ceo && chance(g, 0.5 + 0.05 * overall(c.ceo.sk)) ? c.ceo : null;
+}
+function settle(g: Game, e: Ev, m: Msg, p: Person) {
+  const n = m.opts?.length ?? 1;
+  const wise = e.mgr ?? e.ceo ?? 0;
+  const i = chance(g, 0.5 + 0.05 * overall(p.sk)) ? wise : (wise + 1) % n;
+  m.by = p.name;
+  m.done = `${m.opts?.[i]?.label}. ${e.pick?.(g, m.d ?? {}, i, m) ?? ''}`;
+  m.read = true;
 }
 /** Answer a letter. */
 export function answer(g: Game, id: string, i: number): string | null {

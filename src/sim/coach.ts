@@ -174,8 +174,8 @@ export function whereTo(g: Game, id: string): string | null {
   const place = best ? `unit:${best}` : 'lens:free';
   const office = desk ? `hq:${desk}` : 'lens:office';
   const go: Record<string, string> = {
-    found: 'found:', open1: 'lens:free', open2: 'lens:free', five: 'lens:free', ten: 'lens:free', twenty: 'lens:free', green: place, three: place, star4: place, star45: place,
-    mgr: bare ? `hire:${bare}` : place, serve: 'room:places', serve2: 'room:places', wk100: 'room:places', wk500: 'room:places', stock: 'room:market', div: 'room:market', 'ten%': 'room:market',
+    found: 'found:', open1: 'lens:free', open2: 'lens:free', run3: 'lens:free', five: 'lens:free', ten: 'lens:free', twenty: 'lens:free', green: place, three: place, star4: place, known: place, star45: place,
+    mgr: bare ? `hire:${bare}` : place, serve: 'room:places', serve2: 'room:places', wk10: 'room:places', wk30: 'room:places', wk100: 'room:places', wk500: 'room:places', stock: 'room:market', div: 'room:market', 'ten%': 'room:market',
     save: 'room:home', camp: office, exec: office, boss: office, hq: 'lens:office', gift: 'room:home:city', arena: 'room:home:city', collect: 'room:home:things', home: 'room:home:homes', sky: 'room:home:homes',
     two: 'found:', 'three%': 'found:', four: 'found:', tree: 'room:empire', house: 'room:empire', take: 'room:deals', merge: 'room:deals:merge', ipo: 'room:deals:list', fly: air ? `unit:${air}` : 'found:airline',
     press: 'co:empire', merrick: 'co:merrick', city: 'lens:coffee', mil: 'room:home', ten_next: 'room:home', hundred: 'room:home', bil: 'room:ranks', tenbil: 'room:ranks', rich10: 'room:ranks', first: 'room:ranks',

@@ -2,7 +2,7 @@
 import { follow } from '../../app/go';
 import { room, sheet, useGame } from '../../app/state';
 import { whereTo } from '../../sim/coach';
-import { activeGoals, GOAL, GOALS, levelXp, perksDue, titleOf } from '../../sim/goals';
+import { GOAL, goalBoard, GOALS, levelXp, perksDue, titleOf } from '../../sim/goals';
 import { PERK } from '../../sim/data/life';
 import { WORDS } from '../../sim/data/offers';
 import { money, people, weeks } from '../../sim/say';
@@ -18,7 +18,7 @@ export function CareerRoom() {
   const a = levelXp(l);
   const b = levelXp(l + 1);
   const due = perksDue(g);
-  const list = activeGoals(g);
+  const list = goalBoard(g);
   const done = g.goals.filter((id) => GOAL[id]);
   const served = (Object.keys(g.stats.served) as Industry[]).filter((k) => g.stats.served[k] > 0);
   return (

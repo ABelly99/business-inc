@@ -39,12 +39,16 @@ export const GOALS: Goal[] = [
   G('three', 'now', 'coins', 'Earn $3,000 in one week', 'With one location', 90, (g) => upTo(Math.max(0, ...open(g).map((u) => u.hist[u.hist.length - 1]?.p ?? 0)), 3000)),
   G('mgr', 'now', 'user', 'Hire a manager', 'So that you can look away for a minute', 90, (g) => (units(g).some((u) => u.mgr) ? 1 : 0.2)),
   G('open2', 'now', 'buildings', 'Open a second location', 'Far enough not to steal your own guests', 110, (g) => upTo(open(g).length, 2)),
-  G('star4', 'now', 'star', 'Earn four stars', 'In any rating of any location', 90, (g) => upTo(Math.max(0, ...open(g).flatMap((u) => u.r4)), 4)),
-  G('serve', 'now', 'users-three', 'Serve 25,000 people', 'Guests, riders and passengers together', 100, (g) => upTo(Object.values(g.stats.served).reduce((a, b) => a + b, 0), 25e3)),
+  G('known', 'now', 'megaphone', 'Be known by half of a neighbourhood', 'Good places talk for themselves, advertising is faster', 90, (g) => upTo(Math.max(0, ...open(g).map((u) => u.aw)), 0.5)),
   G('stock', 'now', 'chart-line-up', 'Buy your first shares', 'The exchange is in the Financial District', 90, (g) => (g.stats.trades > 0 ? 1 : 0.1), (g) => g.week > 10),
+  G('run3', 'now', 'map-pin', 'Run three locations', 'A small chain is still a chain', 110, (g) => upTo(open(g).length, 3)),
+  G('wk10', 'now', 'coins', 'Earn $10,000 in a week', 'All your places together', 110, (g) => upTo(net(g), 10e3)),
+  G('serve', 'now', 'users-three', 'Serve 25,000 people', 'Guests, riders and passengers together', 100, (g) => upTo(Object.values(g.stats.served).reduce((a, b) => a + b, 0), 25e3)),
+  G('star4', 'now', 'star', 'Earn four stars', 'In any rating of any location', 100, (g) => upTo(Math.max(0, ...open(g).flatMap((u) => u.r4)), 4)),
   G('div', 'now', 'hand-coins', 'Receive a dividend', 'Money for owning, not for working', 90, (g) => (g.flags.divs ? 1 : 0.2), (g) => g.stats.trades > 0),
   G('save', 'now', 'piggy-bank', 'Have $100,000 of your own', 'In your private account', 100, (g) => upTo(g.you.cash, 100e3), (g) => g.week > 20),
   G('five', 'now', 'map-pin', 'Run five locations', 'Your name is on five streets', 150, (g) => upTo(open(g).length, 5)),
+  G('wk30', 'now', 'coins', 'Earn $30,000 in a week', 'All your companies together', 170, (g) => upTo(net(g), 30e3), (g) => net(g) > 6e3),
   G('camp', 'now', 'megaphone', 'Run a city campaign', 'Needs a marketing floor', 100, (g) => (mine(g).some((c) => Object.values(c.hq.camp).some((l) => l > 0)) ? 1 : mine(g).some((c) => floor(c, 'marketing')) ? 0.6 : 0.1), (g) => mine(g).some((c) => c.hq.site)),
   G('serve2', 'now', 'users-three', 'Serve a million people', 'About one in eight New Yorkers', 250, (g) => upTo(Object.values(g.stats.served).reduce((a, b) => a + b, 0), 1e6), (g) => open(g).length >= 5),
   G('ten', 'now', 'map-trifold', 'Run ten locations', 'Your pins cover the map', 220, (g) => upTo(open(g).length, 10), (g) => open(g).length >= 4),
@@ -93,13 +97,14 @@ export const GOALS: Goal[] = [
 for (const [i, x] of GOALS.entries()) if (GOALS.findIndex((y) => y.id === x.id) !== i) x.id = `${x.id}_${x.tier}`;
 export const GOAL = Object.fromEntries(GOALS.map((x) => [x.id, x]));
 
-export function activeGoals(g: Game): Goal[] {
-  const out: Goal[] = [];
-  for (const t of ['now', 'next', 'dream'] as Tier[]) {
-    const x = GOALS.find((q) => q.tier === t && !g.goals.includes(q.id) && (!q.when || q.when(g)));
-    if (x) out.push(x);
-  }
-  return out;
+const BOARD: [Tier, number][] = [['now', 3], ['next', 2], ['dream', 1]];
+/** The first few open goals of each size, so that there is always a choice of what to work on. */
+export function goalBoard(g: Game): Goal[] {
+  return BOARD.flatMap(([t, n]) => GOALS.filter((q) => q.tier === t && !g.goals.includes(q.id) && (!q.when || q.when(g))).slice(0, n));
+}
+/** Goals that the start already fulfils are no achievement. */
+export function skipReached(g: Game) {
+  for (const x of GOALS) if ((!x.when || x.when(g)) && x.at(g) >= 0.9999) g.goals.push(x.id);
 }
 export const levelXp = (l: number) => Math.round(120 * (l - 1) + 55 * (l - 1) ** 1.75);
 export const titleOf = (l: number) => TITLES[Math.min(TITLES.length - 1, Math.floor((l + 1) / 2))];
@@ -129,17 +134,14 @@ export function choosePerk(g: Game, id: string) {
   g.you.offer = null;
   offerPerks(g);
 }
-/** Finish every goal that is reached. Returns the ids. */
+/** Finish every goal that is reached, in any order. Returns the ids. */
 export function checkGoals(g: Game): string[] {
   const done: string[] = [];
-  for (let i = 0; i < 4; i++) {
-    const hit = activeGoals(g).filter((x) => x.at(g) >= 0.9999);
-    if (!hit.length) break;
-    for (const x of hit) {
-      g.goals.push(x.id);
-      done.push(x.id);
-      gainXp(g, x.xp);
-    }
+  for (const x of GOALS) {
+    if (g.goals.includes(x.id) || (x.when && !x.when(g)) || x.at(g) < 0.9999) continue;
+    g.goals.push(x.id);
+    done.push(x.id);
+    gainXp(g, x.xp);
   }
   return done;
 }

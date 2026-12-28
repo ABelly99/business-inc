@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { sfx } from '../../audio/sound';
 import type { Glyph } from '../../data/glyphs';
 import { PHASE_NAMES, PHASE_NOTES } from '../../sim/economy';
-import { activeGoals, levelXp, titleOf } from '../../sim/goals';
+import { goalBoard, levelXp, titleOf } from '../../sim/goals';
 import { cap } from '../../sim/market';
 import { mine } from '../../sim/own';
 import { dateOf, money, pct, waiting } from '../../sim/say';
@@ -27,7 +27,7 @@ export function Hud() {
   const g = useGame();
   const c = focusOf(g);
   const d = dateOf(g.week);
-  const goal = activeGoals(g)[0];
+  const goal = goalBoard(g)[0];
   const open = layers.value.some((l) => !l.out && l.k !== 'site') || moments.value.length > 0;
   const covered = layers.value.some((l) => !l.out);
   const mail = g.inbox.filter((m) => !m.read || (m.opts && !m.done)).length;
