@@ -3,9 +3,10 @@ import { useState } from 'preact/hooks';
 import { back, room, run, sheet, toast, useGame } from '../../app/state';
 import { SITE } from '../../city/grid';
 import { bankShot } from '../../scenes/make';
-import { meet, mortgage, setPayout, spareOf, special } from '../../sim/actions';
+import { meet, mortgage, setPayout, setSalary, spareOf, special } from '../../sim/actions';
 import { borrow, creditLeft, homesValue, LOANS, type LoanKind, mortgageLeft, mortgageRate, rateOf, repay } from '../../sim/bank';
 import { addFlow, assets, avg, cashOf, equity, netOf, opOf } from '../../sim/core';
+import { boardCap } from '../../sim/events';
 import { buyback, cap, inject, ipoBlock, issueShares, onOffer, perShare, tradeQuote } from '../../sim/market';
 import { MARKET, mine, stake, YOU, yours } from '../../sim/own';
 import { money, pct, weeks } from '../../sim/say';
@@ -35,6 +36,7 @@ export function Money({ g, c }: P) {
   const own = c.holders[YOU] ? stake(c, YOU) : 0;
   const boss = Object.keys(c.holders).find((h) => g.cos[h] && yours(g, h));
   const out = spareOf(c);
+  const top = boardCap(c);
   return (
     <div class="pad">
       <div class="lead">
@@ -46,12 +48,12 @@ export function Money({ g, c }: P) {
       </div>
       <Facts items={[['Cash', <span class={c.books.cash < 0 ? 'bad' : ''}>{money(c.books.cash)}</span>], ['Loans', money(c.books.loans)], ['Worth', money(cap(g, c))]]} />
       <Quarters c={c} />
-      <H>The books</H>
-      <Statements c={c} />
-      <H>Between the company and its owners</H>
-      <div class="two">
-        <Btn kind="dark" icon="hand-arrow-down" onClick={() => sheet('cash', c.id, 'in')}>Add money</Btn>
-        <Btn kind="dark" icon="hand-arrow-up" disabled={out < 100} onClick={() => sheet('cash', c.id, 'out')}>Take money</Btn>
+      <H>Between the company and you</H>
+      <div class="panel">
+        <Dial
+          name="Your salary a week" value={money(c.salary)} label="Your salary" v={Math.min(c.salary, top)} min={0} max={top} step={50} text={money(c.salary, true)} onInput={(v) => run(() => setSalary(c, v), null)}
+          note={c.salary ? `${money(c.salary * 0.75)} reach your private account after tax. The board allows ${money(top)}.` : `The board allows up to ${money(top)}. It rises with sales and profit.`}
+        />
       </div>
       <div class="panel">
         <Dial
@@ -59,8 +61,14 @@ export function Money({ g, c }: P) {
           note={c.ceo ? `${c.ceo.name.split(' ')[0]} reviews this every quarter.` : own > 0 ? `${share(own)} of every dividend is yours. The rest of the profit stays and pays for growth.` : boss ? `The dividend goes to ${g.cos[boss].name}.` : 'The rest of the profit stays and pays for growth.'}
         />
       </div>
+      <div class="two">
+        <Btn kind="dark" icon="hand-arrow-down" onClick={() => sheet('cash', c.id, 'in')}>Add money</Btn>
+        <Btn kind="dark" icon="hand-arrow-up" disabled={out < 100} onClick={() => sheet('cash', c.id, 'out')}>Take money</Btn>
+      </div>
       <Loans g={g} c={c} />
       <Listing g={g} c={c} />
+      <H>The books</H>
+      <Statements c={c} />
     </div>
   );
 }
@@ -169,13 +177,14 @@ function Listing({ g, c }: P) {
 }
 
 // ---------- sheets ----------
-/** id = company, arg = kind of loan */
+/** id = company, arg = kind of loan and, after a colon, how much is needed */
 export function LoanSheet({ id = '', arg }: { id?: string; arg?: string }) {
   const g = useGame();
   const c = g.cos[id];
   const best = LOANS.reduce((a, b) => (c && creditLeft(g, c, b) > creditLeft(g, c, a) ? b : a), LOANS[1]);
-  const [kind, setKind] = useState<LoanKind['id']>((arg as LoanKind['id']) ?? best.id);
-  const [x, setX] = useState<number | null>(null);
+  const [first, need] = (arg ?? '').split(':');
+  const [kind, setKind] = useState<LoanKind['id']>((first as LoanKind['id']) || best.id);
+  const [x, setX] = useState<number | null>(need ? Number(need) : null);
   if (!c) return null;
   const k = LOANS.find((l) => l.id === kind)!;
   const max = creditLeft(g, c, k);

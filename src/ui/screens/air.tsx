@@ -1,7 +1,8 @@
 /** The airline: map, routes, aircraft, what passengers get on board. */
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { unitOf } from '../../app/play';
-import { back, room, run, sheet, toast, useGame } from '../../app/state';
+import { askBank } from '../../app/go';
+import { back, run, sheet, toast, useGame } from '../../app/state';
 import type { Glyph } from '../../data/glyphs';
 import { buyPlane, dropPlane, dropRoute, gatesNeeded, leaseCost, leasePlane, openRoute, planeExit, rewrite, setGates, setRoute, tune } from '../../sim/actions';
 import { bestRoutes, flightsOf } from '../../sim/auto';
@@ -211,7 +212,7 @@ function PlaneDeal({ c, u, arg }: { c: Company; u: Air; arg: string }) {
       tone="r-airline" title={p.name} sub={p.note}
       foot={
         <div class={short > 0 ? 'two' : undefined}>
-          {short > 0 && <Btn kind="dark" icon="bank" onClick={() => { back(); room('bank', undefined, undefined, c.id); }}>{money(short)} missing</Btn>}
+          {short > 0 && <Btn kind="dark" icon="bank" onClick={() => { back(); askBank(g, c, short); }}>{money(short)} missing</Btn>}
           <Btn wide size={short > 0 ? undefined : 'big'} disabled={short > 0} icon={'handshake' as Glyph} onClick={() => { if (run((gg) => (how === 'lease' ? leasePlane(gg, c, u, arg) : buyPlane(gg, c, u, arg)), 'cash')) { toast(`Your ${p.name.split(' ')[0]} is on the apron. Now give it a route.`, 'good'); back(); } }}>{how === 'lease' ? 'Lease' : 'Buy'} for {money(cost)}</Btn>
         </div>
       }

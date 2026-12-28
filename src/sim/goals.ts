@@ -173,6 +173,8 @@ export function offerPerks(g: Game) {
 export function choosePerk(g: Game, id: string) {
   if (!g.you.offer?.includes(id) || !PERK[id]) return;
   g.you.perks.push(id);
+  // the calendar is tidy from today on
+  if (id === 'time') g.you.time++;
   g.flags.picked = (g.flags.picked ?? 0) + 1;
   g.you.offer = null;
   offerPerks(g);

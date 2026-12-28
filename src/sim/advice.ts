@@ -1,39 +1,48 @@
 /** Plain-language hints: where to start and what is wrong with a location. Never the answer, only the symptom. */
 import { AREAS, SITE } from '../city/grid';
 import { quote } from './core';
-import { draft, freeSites } from './delegate';
+import { STARTS } from './data/life';
+import { draft, freeSites, trim } from './delegate';
 import { around, carsOf, crewNeed, hotelNeed } from './eval';
 import { addCompany, newCompany } from './make';
 import { prospect } from './forecast';
 import { ri } from './rng';
 import { money, pct } from './say';
+import { letNow } from './streets';
 import type { Company, Game, Unit } from './types';
 
-/** Three good corners for a first café: not too dear, in different parts of the city, and close enough to see all of them at once. */
+/** Three corners for a first café. Each of them works with the plan that opens first, and leaves money for the first weeks. In different parts of the city, and close enough to see all of them at once. */
 export function starters(g: Game): string[] {
   const probe = newCompany({ id: '_probe', name: 'Probe', sector: 'coffee', color: 0, glyph: 'coffee', tick: 'PRB' }, 0, 1, { you: 1 });
   addCompany(g, probe);
-  const budget = Math.max(118e3, g.you.cash * 0.72);
-  const list = freeSites(g, 'coffee').map((s) => {
+  const purse = g.you.cash * (STARTS.find((s) => s.id === g.you.start)?.stake ?? 0.86);
+  const list = freeSites(g, 'coffee', true).map((s) => {
     const u = draft(g, probe, s.id, 'coffee', 'classic');
-    const cost = quote(g, s.id, 'coffee', u.cfg).total;
-    return { id: s.id, area: s.area, x: s.x - s.z, y: s.x + s.z, cost, v: prospect(g, probe, u).profit / cost };
+    u.rent = s.price;
+    const x = trim(g, probe, u, purse);
+    const cost = quote(g, s.id, 'coffee', x.cfg).total;
+    // what it earns a year, less what it takes to build it
+    return { id: s.id, area: s.area, x: s.x - s.z, y: s.x + s.z, let: letNow(g, s.id), ok: cost + s.price * 8 <= purse, v: prospect(g, probe, x).profit - cost * 0.009 };
   });
   delete g.cos._probe;
   g.order = g.order.filter((x) => x !== '_probe');
-  const good = list.filter((s) => s.cost < budget).sort((a, b) => b.v - a.v).slice(0, 34);
+  const best = list.filter((s) => s.ok && s.v > 0).sort((a, b) => b.v - a.v);
   const span = (q: number[]) => Math.max(...q) - Math.min(...q);
-  const sets: { t: typeof good; v: number }[] = [];
-  for (let i = 0; i < good.length; i++) for (let j = i + 1; j < good.length; j++) for (let k = j + 1; k < good.length; k++) {
-    const t = [good[i], good[j], good[k]];
-    if (span(t.map((s) => s.x)) > 235 || span(t.map((s) => s.y)) > 440) continue;
-    sets.push({ t, v: t.reduce((n, s) => n + Math.max(0, s.v), 0) * [0, 0.2, 0.55, 1][new Set(t.map((s) => s.area)).size] });
-  }
-  sets.sort((x, y) => y.v - x.v);
-  // not the same three in every career
-  const close = sets.filter((x) => x.v > sets[0].v * 0.86).slice(0, 12);
-  const one = close.length ? close[ri(g, 0, close.length - 1)].t : good.slice(0, 3);
-  return one.sort((x, y) => y.v - x.v).map((x) => x.id);
+  const choose = (from: typeof best, wide: number) => {
+    const sets: { t: typeof best; v: number }[] = [];
+    for (let i = 0; i < from.length; i++) for (let j = i + 1; j < from.length; j++) for (let k = j + 1; k < from.length; k++) {
+      const t = [from[i], from[j], from[k]];
+      if (span(t.map((s) => s.x)) > 235 * wide || span(t.map((s) => s.y)) > 440 * wide) continue;
+      sets.push({ t, v: t.reduce((n, s) => n + Math.min(s.v, best[0].v * 0.6), 0) * [0, 0.35, 0.8, 1][new Set(t.map((s) => s.area)).size] });
+    }
+    sets.sort((x, y) => y.v - x.v);
+    // not the same three in every career
+    const close = sets.filter((x) => x.v > sets[0].v * 0.72).slice(0, 18);
+    return close.length ? close[ri(g, 0, close.length - 1)].t : null;
+  };
+  const open = best.filter((s) => !s.let);
+  const three = choose(open, 1) ?? choose(open, 1.5) ?? choose(best, 1) ?? best.slice(0, 3);
+  return three.sort((x, y) => y.v - x.v).map((x) => x.id);
 }
 
 export interface Hint {

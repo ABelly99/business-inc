@@ -45,7 +45,12 @@ Weekly turns, start Monday 4 January 2027. Every company has a profit and loss a
 
 - **The year has seasons.** Rooms and seats are empty after the holidays, full in summer and before New Year; cold drinks sell in summer, hot chocolate in winter. The report says so in the week in which it begins.
 - **A good career is worth $200–500M after twelve years** (bots, `npm run balance`). Large companies outside the city grow more slowly the larger they are, so the top of the rich list stays within reach.
+- **Between a company and you** there are four things, all in one place (Money in the head office): your salary, the dividend, money you put in and money you take out. The rest of the profit stays and pays for growth.
 - **One bad week never ends anything.** When an account falls below zero the bank writes, and nothing bad follows for eight weeks. Then it steps in once with an expensive loan. Only after that a company is sold and closed. Whoever has nothing left gets $70,000 from Ruth and starts again.
+
+## Streets
+Every career has other streets. When it begins, somebody small already rents 38 % of the shops, 28 % of the hotel lots and 28 % of the garages. These leases end one after the other between week 9 and week 150, and the paper says so, so there is always a good corner to wait for. A walk through town can free one early. The corners that Ruth marks are free from the start.
+The first plan for a place is cut to the money in the account: a plainer interior, fewer cars, fewer rooms. Whoever wants more sees what is missing and goes to the bank with exactly that sum.
 
 ## Goals
 74 goals, reached in any order. The board shows three for now, three for the coming years and two dreams. What you already have counts from the start. Goals reached in the same week come up one after the other.
@@ -54,7 +59,8 @@ Weekly turns, start Monday 4 January 2027. Every company has a profit and loss a
 Everyday letters are answered by the manager or the chief executive when there is a good one, and the report says how. Letters about ownership, bids and people always come to you. Letters wait for weeks of the game, never for minutes of the day; after that a letter answers itself (`def`).
 
 ## Ruth
-She teaches in the first weeks by pointing at one button at a time, on the map, inside the place and under the results of the week. She stops when the first quarter is over or when somebody knows the way. Later she says one sentence when something becomes possible for the first time, never more than one every two weeks.
+She teaches in the first weeks by pointing at one button at a time, on the map, inside the place and under the results of the week. She stops three weeks after the last lesson, a quarter after the first opening at the latest, or when somebody knows the way. Later she says one sentence when something becomes possible for the first time, never more than one every two weeks. A sentence that nobody follows goes away after six.
+The three corners that she marks at the start all work with the plan that opens first (tested), also for the broke student. Whoever signs one of them and then only presses the big button still makes money in the first year.
 
 ## Look
 - **World:** 2:1 isometric, code-built models, flat saturated colours, soft shadows, dark rounded pins with a long needle.

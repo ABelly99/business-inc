@@ -8,7 +8,8 @@ import { lens, pickLens, visit } from '../app/go';
 import { setHaptics } from '../app/haptics';
 import { busy, moments } from '../app/play';
 import * as saves from '../app/saves';
-import { back, calm, layers, onLayers, playing, settings, top } from '../app/state';
+import { back, calm, layers, now, onLayers, playing, settings, top } from '../app/state';
+import { mine } from '../sim/own';
 import { Here, Toasts } from './kit/shell';
 import { ROOMS, SHEETS } from './screens/list';
 import { Hud } from './screens/map';
@@ -114,7 +115,12 @@ export function App() {
     city.hold = null;
     city.newDay();
     // unless a place is already open or Ruth is pointing somewhere, they have the camera then
-    if (!layers.value.length && !city.calls.size) city.flyTo(150, 40, 2.4, 1.6);
+    if (layers.value.length || city.calls.size) return;
+    // home is where your best place is
+    const best = mine(now()).flatMap((c) => c.units).sort((a, b) => (b.last?.rev ?? 0) - (a.last?.rev ?? 0))[0];
+    const at = best && SITE[best.site];
+    if (at) city.flyTo(at.x, at.z, 2.9, 1.6);
+    else city.flyTo(150, 40, 2.4, 1.6);
   }, [isOn]);
   useEffect(() => {
     if (city && !isOn && ready >= 1) {

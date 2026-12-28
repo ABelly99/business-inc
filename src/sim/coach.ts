@@ -1,6 +1,7 @@
 /** Ruth, who ran a diner for forty years. First a short path of real moves, later one sentence when something becomes possible for the first time. */
 import { creditLeft } from './bank';
 import { avg } from './core';
+import { livingCost } from './wealth';
 import { floor } from './eval';
 import { cap, ipoBlock } from './market';
 import { live, mine, yours } from './own';
@@ -50,7 +51,7 @@ export function lesson(g: Game): Lesson | null {
       id: 'act',
       say: {
         map: { t: 'Go back in and give the place one of your own hours.', sites: [site] },
-        place: { t: 'Every week has three hours that are yours. Spend one of them here, guests notice.', point: 'act' },
+        place: { t: 'Every week has a few hours that are yours. Spend one of them here, guests notice.', point: 'act' },
       },
     };
   }
@@ -74,11 +75,18 @@ export const endTour = (g: Game) => {
   g.tut = 0;
   g.flags.tipw = g.week;
 };
-/** Ruth has patience, but not forever: a quarter after the first opening she stops the tour and goes on to what comes next. */
+/** Ruth has patience, but not forever: she stops the tour three weeks after her last word, or a quarter after the first opening. A sentence that nobody follows goes away too. */
 export function patience(g: Game) {
+  const t = tip(g);
+  if (t) {
+    const k = `said_${t.id}`;
+    g.flags[k] ??= g.week;
+    if (g.week >= g.flags[k] + 6) closeTip(g, t.id);
+  }
   if (!g.tut) return;
+  if (lesson(g)?.id === 'end') g.flags.les_end ??= g.week;
   const first = Math.min(...places(g).filter(({ u }) => u.build <= 0).map(({ u }) => u.opened));
-  if (g.week >= first + 13) endTour(g);
+  if (g.week >= Math.min(first + 13, (g.flags.les_end ?? 1e6) + 3)) endTour(g);
 }
 
 // ---------- one sentence when something becomes possible ----------
@@ -98,6 +106,10 @@ interface TipDef {
 const main = (g: Game) => mine(g).filter((c) => c.units.length && !c.ext).sort((a, b) => b.units.length - a.units.length)[0];
 const kinds = (g: Game) => new Set(places(g).map((x) => x.u.kind)).size;
 const TIPS: TipDef[] = [
+  { id: 'pay', t: 'Your own account is nearly empty, and your landlord does not take coffee. Pay yourself something, the company can carry it.', ok: 'Set a salary', when: (g) => {
+    const c = main(g);
+    return c && !c.salary && g.you.cash < livingCost(g) * 7 && c.books.cash > 24e3 && avg(c.wkOp, 6) > 900 && `money:${c.id}`;
+  } },
   { id: 'mgr', t: 'You cannot stand in every place at once. A manager sets prices, people and offers for you, and costs less than your sleep.', ok: 'See applicants', when: (g) => {
     const x = places(g).filter(({ c, u }) => u.build <= 0 && !u.mgr && !c.ceo);
     const best = x.sort((a, b) => avg(b.u.hist.map((h) => h.p), 4) - avg(a.u.hist.map((h) => h.p), 4))[0];

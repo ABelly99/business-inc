@@ -8,7 +8,8 @@ import { homeShot } from '../../scenes/make';
 import { buyHome, buyItem, give, moveHome, sellHome, sellItem } from '../../sim/actions';
 import { HOME, HOMES, ITEM, ITEMS, PROJECT, PROJECTS } from '../../sim/data/life';
 import { titleOf } from '../../sim/goals';
-import { dateOf, money, pct } from '../../sim/say';
+import { mine } from '../../sim/own';
+import { dateOf, money, pct, weeks } from '../../sim/say';
 import type { Game } from '../../sim/types';
 import { homePrice, itemValue, livingCost, worthParts } from '../../sim/wealth';
 import { ask } from '../kit/ask';
@@ -56,6 +57,10 @@ function Mine({ g }: { g: Game }) {
   const at = (i: number) => dateOf(Math.max(0, g.week - (d.length - 1 - i) * step)).short;
   const live = livingCost(g);
   const i = g.you.incomePrev;
+  const left = i.pay + i.div - live;
+  const last = Math.floor(g.you.cash / -left);
+  // a company that could pay you, but nobody has asked it to
+  const payer = mine(g).filter((c) => c.units.length && !c.ext && !c.salary).sort((a, b) => b.books.cash - a.books.cash)[0];
   return (
     <>
       <View g={g} id={g.you.home} />
@@ -81,8 +86,14 @@ function Mine({ g }: { g: Game }) {
           <KV k="Salaries after tax" v={money(i.pay)} />
           <KV k="Dividends" v={money(i.div)} />
           <KV k="Living in this home" v={money(-live)} />
-          <KV sum k="Left over" v={<Delta v={i.pay + i.div - live} zero="$0" />} />
+          <KV sum k="Left over" v={<Delta v={left} zero="$0" />} />
         </div>
+        {left < 0 && payer && (
+          <Li onClick={() => room('hq', payer.id, 'money')}>
+            <Icon n="hand-coins" s={26} class="gold" />
+            <span class="grow"><b>Pay yourself a salary</b><span class="t13 dim" style={{ display: 'block' }}>{last < 1 ? 'Your account is empty. You live on noodles.' : `Your account lasts for ${weeks(last)} like this`}</span></span>
+          </Li>
+        )}
         <div class="two">
           <Btn kind="dark" icon="crown-simple" onClick={() => room('ranks')}>Rich list</Btn>
           <Btn kind="dark" icon="briefcase" onClick={() => room('market', undefined, 'mine')}>My shares</Btn>

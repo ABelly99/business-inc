@@ -8,7 +8,7 @@ import { CAMPAIGNS, LAB } from './data/offers';
 import { NEWCOMERS } from './data/world';
 import { campCost, invest, logCo, renovateCost, rivalWeek, say, staffWork, wearWeek } from './delegate';
 import { cityWeek, ecoWeek, fundWeek, PHASE_NAMES, weatherFor } from './economy';
-import { around, costSum, drift, evalUnit, floor } from './eval';
+import { around, costSum, crowd, drift, evalUnit, floor } from './eval';
 import { eventWeek, overdue } from './events';
 import { checkGoals, gainXp, GOAL, titleOf } from './goals';
 import { addCompany, newCompany } from './make';
@@ -16,9 +16,10 @@ import { checkControl, fair, groupPerk, hqRun, marketWeek, pace, payDividend, se
 import { live, mine, MARKET, stake, YOU, yours } from './own';
 import { fullName, personWeek, refreshPools } from './people';
 import { chance, clamp, gauss, pick, ri, rr } from './rng';
-import { mail, money, news, pct } from './say';
+import { mail, money, news, pct, people } from './say';
 import { livingCost, richList, worth } from './wealth';
 import { headlines, paper } from './news';
+import { comeFree, strong } from './streets';
 import type { Company, Game, Industry, Person, Unit, UnitEval, WeekReport } from './types';
 
 export const TAX = 0.24;
@@ -34,6 +35,8 @@ const SEASONS: Record<number, [Industry[], string]> = {
   40: [['coffee'], 'The evenings get cold: hot chocolate and tea are back'],
   45: [['hotel', 'airline'], 'The holiday season starts: rooms and seats fill up until New Year'],
 };
+/** who needs which kind of address */
+const SPOT: Record<string, Industry> = { shop: 'coffee', lot: 'hotel', garage: 'taxi' };
 const push = (a: number[], v: number, n: number) => {
   a.push(sig(v));
   if (a.length > n) a.shift();
@@ -383,6 +386,7 @@ export function nextWeek(g: Game): WeekReport {
   if (on) news(g, 'city', on.head, on.body);
   if (phase) news(g, 'top', { growth: 'The city grows again', boom: 'Boom: everybody is hiring', slowdown: 'Shoppers get careful', recession: 'Recession', recovery: 'The worst is over' }[phase], { growth: 'Offices fill up and so do the cafés below them.', boom: 'Rents, wages and self-confidence rise at the same time.', slowdown: 'People still buy coffee. They now read the price first.', recession: 'Offices send people home, hotels send flowers to empty rooms. Those with cash go shopping for companies.', recovery: 'Money is cheap, landlords are friendly and visitors are back.' }[phase], { big: phase === 'recession' || phase === 'boom' });
 
+  const vacant = comeFree(g);
   overdue(g);
   unitsWeek(g);
   for (const c of live(g)) {
@@ -457,6 +461,10 @@ export function nextWeek(g: Game): WeekReport {
       if (!u.mgr && !c.ceo && u.red === 4) notes.push({ t: `${SITE[u.site].name} has lost money for four weeks`, tone: 'bad', go: `unit:${u.id}` });
       if (!u.mgr && !c.ceo && u.cond < 0.5 && u.cond > 0.49) notes.push({ t: `${SITE[u.site].name} looks worn. Renovating costs ${money(renovateCost(u))}`, tone: 'bad', go: `unit:${u.id}` });
     }
+  }
+  for (const id of vacant) {
+    const s = SITE[id];
+    if (strong(id) && own.some((c) => c.sector === SPOT[s.kind] && c.units.length)) notes.push({ t: `${s.name} is ${s.kind === 'lot' ? 'for sale' : 'for lease'}: ${people(Math.round(crowd(id) / 100) * 100)} ${s.kind === 'shop' ? 'people' : s.kind === 'lot' ? 'travellers' : 'rides'} a week`, tone: 'info', go: `site:${id}` });
   }
   for (const m of fresh) if (m.by) notes.push({ t: `${m.by} took care of a letter: ${m.title}`, tone: 'info', go: `mail:${m.id}` });
   if (g.you.level > lvl) notes.push({ t: `Level ${g.you.level}: ${titleOf(g.you.level)}`, tone: 'good', go: 'career' });

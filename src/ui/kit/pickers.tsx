@@ -1,4 +1,5 @@
 /** Choices that appear both while planning a location and while running it. */
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { Glyph } from '../../data/glyphs';
 import { AREAS, SITE } from '../../city/grid';
 import { LEVEL_NAMES } from '../../sim/core';
@@ -10,10 +11,16 @@ import { sfx } from '../../audio/sound';
 import { buzz } from '../../app/haptics';
 import { cx, Icon, type Kids, Seg } from './base';
 
-/** A row of cards that can be pushed sideways. */
-export const Shelf = ({ children, label }: { children: Kids; label: string }) => (
-  <div class="shelf" role="radiogroup" aria-label={label}>{children}</div>
-);
+/** A row of cards that can be pushed sideways. It opens with the chosen one in the middle. */
+export function Shelf({ children, label }: { children: Kids; label: string }) {
+  const el = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const row = el.current;
+    const on = row?.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (row && on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+  }, []);
+  return <div ref={el} class="shelf" role="radiogroup" aria-label={label}>{children}</div>;
+}
 const FANS = ['office workers', 'visitors', 'neighbours', 'students'];
 export function StylePick({ v, site, onPick }: { v: string; site: string; onPick: (id: string) => void }) {
   const a = AREAS[SITE[site].area];

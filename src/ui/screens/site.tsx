@@ -7,7 +7,7 @@ import { deal, rentFor } from '../../sim/actions';
 import { landOf } from '../../sim/core';
 import { HOME } from '../../sim/data/life';
 import { WORDS } from '../../sim/data/offers';
-import { menuSlots, score } from '../../sim/eval';
+import { crowd, menuSlots, score } from '../../sim/eval';
 import { live, mine } from '../../sim/own';
 import { holderName } from '../../sim/market';
 import { bossOf } from '../../sim/own';
@@ -22,8 +22,8 @@ import { lesson } from '../../sim/coach';
 import { usePoint } from './coach';
 
 const KIND: Record<string, Industry> = { shop: 'coffee', lot: 'hotel', garage: 'taxi', airport: 'airline' };
-const FLOW = ['Quiet', 'Some', 'Busy', 'Very busy'];
-const flow = (t: number) => FLOW[Math.min(3, Math.max(0, Math.floor((t - 0.35) / 0.155)))];
+/** Who could walk in: a real number, so that a quiet corner of Times Square still beats a busy one in Harlem. */
+const people = (id: string) => (Math.round(crowd(id) / 50) * 50).toLocaleString('en-US');
 /** Numbers of rivals are only known after a walk through the area or with a good eye. */
 export const seesNumbers = (g: Game, site: string) => g.you.perks.includes('numbers') || (g.flags[`eyes_${SITE[site].area}`] ?? -1) >= g.week;
 
@@ -67,15 +67,14 @@ export function SiteSheet({ id = '' }: { id?: string }) {
   if (s.kind === 'office') return <Office id={id} />;
   const kind = KIND[s.kind];
   const near = neighbours(g, id, kind);
-  const free = (g.flags[`keep_${id}`] ?? -1) <= g.week;
   const star = (g.flags[`mark_${id}`] ?? 0) > 0 && mine(g).every((c) => c.units.length < 3);
   const facts: [string, string][] = [];
-  if (kind === 'hotel') facts.push(['Land', money(landOf(id))], ['Room for', `${s.size} rooms`], ['Demand', flow(s.traffic)]);
-  else facts.push(['Rent a week', money(rentFor(g, id))], kind === 'coffee' ? ['Counter', `${menuSlots(s.size)} items`] : ['Room for', `${s.size} cars`], ['Foot traffic', flow(s.traffic)]);
+  if (kind === 'hotel') facts.push(['Land', money(landOf(id))], ['Room for', `${s.size} rooms`], ['Travellers a week', people(id)]);
+  else facts.push(['Rent a week', money(rentFor(g, id))], kind === 'coffee' ? ['Counter', `${menuSlots(s.size)} items`] : ['Room for', `${s.size} cars`], [kind === 'taxi' ? 'Rides a week' : 'People a week', people(id)]);
   return (
     <Sheet
       clear tone={TONE[kind]} title={s.name} sub={a.name} left={<span class="ib" style={{ width: '48px', height: '48px' }}><Icon n={KIND_ICON[kind]} s={26} class="gold" /></span>}
-      foot={<Btn size="big" wide icon="key" id="plan-it" disabled={!free} onClick={() => room('open', id)}>{free ? `Plan a ${aUnit(kind)}` : `Reserved until ${dateOf(g.flags[`keep_${id}`]).short}`}</Btn>}
+      foot={<Btn size="big" wide icon="key" id="plan-it" onClick={() => room('open', id)}>Plan a {aUnit(kind)}</Btn>}
     >
       {star && <p class="panel tight goodish row t14"><Icon n="star" s={18} class="gold" />Ruth marked this address for you.</p>}
       {deal(g, id) && <p class="panel tight goodish row t14"><Icon n="handshake" s={18} class="good" />Quick deal: 20 % less rent until {dateOf(g.flags[`deal_${id}`]).long}.</p>}

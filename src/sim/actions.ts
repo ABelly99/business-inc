@@ -13,6 +13,7 @@ import { addCompany, newCompany } from './make';
 import { checkControl, fair, founderShares, newId, payDividend, perShare, purse, spare } from './market';
 import { stake, YOU, yours } from './own';
 import { clamp, pick } from './rng';
+import { free, letNow } from './streets';
 import { homePrice, itemValue } from './wealth';
 import type { AirCfg, Company, Game, HotelCfg, Industry, Lvl, Role, Sector, Stance, Unit, UnitOf } from './types';
 import type { Glyph } from '../data/glyphs';
@@ -73,6 +74,7 @@ export const billFor = (g: Game, c: Company, u: Unit) => quote(g, u.site, u.kind
 export function openLocation(g: Game, c: Company, u: Unit): Res {
   if (c.sector !== u.kind) return `${c.name} does not run this kind of business`;
   if (u.kind !== 'airline' && takenSites(g).has(u.site)) return 'Somebody else is already there';
+  if (letNow(g, u.site)) return 'Somebody still has a lease here';
   if (u.kind === 'airline' && c.units.length) return 'The airline already has its base';
   const q = billFor(g, c, u);
   if (!has(c, q.total)) return POOR;
@@ -467,7 +469,9 @@ export function meet(g: Game, what: 'press' | 'scout' | 'owner' | 'bank', c: Com
   const s = pick(g, can);
   g.flags[`deal_${s.id}`] = g.week + 5;
   g.flags[`eyes_${s.area}`] = g.week + 26;
-  return `The landlord of ${s.name} wants a quick deal: rent 20 % lower if you sign within five weeks. You also noted what the rivals nearby earn.`;
+  const early = letNow(g, s.id);
+  free(g, s.id);
+  return `${early ? `The tenant at ${s.name} wants out early. It is on your map now, with` : `The landlord of ${s.name} wants a quick deal:`} rent 20 % lower if you sign within five weeks. You also noted what the rivals nearby earn.`;
 }
 
 // ---------- head office ----------

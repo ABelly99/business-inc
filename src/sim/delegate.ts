@@ -10,6 +10,7 @@ import { groupPerk, spare } from './market';
 import { live } from './own';
 import { makePerson, overall } from './people';
 import { chance, clamp, pick, rnd } from './rng';
+import { letNow } from './streets';
 import type { CoffeeCfg, Company, Game, Industry, Lvl, Person, Role, Skills, Stance, Unit, UnitOf } from './types';
 
 type Field = keyof Skills;
@@ -203,9 +204,10 @@ export function takenSites(g: Game): Set<string> {
   return s;
 }
 const KIND_SITE: Record<Industry, string> = { coffee: 'shop', hotel: 'lot', taxi: 'garage', airline: 'airport' };
-export function freeSites(g: Game, kind: Industry) {
+/** Addresses where no company is. With `all` also those that somebody small still rents. */
+export function freeSites(g: Game, kind: Industry, all = false) {
   const t = takenSites(g);
-  return SITES.filter((s) => s.kind === KIND_SITE[kind] && (kind === 'airline' || !t.has(s.id)) && !((g.flags[`keep_${s.id}`] ?? -1) > g.week));
+  return SITES.filter((s) => s.kind === KIND_SITE[kind] && (kind === 'airline' || !t.has(s.id)) && (all || !letNow(g, s.id)));
 }
 /** A sensible first version of a location. */
 export function draft(g: Game, c: Company, site: string, kind: Industry, style: 'premium' | 'cheap' | 'classic'): Unit {
@@ -238,6 +240,35 @@ export function draft(g: Game, c: Company, site: string, kind: Industry, style: 
   u.promo = style === 'cheap' ? { search: 1 } : { search: 1, corp: 1 };
   fly(g, u, network(g, c, u, u.cfg.planes).routes);
   return u;
+}
+/** The same plan, cut to the money that is there, with some left for the first weeks. If nothing helps, it stays as it was meant. */
+export function trim(g: Game, c: Company, u: Unit, purse: number): Unit {
+  const fits = (x: Unit) => quote(c.ai ? null : g, x.site, x.kind, x.cfg, g.eco.permit).total + x.rent * 8 <= purse;
+  if (fits(u)) return u;
+  const tries: Unit[] = [];
+  const x = cloneUnit(u);
+  if (x.kind === 'coffee') {
+    x.cfg.level = 1;
+    tries.push(x);
+  } else if (x.kind === 'taxi') {
+    const m = Object.keys(x.cfg.fleet)[0];
+    while (!fits(x) && x.cfg.fleet[m] > 3) x.cfg.fleet[m]--;
+    tries.push(x);
+  } else if (x.kind === 'hotel') {
+    // fewer rooms, or the same number of plainer ones: whatever earns more
+    x.cfg.amen = [];
+    for (const star of [x.cfg.star, x.cfg.star - 1]) {
+      if (star < 2) continue;
+      const y = cloneUnit(x);
+      y.cfg.star = star;
+      while (!fits(y) && y.cfg.rooms > 20) y.cfg.rooms -= 2;
+      y.cfg.rate = usualRate(y);
+      tries.push(y);
+    }
+  }
+  for (const y of tries) y.staff.n = startStaff(c, y);
+  const good = tries.filter(fits).map((y) => ({ y, p: prospect(g, c, y, 5).profit })).sort((a, b) => b.p - a.p);
+  return good[0]?.y ?? u;
 }
 export interface SiteIdea {
   unit: Unit;
@@ -434,7 +465,7 @@ export function rivalWeek(g: Game, c: Company, tell: (t: string, b: string, sec:
     // the city always keeps free addresses for you
     const kind = c.sector as Industry;
     const all = SITES.filter((s) => s.kind === KIND_SITE[kind]).length;
-    if (c.units.length < most && freeSites(g, kind).length > all * 0.36) {
+    if (c.units.length < most && freeSites(g, kind, true).length > all * 0.36) {
       const idea = scout(g, c, c.sector as Industry, cash * 0.75, q, 6);
       if (idea && idea.back < (c.sector === 'hotel' ? 170 : 90)) {
         openIdea(g, c, idea, q);

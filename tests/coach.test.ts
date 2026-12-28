@@ -5,7 +5,8 @@ import { found, openLocation, rentFor } from '../src/sim/actions';
 import { endTour, isNew, learn, lesson, MEET, met, tip, whereTo, word } from '../src/sim/coach';
 import { quote } from '../src/sim/core';
 import { STARTS } from '../src/sim/data/life';
-import { draft, freeSites } from '../src/sim/delegate';
+import { draft, freeSites, trim } from '../src/sim/delegate';
+import { prospect } from '../src/sim/forecast';
 import { newGame } from '../src/sim/game';
 import { GOALS } from '../src/sim/goals';
 import { YOU } from '../src/sim/own';
@@ -26,6 +27,12 @@ const open = (site: string) => {
   u.rent = rentFor(g, site);
   expect(openLocation(g, c, u)).toBeNull();
   return u;
+};
+/** The plan as the screen shows it first. */
+const plan = (site: string) => {
+  const u = draft(g, c, site, 'coffee', 'classic');
+  u.rent = rentFor(g, site);
+  return trim(g, c, u, c.books.cash);
 };
 /** Links are plain text, so check that the thing at the other end exists. */
 const leads = (go: string) => {
@@ -95,7 +102,7 @@ describe('the first weeks with Ruth', () => {
 
 describe('the marked corners', () => {
   for (const kind of ['barista', 'student', 'banker', 'heir'] as const) {
-    it(`are free, affordable and close together for the ${kind}`, () => {
+    it(`are free, affordable, close together and earn money for the ${kind}`, () => {
       for (let seed = 1; seed < 7; seed++) {
         start(kind, seed * 31);
         const sites = lesson(g)!.say.map!.sites!;
@@ -103,13 +110,29 @@ describe('the marked corners', () => {
         const free = new Set(freeSites(g, 'coffee').map((s) => s.id));
         for (const id of sites) {
           expect(free.has(id)).toBe(true);
-          expect(quote(g, id, 'coffee', draft(g, c, id, 'coffee', 'classic').cfg).total).toBeLessThan(c.books.cash);
+          const u = plan(id);
+          expect(quote(g, id, 'coffee', u.cfg).total + u.rent * 8).toBeLessThan(c.books.cash);
+          expect(prospect(g, c, u).profit).toBeGreaterThan(400);
         }
         const xs = sites.map((id) => SITE[id].x - SITE[id].z);
         expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(400);
       }
     });
   }
+  it('carry a beginner who signs the first plan and then only presses the big button', () => {
+    for (const [kind, seed] of [['student', 62], ['student', 124], ['barista', 93]] as const) {
+      start(kind, seed);
+      const before = c.books.cash;
+      const u = plan(lesson(g)!.say.map!.sites![seed % 3]);
+      const cost = quote(g, u.site, 'coffee', u.cfg).total;
+      expect(openLocation(g, c, u)).toBeNull();
+      for (let i = 0; i < 30; i++) {
+        nextWeek(g);
+        expect(c.books.cash).toBeGreaterThan(0);
+      }
+      expect(c.books.cash).toBeGreaterThan(before - cost);
+    }
+  });
 });
 
 describe('links', () => {

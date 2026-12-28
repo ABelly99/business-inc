@@ -5,14 +5,13 @@ import { AREAS, SITE, SITES } from '../../city/grid';
 import type { Glyph } from '../../data/glyphs';
 import { floorShot } from '../../scenes/make';
 import {
-  buyFloor, dropFloor, fireExec, meet, moveCost, moveHq, promote, rentFor, setBudget, setCampaign, setFree, setSalary, setStance, slotsOf, slotsUsed,
+  buyFloor, dropFloor, fireExec, meet, moveCost, moveHq, promote, rentFor, setBudget, setCampaign, setFree, setStance, slotsOf, slotsUsed,
 } from '../../sim/actions';
 import { avg } from '../../sim/core';
 import { CAMPAIGNS, FLOOR, FLOORS, LAB, LABS, WORDS } from '../../sim/data/offers';
 import { ROLES } from '../../sim/data/people';
 import { campCost, labWeeks, startLab, takenSites } from '../../sim/delegate';
 import { floor } from '../../sim/eval';
-import { boardCap } from '../../sim/events';
 import { cap, hqRun, spare } from '../../sim/market';
 import { live } from '../../sim/own';
 import { EXEC } from '../../sim/people';
@@ -261,7 +260,6 @@ export function MoveSheet({ id = '', arg = '' }: { id?: string; arg?: string }) 
 // ---------- executives ----------
 function Team({ g, c }: P) {
   const ex = floor(c, 'exec');
-  const top = boardCap(c);
   const hired = EXEC.filter((r) => c.hq.exec[r]);
   const free = Math.max(0, spare(c));
   const cdo = c.hq.exec.cdo;
@@ -285,12 +283,6 @@ function Team({ g, c }: P) {
           {ex > 0 && <Btn kind="dark" icon="crown-simple" onClick={() => sheet('hire', c.id, 'ceo')}>Hand over to a chief executive</Btn>}
         </div>
       )}
-      <div class="panel">
-        <Dial
-          name="Your salary a week" value={money(c.salary)} label="Your salary" v={Math.min(c.salary, top)} min={0} max={top} step={50} text={money(c.salary, true)} onInput={(v) => run(() => setSalary(c, v), null)}
-          note={c.salary ? `${money(c.salary * 0.75)} reach your private account after tax. The board allows ${money(top)}.` : `The board allows up to ${money(top)}. It rises with sales and profit.`}
-        />
-      </div>
       <H side={ex ? `${hired.length} of 5 seats taken` : undefined}>Executives</H>
       {!ex && <Need c={c} f="exec" title="Nowhere to sit">Executives expect a door they can close. With an executive floor you can hire people who run a part of the company on their own.</Need>}
       <div class="list">

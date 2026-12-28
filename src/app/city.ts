@@ -7,6 +7,7 @@ import { GLYPHS } from '../data/glyphs';
 import { hints } from '../sim/advice';
 import { carsOf } from '../sim/eval';
 import { live, yours } from '../sim/own';
+import { letNow } from '../sim/streets';
 import type { Company, Game, Industry, Unit } from '../sim/types';
 
 export let city: CityView | null = null;
@@ -63,7 +64,8 @@ export function lookOf(g: Game): WorldLook {
       const u = x.u;
       const badge = !u || !m ? undefined : asks(g, u) ? 'event' : u.build > 0 ? 'build' : troubled(g, x.c, u) ? 'alert' : undefined;
       pins.push({ site: s.id, icon: '', brand: x.c.id, rank: m ? 2 : 1, mine: m, badge });
-    } else if (FREE[s.kind]) {
+    } else if (letNow(g, s.id)) continue;
+    else if (FREE[s.kind]) {
       const star = mineN < 3 && (g.flags[`mark_${s.id}`] ?? 0) > 0;
       const deal = (g.flags[`deal_${s.id}`] ?? -1) >= g.week;
       pins.push({ site: s.id, icon: FREE[s.kind], rank: star || deal ? 2 : 0, badge: star ? 'star' : deal ? 'good' : undefined });

@@ -90,7 +90,10 @@ export function Word({ leave }: { leave: () => void }) {
     <div class="advice word" role="status">
       <div class="grow">
         <p class="t14 w6">{w.t}</p>
-        <Btn size="small" onClick={go}>{w.ok}</Btn>
+        <div class="row">
+          <Btn size="small" onClick={go}>{w.ok}</Btn>
+          {w.go && <button type="button" class="t13 w7 dim skip" onClick={() => run((gg) => (w.id ? closeTip(gg, w.id) : endTour(gg)), 'close')}>{w.id ? 'Not now' : 'I know the way'}</button>}
+        </div>
       </div>
       <span class="bustbox"><Face f={RUTH} s={64} bust /></span>
     </div>

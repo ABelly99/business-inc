@@ -3,7 +3,8 @@ import { useMemo, useState } from 'preact/hooks';
 import { buzz } from '../../app/haptics';
 import { city, refresh } from '../../app/city';
 import { focusOf } from '../../app/play';
-import { bump, calm, now, room, run, sheet, toast, toMap, useGame } from '../../app/state';
+import { askBank } from '../../app/go';
+import { bump, calm, now, run, sheet, toast, toMap, useGame } from '../../app/state';
 import { sfx } from '../../audio/sound';
 import { AREAS, SITE } from '../../city/grid';
 import { billFor, openLocation, rentFor } from '../../sim/actions';
@@ -11,7 +12,7 @@ import { fly, network, startStaff, usualRate } from '../../sim/auto';
 import { creditLeft } from '../../sim/bank';
 import { EQUIP_NAMES, equipCost, fitCost } from '../../sim/core';
 import { BEANS, CABINS, CITY, KM, PLANE, PRODUCT, PROMOS, STARS } from '../../sim/data/offers';
-import { draft } from '../../sim/delegate';
+import { draft, trim } from '../../sim/delegate';
 import { around, amenSlots, carsOf, menuSlots } from '../../sim/eval';
 import { outlook } from '../../sim/forecast';
 import { mine } from '../../sim/own';
@@ -64,7 +65,7 @@ function Plan({ c, site, kind, cos, setCo }: { c: Company; site: string; kind: I
   const [u, setU] = useState<Unit>(() => {
     const d = draft(g, c, site, kind, 'classic');
     d.rent = rentFor(g, site);
-    return d;
+    return trim(g, c, d, c.books.cash);
   });
   const [sign, setSign] = useState(false);
   const say = useLesson('plan');
@@ -114,7 +115,7 @@ function Plan({ c, site, kind, cos, setCo }: { c: Company; site: string; kind: I
           {short > 0 ? (
             <div class="two">
               <Btn disabled>{money(short)} missing</Btn>
-              <Btn kind="dark" icon="bank" onClick={() => room('bank', undefined, undefined, c.id)}>{creditLeft(g, c) > short ? 'Ask the bank' : 'Find money'}</Btn>
+              <Btn kind="dark" icon="bank" onClick={() => askBank(g, c, short)}>{creditLeft(g, c) > short ? 'Ask the bank' : 'Find money'}</Btn>
             </div>
           ) : (
             <Btn size="big" wide icon="signature" sound={null} onClick={() => { sfx('key'); setSign(true); }}>Sign for {money(q.total)}</Btn>

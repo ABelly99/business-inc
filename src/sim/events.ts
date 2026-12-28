@@ -3,7 +3,8 @@ import { AREAS, SITE } from '../city/grid';
 import { avg, book, exitValue, closeUnit, uid } from './core';
 import { CITY, PLANE } from './data/offers';
 import { carsOf } from './eval';
-import { fullName, makePerson, overall } from './people';
+import { TRAITS } from './data/people';
+import { FIELD_NAMES, FIELDS, fullName, makePerson, overall } from './people';
 import { bossOf, live, mine, stake, YOU, yours } from './own';
 import { emergency } from './bank';
 import { cap, checkControl, fair, inject, perShare, transfer } from './market';
@@ -547,13 +548,16 @@ export const EVENTS: Ev[] = [
       if (!u || !r.length) return null;
       const p = makePerson(g, 'manager', rr(g, 5, 7));
       const x = r100(p.pay * 4);
-      return { from: p.name, role: `Works for ${pick(g, r).name}`, face: p.face, title: 'I would rather work for you', body: `“I have watched ${where(u)} grow. My notice period costs ${money(x)}, and I am worth it.”`, d: { u: u.id, x, q: Math.round((p.sk.people + p.sk.product + p.sk.promo + p.sk.numbers) * 25), face: p.face, name: p.name, pay: p.pay }, opts: [{ label: `Hire for ${money(x)}`, hint: `Asks for ${money(p.pay)} a week` }, { label: 'Not now' }] };
+      const top = [...FIELDS].sort((a, b) => p.sk[b] - p.sk[a])[0];
+      return { from: p.name, role: `Works for ${pick(g, r).name}`, face: p.face, title: 'I would rather work for you', body: `“I have watched ${where(u)} grow. My notice period costs ${money(x)}, and I am worth it.”`, d: { u: u.id, x, sk: FIELDS.map((f) => p.sk[f]).join(), trait: p.trait, face: p.face, name: p.name, pay: p.pay }, opts: [{ label: `Hire for ${money(x)}`, hint: `${money(p.pay)} a week. Skill ${overall(p.sk).toFixed(1)} of 10, strongest in ${FIELD_NAMES[top].toLowerCase()}. ${TRAITS[p.trait].name}: ${TRAITS[p.trait].note.toLowerCase()}.` }, { label: 'Not now' }] };
     },
     pick: guard((g, { c, u }, i, d) => {
       if (i) return 'They nodded and went back to the competition, thinking.';
       if (u.mgr) return 'You had already hired somebody else for the place.';
       pay(c, d.x as number);
-      const p = makePerson(g, 'manager', (d.q as number) / 100);
+      const p = makePerson(g, 'manager', 6);
+      const sk = String(d.sk).split(',').map(Number);
+      if (sk.length === FIELDS.length) Object.assign(p, { trait: d.trait, sk: Object.fromEntries(FIELDS.map((f, k) => [f, sk[k]])) });
       Object.assign(p, { name: d.name, face: d.face, pay: d.pay, seen: true, since: g.week, mood: 0.85 });
       u.mgr = p;
       u.auto = true;

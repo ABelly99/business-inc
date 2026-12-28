@@ -53,6 +53,8 @@ interface PinState extends Pin {
   sy: number;
   shown: number;
   bounce: number;
+  /** 1 on its own, lower while it stands in the way of a more important sign */
+  room: number;
 }
 interface Fx {
   kind: 'coin' | 'text' | 'balloons' | 'confetti' | 'ring' | 'shine';
@@ -260,7 +262,7 @@ export class CityView {
         old.badge = p.badge;
         old.dim = p.dim;
         old.mine = p.mine;
-      } else this.pins.set(p.site, { ...p, x: s.x, y, z: s.z, s: 0, v: 0, born: this.time + Math.random() * 0.35, sx: 0, sy: 0, shown: 1, bounce: 0 });
+      } else this.pins.set(p.site, { ...p, x: s.x, y, z: s.z, s: 0, v: 0, born: this.time + Math.random() * 0.35, sx: 0, sy: 0, shown: 1, bounce: 0, room: 1 });
     }
     for (const k of [...this.pins.keys()]) if (!seen.has(k)) this.pins.delete(k);
   }
@@ -529,6 +531,10 @@ export class CityView {
     );
   }
 
+  /** What lies on top: the open place, those that Ruth points at, the player's own, then all others. */
+  private level(p: PinState): number {
+    return p.site === this.focus ? 3 : this.calls.has(p.site) ? 2 : p.mine ? 1 : 0;
+  }
   /** Which pin or place is under a finger? */
   private hit(x: number, y: number): string | null {
     let best: string | null = null;
@@ -537,7 +543,8 @@ export class CityView {
       if (p.s < 0.4 || p.shown < 0.4) continue;
       const k = this.pinScale(p);
       const cy = p.sy - (PIN_H - 25) * k;
-      const d = Math.hypot(p.sx - x, (cy - y) * 0.92);
+      // between two signs that overlap, the more important one gets the tap
+      const d = Math.hypot(p.sx - x, (cy - y) * 0.92) - (this.level(p) ? 9 : 0) + (1 - p.room) * 16;
       if (d < bd) {
         bd = d;
         best = p.site;
@@ -1054,13 +1061,19 @@ export class CityView {
       if (x < -40 || x > c.w + 40 || y < -10 || y > c.h + 90) continue;
       list.push(p);
     }
-    list.sort((a, b) => (a.site === this.focus ? 1 : 0) - (b.site === this.focus ? 1 : 0) || a.x + a.z - (b.x + b.z));
+    list.sort((a, b) => this.level(a) - this.level(b) || a.x + a.z - (b.x + b.z));
+    const front = list.filter((p) => this.level(p) > 0 && p.shown > 0.5);
     for (const p of list) {
+      if (!this.level(p)) {
+        const k = this.pinScale(p);
+        const under = front.some((f) => Math.abs(f.sx - p.sx) < 32 * k && Math.abs(f.sy - p.sy) < 40 * k);
+        p.room += ((under ? 0.24 : 1) - p.room) * 0.16;
+      } else p.room = 1;
       const k = this.pinScale(p) * Math.max(0, p.s) * (0.5 + p.shown * 0.5);
       if (k < 0.02 || p.shown < 0.02) continue;
       const uv = A.uv.get(p.brand ? `brand:${p.brand}` : p.icon);
       if (!uv) continue;
-      const fade = p.shown * (p.dim ? 0.55 : 1) * (this.focus && this.focus !== p.site ? 0.5 : 1);
+      const fade = p.shown * p.room * (p.dim ? 0.55 : 1) * (this.focus && this.focus !== p.site ? 0.5 : 1);
       const w = PIN_W * k;
       const h = PIN_H * k;
       let bob = this.focus === p.site ? Math.sin(this.time * 3) * 2.2 : 0;

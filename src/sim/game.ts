@@ -6,6 +6,7 @@ import { STARTS } from './data/life';
 import { FIRMS, RIVALS, TYCOONS } from './data/world';
 import type { FirmDef, RivalDef } from './data/world';
 import { starters } from './advice';
+import { free, letOut } from './streets';
 import { draft } from './delegate';
 import { weatherFor } from './economy';
 import { around, evalUnit, firstYear, mature } from './eval';
@@ -190,7 +191,11 @@ export function newGame(o: NewGame, step: (p: number) => void = () => {}): Game 
   g.nextWeather = weatherFor(g, 1);
   g.weather = 'snow';
   refreshPools(g, true);
-  for (const [i, id] of starters(g).entries()) g.flags[`mark_${id}`] = i + 1;
+  letOut(g);
+  for (const [i, id] of starters(g).entries()) {
+    free(g, id);
+    g.flags[`mark_${id}`] = i + 1;
+  }
   mail(g, {
     from: 'Ruth', role: 'Ran a diner for forty years', face: 4, title: 'So, you really quit', tone: 'good',
     body: 'Good. Nobody gets rich carrying other people’s trays. Take the small corner first, not the pretty one. Count the people who walk past, not the likes. I marked three addresses for you. Call me when the first week is over.',

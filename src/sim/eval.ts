@@ -240,6 +240,29 @@ const none: Costs = { goods: 0, wages: 0, mgr: 0, rent: 0, promo: 0, other: 0, d
 const sumCost = (c: Costs) => c.goods + c.wages + c.mgr + c.rent + c.promo + c.other + c.dep;
 const opsCut = (c: Company) => [0, 0.04, 0.08, 0.12][floor(c, 'ops')];
 
+// ---------- who passes by ----------
+// People who could come to an address in an ordinary week, by kind of guest: before weather, season, economy and street parties.
+type Spot = (typeof SITE)[string];
+const sum4 = (x: number[]) => x.reduce((a, b) => a + b, 0);
+const boroOf = (s: Spot) => ({ Manhattan: 1, Queens: 0.92, Brooklyn: 0.9 })[AREAS[s.area].boro];
+const forCoffee = (s: Spot) => {
+  const a = AREAS[s.area];
+  return (3150 + 4350 * s.traffic) * (0.55 + 0.55 * a.office + 0.6 * a.tourist + 0.1 * a.night);
+};
+const forHotel = (s: Spot) => {
+  const a = AREAS[s.area];
+  return [a.office * 1.02, a.tourist, (a.night + a.wealth) * 0.35, a.student * 0.24 + a.tourist * 0.24 + 0.08].map((x) => x * (345 + 475 * s.traffic));
+};
+const forTaxi = (s: Spot) => {
+  const a = AREAS[s.area];
+  return [a.office * 0.95, a.tourist * 1.05 + (a.boro === 'Queens' ? 0.3 : 0), a.night * 0.95, a.resident * 0.5].map((x) => x * (3900 + 3500 * s.traffic) * boroOf(s));
+};
+/** The same as one number for the sheet of an address. */
+export function crowd(site: string): number {
+  const s = SITE[site];
+  return s.kind === 'lot' ? sum4(forHotel(s)) : s.kind === 'garage' ? sum4(forTaxi(s)) : forCoffee(s);
+}
+
 // ---------- coffee ----------
 function coffee(g: Game, co: Company, u: UnitOf<'coffee'>, ar: Around): UnitEval {
   const s = SITE[u.site];
@@ -250,7 +273,7 @@ function coffee(g: Game, co: Company, u: UnitOf<'coffee'>, ar: Around): UnitEval
   const h = HOURS[c.hours];
   const buzz = 1 + buzzOf(g, s.area);
   const wx = { clear: 1.02, cloud: 1, rain: 0.94, snow: 0.88 }[g.weather];
-  const base = (3150 + 4350 * s.traffic) * (0.55 + 0.55 * a.office + 0.6 * a.tourist + 0.1 * a.night);
+  const base = forCoffee(s);
   const mix = [a.office, a.tourist, a.resident * 0.8, a.student * 0.7];
   const sum = mix.reduce((x, y) => x + y, 0);
   const P = mix.map((m) => ((base * m) / sum) * h.dem * wx * buzz);
@@ -371,12 +394,12 @@ function hotel(g: Game, co: Company, u: UnitOf<'hotel'>, ar: Around): UnitEval {
   const woy = g.week % 52;
   const holiday = woy >= 45 && woy <= 51 ? 0.3 : woy < 7 ? -0.18 : 0;
   const buzz = 1 + buzzOf(g, s.area) * 0.8;
-  const base = 345 + 475 * s.traffic;
+  const who = forHotel(s);
   const P = [
-    base * a.office * 1.02 * (0.55 + 0.45 * eco.conf) * (holiday > 0 ? 0.85 : 1),
-    base * a.tourist * eco.tour * (1 + 0.16 * su + holiday),
-    base * (a.night + a.wealth) * 0.35 * (1 + 0.12 * su + holiday * 0.7),
-    base * (a.student * 0.24 + a.tourist * 0.24 + 0.08) * eco.tour * (1 + 0.2 * su),
+    who[0] * (0.55 + 0.45 * eco.conf) * (holiday > 0 ? 0.85 : 1),
+    who[1] * eco.tour * (1 + 0.16 * su + holiday),
+    who[2] * (1 + 0.12 * su + holiday * 0.7),
+    who[3] * eco.tour * (1 + 0.2 * su),
   ].map((p) => p * buzz);
   const ref = hotelRef(u) * (0.6 + 0.4 * eco.conf);
   const amen = c.amen.map((i) => AMENITY[i]).filter(Boolean);
@@ -444,15 +467,9 @@ function taxi(g: Game, co: Company, u: UnitOf<'taxi'>, ar: Around): UnitEval {
   const wet = g.weather === 'rain' || g.weather === 'snow';
   const wx = { clear: 0.98, cloud: 1, rain: 1.16, snow: 1.2 }[g.weather];
   const buzz = 1 + buzzOf(g, s.area);
-  const boro = a.boro === 'Manhattan' ? 1 : a.boro === 'Queens' ? 0.92 : 0.9;
-  const base = (3900 + 3500 * s.traffic) * boro * wx * buzz;
+  const who = forTaxi(s).map((x) => x * wx * buzz);
   const su = summer(g.week);
-  const P = [
-    base * a.office * 0.95 * (0.5 + 0.5 * eco.conf),
-    base * (a.tourist * 1.05 + (a.boro === 'Queens' ? 0.3 : 0)) * eco.tour * (1 + 0.14 * su),
-    base * a.night * 0.95,
-    base * a.resident * 0.5,
-  ];
+  const P = [who[0] * (0.5 + 0.5 * eco.conf), who[1] * eco.tour * (1 + 0.14 * su), who[2], who[3]];
   const parts = Object.entries(c.fleet).filter(([, n]) => n > 0);
   const w = (f: (m: (typeof CAR)[string]) => number) => (cars ? parts.reduce((t, [k, n]) => t + f(CAR[k]) * n, 0) / cars : 0);
   const q = w((m) => m.q);

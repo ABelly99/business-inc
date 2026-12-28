@@ -2,8 +2,9 @@
 import { signal } from '@preact/signals';
 import { sfx } from '../audio/sound';
 import { SITE } from '../city/grid';
+import { creditLeft } from '../sim/bank';
 import { yours } from '../sim/own';
-import type { Game } from '../sim/types';
+import type { Company, Game } from '../sim/types';
 import { city, type Lens, lens as setLens } from './city';
 import { tenant } from './play';
 import { layers, now, room, sheet, top, toMap } from './state';
@@ -49,6 +50,11 @@ export function visit(site: string) {
   if (x && yours(g, x.c.id)) return dive(site, () => (x.u ? room('place', x.u.id) : room('hq', x.c.id)));
   sheet('site', site);
 }
+/** From a plan that is too dear to the bank: with the right sum, or with every other way to money. */
+export function askBank(g: Game, c: Company, short: number) {
+  if (creditLeft(g, c) > short) sheet('loan', c.id, `:${Math.ceil((short * 1.05 + 8e3) / 1e3) * 1e3}`);
+  else room('bank', undefined, undefined, c.id);
+}
 export const myAirline = (g: Game) => {
   for (const id of g.order) {
     const c = g.cos[id];
@@ -60,7 +66,7 @@ export const myAirline = (g: Game) => {
 export function follow(go: string) {
   const [k, id, tab] = go.split(':');
   const f = {
-    mail: () => room('letter', id), unit: () => room('place', id, tab), hq: () => room('hq', id, tab), lab: () => room('hq', id, 'lab'), money: () => room('hq', id, 'money'),
+    mail: () => room('letter', id), site: () => { toMap(); visit(id); }, unit: () => room('place', id, tab), hq: () => room('hq', id, tab), lab: () => room('hq', id, 'lab'), money: () => room('hq', id, 'money'),
     career: () => room('career'), co: () => room('company', id), market: () => room('market'), room: () => room(id, undefined, tab), lens: () => look(id as Lens),
     hire: () => sheet('hire', id), found: () => sheet('found', id || undefined), loan: () => room('bank', undefined, undefined, id), ipo: () => sheet('ipo', id),
   }[k];

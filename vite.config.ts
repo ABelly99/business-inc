@@ -53,7 +53,7 @@ export default defineConfig(({ command }) => ({
     emptyOutDir: true,
     target: 'es2022',
     assetsInlineLimit: 2048,
-    chunkSizeWarningLimit: 900,
+    chunkSizeWarningLimit: 1000,
   },
   server: { host: true, port: 5173 },
   define: { __DEV__: JSON.stringify(command === 'serve'), __VERSION__: JSON.stringify(pkg.version) },

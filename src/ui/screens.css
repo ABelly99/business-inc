@@ -159,7 +159,8 @@
 .licences { font: 400 var(--t-12) / 1.5 var(--font); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-3); }
 .advice.word { border-radius: var(--r-panel); padding-block: 12px; box-shadow: inset 0 1px 0 var(--line); }
 .advice.word p { line-height: 1.36; }
-.advice.word .btn { margin-top: 10px; }
+.advice.word .row { gap: 14px; margin-top: 10px; }
+.advice.word .skip { margin: 0; }
 .advice.meet { overflow: hidden; }
 .advice.meet p { line-height: 1.36; }
 .lead { display: flex; align-items: flex-end; gap: 12px; padding: 2px 2px 0; }
