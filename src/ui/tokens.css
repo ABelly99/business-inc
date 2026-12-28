@@ -1,0 +1,103 @@
+/* Business Inc. design tokens. Components use the names in part 2 only. */
+:root {
+  /* 1. raw values */
+  --ivory-0: #fffaf0;
+  --ivory-50: #f7f1e5;
+  --ivory-100: #efe6d3;
+  --ink-900: #17161a;
+  --ink-800: #1f1e23;
+  --ink-700: #2b2a30;
+  --brass-300: #ffdd8f;
+  --brass-400: #f4c25b;
+  --brass-500: #e3a93c;
+  --brass-700: #8d611a;
+  --mint-400: #63d797;
+  --mint-700: #1f6b45;
+  --coral-400: #ff8573;
+  --coral-600: #d6473a;
+  --amber-400: #ffc152;
+  --sky-400: #7ec6f7;
+
+  /* 2. roles */
+  --text: var(--ivory-50);
+  --text-2: rgb(247 241 229 / 0.74);
+  --text-3: rgb(247 241 229 / 0.58);
+  --on-light: #1c1a17;
+  --good: var(--mint-400);
+  --bad: var(--coral-400);
+  --warn: var(--amber-400);
+  --gold: var(--brass-400);
+  --brass: var(--brass-400);
+  --brass-ink: #2b1d05;
+  --danger: var(--coral-600);
+
+  --glass: rgb(25 24 29 / 0.9);
+  --glass-2: rgb(25 24 29 / 0.72);
+  --veil: rgb(8 8 11 / 0.56);
+  /* series colours for charts, in fixed order; checked for colour-blind readers on every room colour */
+  --s1: #338ced;
+  --s2: #e76624;
+  --s3: #00a888;
+  --s4: #d28e05;
+  --s5: #e24d8b;
+  --s0: #8f8a80;
+  --line: rgb(255 246 226 / 0.17);
+  --line-soft: rgb(255 246 226 / 0.09);
+  --well: rgb(0 0 0 / 0.24);
+  --well-2: rgb(0 0 0 / 0.36);
+  --raise: rgb(255 246 226 / 0.085);
+  --raise-2: rgb(255 246 226 / 0.15);
+
+  --paper: #f3ecdc;
+  --paper-2: #e6dcc6;
+  --paper-ink: #211d18;
+  --paper-ink-2: #5d5549;
+
+  --r-chip: 4px;
+  --r-btn: 8px;
+  --r-panel: 12px;
+  --r-sheet: 18px;
+
+  --t-11: 0.6875rem;
+  --t-12: 0.75rem;
+  --t-13: 0.8125rem;
+  --t-14: 0.875rem;
+  --t-15: 0.9375rem;
+  --t-17: 1.0625rem;
+  --t-20: 1.25rem;
+  --t-24: 1.5rem;
+  --t-30: 1.875rem;
+  --t-40: 2.5rem;
+  --font: 'BI Grotesk', system-ui, sans-serif;
+  --news: 'News', Georgia, serif;
+
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 22px;
+  --s-6: 32px;
+
+  --spring: cubic-bezier(0.3, 1.35, 0.5, 1);
+  --glide: cubic-bezier(0.22, 0.8, 0.28, 1);
+  --leave: cubic-bezier(0.5, 0, 0.8, 0.4);
+
+  --top: env(safe-area-inset-top, 0px);
+  --bottom: env(safe-area-inset-bottom, 0px);
+
+  /* the room you are in; every room overrides these */
+  --room: #26252b;
+  --room-deep: #18171c;
+  --room-high: #35343c;
+  --accent: var(--brass-400);
+  --accent-ink: #2b1d05;
+}
+.r-coffee { --room: #3b2b24; --room-deep: #271b16; --room-high: #523d33; --accent: #ecb478; --accent-ink: #2d1808; }
+.r-hotel { --room: #46222f; --room-deep: #2d141e; --room-high: #613243; --accent: #efc38b; --accent-ink: #311909; }
+.r-taxi { --room: #2c2f37; --room-deep: #1b1d23; --room-high: #40444f; --accent: #ffcb3d; --accent-ink: #2a1f02; }
+.r-airline { --room: #1f3658; --room-deep: #13233c; --room-high: #2f4d79; --accent: #8fd0fb; --accent-ink: #062239; }
+.r-hq { --room: #1f4349; --room-deep: #122b30; --room-high: #2f5d65; --accent: #8edccb; --accent-ink: #04271f; }
+.r-bank { --room: #1f4133; --room-deep: #12291f; --room-high: #2f5a48; --accent: #e8cf85; --accent-ink: #2b2004; }
+.r-market { --room: #1c3a36; --room-deep: #102522; --room-high: #2b524c; --accent: #e8cf85; --accent-ink: #2b2004; }
+.r-home { --room: #232126; --room-deep: #141317; --room-high: #37343b; --accent: #f0c062; --accent-ink: #2b1d05; }
+.r-city { --room: #26303f; --room-deep: #171e29; --room-high: #38465a; --accent: #f4c25b; --accent-ink: #2b1d05; }

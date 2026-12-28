@@ -34,3 +34,19 @@ export function news(g: Game, sec: Headline['sec'], t: string, b: string, o: { c
 export const someone = (g: Game) => ({ from: pick(g, STAFFERS), face: ri(g, 0, 1e6) });
 /** Letters that still wait for an answer. */
 export const waiting = (g: Game) => g.inbox.filter((m) => m.opts && !m.done);
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const FIRST_YEAR = 2027;
+/** The calendar of the game: 52 weeks a year, starting in January. */
+export function dateOf(week: number) {
+  const w = ((week % 52) + 52) % 52;
+  const m = Math.min(11, Math.floor((w * 12) / 52));
+  const year = FIRST_YEAR + Math.floor(week / 52);
+  const first = Math.ceil((m * 52) / 12);
+  const month = MONTHS[m];
+  const nth = w - first + 1;
+  return { year, month, m, nth, short: `${month.slice(0, 3)} ${year}`, long: `${month} ${year}, week ${nth}` };
+}
+export const weeks = (n: number) => `${n} ${n === 1 ? 'week' : 'weeks'}`;
+export const people = (n: number) => Math.round(n).toLocaleString('en-US');
+/** $5.30 */
+export const cents = (v: number) => `${v < 0 ? '−' : ''}$${Math.abs(v).toFixed(2)}`;

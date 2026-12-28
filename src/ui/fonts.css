@@ -1,0 +1,4 @@
+/* BI Grotesk is Schibsted Grotesk with narrow commas in tables, see tools/font.py. Both fonts: SIL Open Font License. */
+@font-face { font-family: 'BI Grotesk'; font-style: normal; font-weight: 400 900; font-display: block; src: url('../assets/bi-grotesk.woff2') format('woff2'); }
+@font-face { font-family: 'BI Grotesk'; font-style: normal; font-weight: 400 900; font-display: swap; src: url('@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-ext-wght-normal.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'News'; font-style: normal; font-weight: 200 800; font-display: swap; src: url('@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2') format('woff2'); }

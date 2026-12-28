@@ -5,10 +5,10 @@ import { borrow, creditLeft, LOANS } from '../src/sim/bank';
 import { assets, avg } from '../src/sim/core';
 import { draft, freeSites, growFleet, scout } from '../src/sim/delegate';
 import { settled } from '../src/sim/eval';
-import { answer } from '../src/sim/events';
+import { answer, boardCap } from '../src/sim/events';
 import { newGame } from '../src/sim/game';
 import { choosePerk } from '../src/sim/goals';
-import { act, billFor, buyFloor, buyHome, found, fund, hireExec, hireManager, moveHq, openLocation, slotsOf, special, spareOf } from '../src/sim/actions';
+import { act, billFor, buyFloor, buyHome, found, fund, hireExec, hireManager, moveHq, openLocation, setSalary, slotsOf, special, spareOf } from '../src/sim/actions';
 import { affordable, cap, fair, ipo, ipoBlock, tender, tenderVotes, trade } from '../src/sim/market';
 import { live, mine, YOU, yours } from '../src/sim/own';
 import { overall } from '../src/sim/people';
@@ -87,13 +87,17 @@ function play(seed: number) {
         if (o) mark(`HQ ${c.name}`);
       }
       if (c.hq.site && g.week % 5 === 0) {
-        for (const f of ['people', 'finance', 'ops', 'marketing', 'exec', 'lab']) {
+        if (Object.values(c.hq.floors).reduce((a, b) => a + b, 0) >= slotsOf(c.hq.site) && cash > 300e3) {
+          const now = SITE[c.hq.site].size;
+          SITES.filter((s) => s.kind === 'office' && s.size > now * 1.3).sort((a, b) => a.size - b.size).find((s) => !moveHq(g, c, s.id));
+        }
+        for (const f of ['finance', 'exec', 'people', 'ops', 'marketing', 'lab', 'deals']) {
           if ((c.hq.floors[f] ?? 0) < (open.length > 8 ? 2 : 1) && cash > 250e3 && !buyFloor(c, f)) break;
         }
-        if (Object.values(c.hq.floors).reduce((a, b) => a + b, 0) >= slotsOf(c.hq.site)) void 0;
         for (const p of g.heads) if (p.role !== 'ceo' && avg(c.wkOp, 8) > p.pay * 6 && !hireExec(g, c, p.id)) mark(`executive at ${c.name}`);
       }
       if (c.hq.exec.cdo) c.budget = cash * 0.6;
+      if (g.week % 13 === 0) setSalary(c, avg(c.wkOp, 8) > 4000 ? boardCap(c) : 0);
       if (!ipoBlock(g, c).length) {
         const r = ipo(g, c, { fresh: 0.15, old: 0.05, ask: 1 });
         if (r.ok) mark(`IPO ${c.name} at ${money(cap(g, c))}`);
@@ -102,7 +106,7 @@ function play(seed: number) {
     // a second, third and fourth business
     const next = (['taxi', 'hotel', 'airline'] as Industry[]).find((k) => !own.some((c) => c.sector === k));
     const top = own.sort((a, b) => b.books.cash - a.books.cash)[0];
-    const need = { coffee: 0, taxi: 0.9e6, hotel: 2.6e6, airline: 4e6 };
+    const need = { coffee: 0, taxi: 0.9e6, hotel: 2.6e6, airline: 6.8e6 };
     if (next && top && spareOf(top) + g.you.cash > need[next] && top.units.length >= 4) {
       if (spareOf(top) > g.you.cash) special(g, top, spareOf(top) * 0.95);
       const c = found(g, YOU, { name: `Bot ${next}`, color: 0x226644, glyph: 'bird' }, next, g.you.cash * 0.9);

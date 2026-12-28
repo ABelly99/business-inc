@@ -202,6 +202,7 @@ export class CityView {
   setWorld(w: WorldLook) {
     const prev = this.look;
     this.look = w;
+    for (const id of [...this.slots.keys()]) if (!w.brands.some((b) => b.id === id)) this.slots.delete(id);
     for (const b of w.brands) {
       if (!this.slots.has(b.id)) {
         const used = new Set(this.slots.values());
@@ -212,8 +213,12 @@ export class CityView {
       const sig = `${b.color}|${b.glyph}`;
       if (this.brandSig.get(b.id) !== sig) {
         this.brandSig.set(b.id, sig);
-        this.atlas.logo(this.slots.get(b.id)!, b.glyph);
         this.atlas.brandPin(`brand:${b.id}`, b.color, b.glyph);
+      }
+      const at = `${this.slots.get(b.id)}|${b.glyph}`;
+      if (this.brandSig.get(`slot:${b.id}`) !== at) {
+        this.brandSig.set(`slot:${b.id}`, at);
+        this.atlas.logo(this.slots.get(b.id)!, b.glyph);
       }
     }
     this.r.rects.set(this.atlas.rects);
@@ -850,6 +855,36 @@ export class CityView {
     }
   }
 
+  /** A picture for the newspaper: the city around a place, without pins. */
+  photo(site: string | null, w: number, h: number): HTMLCanvasElement | null {
+    const R = this.r;
+    if (!this.ready || R.lost || !R.canvas.width) return null;
+    const c = this.cam;
+    const was = { x: c.x, z: c.z, zoom: c.zoom, oy: c.oy, hold: this.hold };
+    const s = site ? SITE[site] : null;
+    const top = site ? this.topOf(site) : 40;
+    const lift = Math.min(top, 60) * 0.5;
+    c.zoom = s ? (top > 40 ? 3.1 : 5) : 1.9;
+    c.x = (s?.x ?? 150) - (lift * COS30) / (KY * 2);
+    c.z = (s?.z ?? 40) - (lift * COS30) / (KY * 2);
+    c.oy = 0;
+    this.hold = 0.36;
+    this.bare = true;
+    this.draw();
+    const out = document.createElement('canvas');
+    out.width = w;
+    out.height = h;
+    const k = R.canvas.width / c.w;
+    const cw = Math.min(c.w, (c.h * w) / h) * 0.94;
+    const ch = (cw * h) / w;
+    out.getContext('2d')?.drawImage(R.canvas, ((c.w - cw) / 2) * k, ((c.h - ch) / 2) * k, cw * k, ch * k, 0, 0, w, h);
+    this.bare = false;
+    this.hold = was.hold;
+    Object.assign(c, { x: was.x, z: was.z, zoom: was.zoom, oy: was.oy });
+    this.draw();
+    return out;
+  }
+  private bare = false;
   draw() {
     const R = this.r;
     const c = this.cam;
@@ -902,6 +937,7 @@ export class CityView {
     const A = this.atlas;
     const c = this.cam;
     S.n = 0;
+    if (this.bare) return;
     // neighbourhood names when far out
     const la = clamp((1.75 - c.zoom) * 3, 0, 1);
     if (la > 0.02 && !this.weekFx) {
