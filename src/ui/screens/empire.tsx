@@ -11,6 +11,7 @@ import { Bar, Btn, cx, Empty, H, Icon, Logo, Seg } from '../kit/base';
 import { Face } from '../kit/face';
 import { FirmRow, Move, moved, share, what, yearly } from '../kit/firms';
 import { Facts } from '../kit/parts';
+import { Meet } from './coach';
 import { Room, type TabDef, useTab } from '../kit/shell';
 
 /** Companies under one owner. Thick lines carry the majority, dotted ones only a say. */
@@ -50,6 +51,7 @@ export function EmpireRoom() {
   const run = own.filter((c) => !c.ext);
   return (
     <Room tone="r-hq" title="Who owns whom" sub={own.length ? `${own.length} ${own.length === 1 ? 'company does' : 'companies do'} what you say` : 'Nobody does what you say yet'}>
+      <Meet k="empire" />
       <div class="pad">
         <Seg label="Whose companies" accent v={all} onPick={setAll} items={[{ id: 'mine', name: 'Yours' }, { id: 'city', name: 'All of New York' }]} />
         {all === 'mine' ? (

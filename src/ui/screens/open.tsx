@@ -23,6 +23,7 @@ import { aUnit, BillList, Outcome, TONE } from '../kit/parts';
 import { Dial } from '../kit/slider';
 import { Room } from '../kit/shell';
 import { Sample, Scene } from '../scene/scene';
+import { Teach, useLesson } from './coach';
 import { cloneUnit } from '../../sim/eval';
 
 const KIND: Record<string, Industry> = { shop: 'coffee', lot: 'hotel', garage: 'taxi', airport: 'airline' };
@@ -66,6 +67,7 @@ function Plan({ c, site, kind, cos, setCo }: { c: Company; site: string; kind: I
     return d;
   });
   const [sign, setSign] = useState(false);
+  const say = useLesson('plan');
   const ar = useMemo(() => around(g, c, u), [g.week, c.id]);
   const q = billFor(g, c, u);
   const o = outlook(g, c, u, ar);
@@ -121,6 +123,7 @@ function Plan({ c, site, kind, cos, setCo }: { c: Company; site: string; kind: I
       }
     >
       <Scene unit={u} c={c} plan />
+      {say && <Teach say={say} />}
       <div class="pad">
         {u.kind === 'coffee' && (
           <>

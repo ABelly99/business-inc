@@ -4,26 +4,35 @@ import { quote } from './core';
 import { draft, freeSites } from './delegate';
 import { around, carsOf, crewNeed, hotelNeed, settled } from './eval';
 import { addCompany, newCompany } from './make';
+import { ri } from './rng';
 import { money, pct } from './say';
 import type { Company, Game, Unit } from './types';
 
-/** Three good corners for a first café, in different parts of the city and not too dear. */
+/** Three good corners for a first café: not too dear, in different parts of the city, and close enough to see all of them at once. */
 export function starters(g: Game): string[] {
   const probe = newCompany({ id: '_probe', name: 'Probe', sector: 'coffee', color: 0, glyph: 'coffee', tick: 'PRB' }, 0, 1, { you: 1 });
   addCompany(g, probe);
-  const budget = Math.max(120e3, g.you.cash * 0.72);
+  const budget = Math.max(118e3, g.you.cash * 0.72);
   const list = freeSites(g, 'coffee').map((s) => {
     const u = draft(g, probe, s.id, 'coffee', 'classic');
     const cost = quote(g, s.id, 'coffee', u.cfg).total;
-    return { id: s.id, area: s.area, cost, profit: settled(g, probe, u, 6).profit };
+    return { id: s.id, area: s.area, x: s.x - s.z, y: s.x + s.z, cost, v: settled(g, probe, u, 6).profit / cost };
   });
   delete g.cos._probe;
   g.order = g.order.filter((x) => x !== '_probe');
-  const out: typeof list = [];
-  for (const x of list.filter((s) => s.cost < budget).sort((a, b) => b.profit / b.cost - a.profit / a.cost)) {
-    if (out.length < 3 && !out.some((o) => o.area === x.area)) out.push(x);
+  const good = list.filter((s) => s.cost < budget).sort((a, b) => b.v - a.v).slice(0, 34);
+  const span = (q: number[]) => Math.max(...q) - Math.min(...q);
+  const sets: { t: typeof good; v: number }[] = [];
+  for (let i = 0; i < good.length; i++) for (let j = i + 1; j < good.length; j++) for (let k = j + 1; k < good.length; k++) {
+    const t = [good[i], good[j], good[k]];
+    if (span(t.map((s) => s.x)) > 235 || span(t.map((s) => s.y)) > 440) continue;
+    sets.push({ t, v: t.reduce((n, s) => n + Math.max(0, s.v), 0) * [0, 0.2, 0.55, 1][new Set(t.map((s) => s.area)).size] });
   }
-  return out.map((x) => x.id);
+  sets.sort((x, y) => y.v - x.v);
+  // not the same three in every career
+  const close = sets.filter((x) => x.v > sets[0].v * 0.86).slice(0, 12);
+  const one = close.length ? close[ri(g, 0, close.length - 1)].t : good.slice(0, 3);
+  return one.sort((x, y) => y.v - x.v).map((x) => x.id);
 }
 
 export interface Hint {

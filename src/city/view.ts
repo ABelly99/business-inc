@@ -330,6 +330,26 @@ export class CityView {
     this.vel.x = this.vel.z = 0;
     this.fly = { t: 0, d, x0: this.cam.x, z0: this.cam.z, k0: this.cam.zoom, x1: x, z1: z, k1: zoom, done };
   }
+  /** Show several places at once, between two bars that cover the top and the bottom of the screen. */
+  overlook(sites: string[], top: number, bottom: number) {
+    const at = sites.map((id) => SITE[id]).filter(Boolean);
+    if (!at.length) return;
+    const us = at.map((s) => (s.x - s.z) * C45);
+    const vs = at.map((s) => (s.x + s.z) * KY - this.topOf(s.id) * COS30);
+    const [u0, u1, v0, v1] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
+    const c = this.cam;
+    const room = c.h - top - bottom;
+    const zoom = clamp(Math.min((c.w - 96) / (u1 - u0 + 1), (room - PIN_H - 24) / (v1 - v0 + 1)), this.minZoom() * 1.03, at.length > 1 ? 3 : 4.2);
+    const u = (u0 + u1) / 2 / C45;
+    // the pins stand above their places, so the middle moves down a little
+    const v = ((v0 + v1) / 2 - PIN_H / 2 / zoom + (bottom - top) / 2 / zoom) / KY;
+    this.flyTo((v + u) / 2, (v - u) / 2, zoom, 1.5);
+  }
+  /** These pins hop and send out rings until somebody taps them. */
+  beckon(sites: string[]) {
+    this.calls = new Set(sites);
+  }
+  private calls = new Set<string>();
   /** Fly to a place and lower the buildings that stand in front of it. */
   focusSite(site: string | null, zoom = 5.2) {
     this.focus = site;
@@ -1019,7 +1039,13 @@ export class CityView {
       const fade = p.shown * (p.dim ? 0.55 : 1) * (this.focus && this.focus !== p.site ? 0.5 : 1);
       const w = PIN_W * k;
       const h = PIN_H * k;
-      const bob = this.focus === p.site ? Math.sin(this.time * 3) * 2.2 : 0;
+      let bob = this.focus === p.site ? Math.sin(this.time * 3) * 2.2 : 0;
+      if (!this.focus && !this.weekFx && this.calls.has(p.site)) {
+        const u = (this.time * 0.62 + (p.x * 0.37) % 0.4) % 1;
+        const s = 20 + 74 * (1 - (1 - u) ** 2.4);
+        S.add(p.sx - s / 2, p.sy - s / 4, s, s / 2, A.uv.get('ring')!, (1 - u) * 0.95 * fade, 0xf4c25b);
+        if (!this.reduced && u < 0.42) bob = -Math.sin((u / 0.42) * Math.PI) * 11 * k;
+      }
       S.add(p.sx - w / 2, p.sy - h + 3 * k + bob, w, h, uv, fade);
       if (p.badge) S.add(p.sx + 11 * k, p.sy - h + 0.5 * k + bob, 20 * k, 20 * k, A.uv.get(`b:${p.badge}`)!, fade);
     }

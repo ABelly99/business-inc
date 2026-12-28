@@ -1,0 +1,122 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import list from '../src/ui/screens/list.ts?raw';
+import { SITE } from '../src/city/grid';
+import { found, openLocation, rentFor } from '../src/sim/actions';
+import { endTour, isNew, learn, lesson, MEET, met, tip, whereTo } from '../src/sim/coach';
+import { quote } from '../src/sim/core';
+import { STARTS } from '../src/sim/data/life';
+import { draft, freeSites } from '../src/sim/delegate';
+import { newGame } from '../src/sim/game';
+import { GOALS } from '../src/sim/goals';
+import { YOU } from '../src/sim/own';
+import type { Company, Game } from '../src/sim/types';
+import { nextWeek } from '../src/sim/week';
+
+let g: Game;
+let c: Company;
+const start = (kind: 'barista' | 'student' | 'banker' | 'heir', seed = 5) => {
+  g = newGame({ name: 'Pupil', face: 1, start: kind, seed });
+  const x = found(g, YOU, { name: 'First Cup', color: 0x224466, glyph: 'coffee' }, 'coffee', g.you.cash * STARTS.find((s) => s.id === kind)!.stake);
+  if (typeof x === 'string') throw new Error(x);
+  c = x;
+  g.tut = 1;
+};
+const open = (site: string) => {
+  const u = draft(g, c, site, 'coffee', 'classic');
+  u.rent = rentFor(g, site);
+  expect(openLocation(g, c, u)).toBeNull();
+  return u;
+};
+/** Links are plain text, so check that the thing at the other end exists. */
+const leads = (go: string) => {
+  const [k, id] = go.split(':');
+  if (k === 'unit' || k === 'hire') return Object.values(g.cos).some((x) => x.units.some((u) => u.id === id));
+  if (['hq', 'co', 'loan', 'ipo'].includes(k)) return !!g.cos[id] && !g.cos[id].dead;
+  if (k === 'room') return new RegExp(`\\b${id}\\b`).test(list);
+  if (k === 'lens') return ['free', 'coffee', 'office'].includes(id);
+  if (k === 'found') return ['', 'airline', 'hotel', 'taxi', 'holding', undefined].includes(id);
+  return k === 'career' || k === 'market' || k === 'mail';
+};
+
+describe('the first weeks with Ruth', () => {
+  beforeEach(() => start('barista'));
+  it('goes through every step in order', () => {
+    const l = lesson(g);
+    expect(l?.id).toBe('pick');
+    const u = open(l!.say.map!.sites![0]);
+    expect(lesson(g)?.id).toBe('wait');
+    while (u.build > 0) nextWeek(g);
+    expect(lesson(g)?.id).toBe('in');
+    learn(g, 'in');
+    expect(lesson(g)?.id).toBe('act');
+    learn(g, 'act');
+    expect(lesson(g)?.id).toBe('price');
+    learn(g, 'price');
+    expect(lesson(g)?.id).toBe('run');
+    for (let i = 0; i < 5; i++) nextWeek(g);
+    expect(lesson(g)?.id).toBe('end');
+    endTour(g);
+    expect(lesson(g)).toBeNull();
+    expect(tip(g)).toBeNull();
+  });
+  it('can be skipped at any time', () => {
+    endTour(g);
+    expect(lesson(g)).toBeNull();
+  });
+  it('explains a room only once', () => {
+    for (const k in MEET) {
+      expect(isNew(g, k)).toBe(true);
+      met(g, k);
+      expect(isNew(g, k)).toBe(false);
+    }
+  });
+});
+
+describe('the marked corners', () => {
+  for (const kind of ['barista', 'student', 'banker', 'heir'] as const) {
+    it(`are free, affordable and close together for the ${kind}`, () => {
+      for (let seed = 1; seed < 7; seed++) {
+        start(kind, seed * 31);
+        const sites = lesson(g)!.say.map!.sites!;
+        expect(sites.length).toBe(3);
+        const free = new Set(freeSites(g, 'coffee').map((s) => s.id));
+        for (const id of sites) {
+          expect(free.has(id)).toBe(true);
+          expect(quote(g, id, 'coffee', draft(g, c, id, 'coffee', 'classic').cfg).total).toBeLessThan(c.books.cash);
+        }
+        const xs = sites.map((id) => SITE[id].x - SITE[id].z);
+        expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(400);
+      }
+    });
+  }
+});
+
+describe('links', () => {
+  it('from goals and tips lead to something that exists', () => {
+    start('heir');
+    let bad: string[] = [];
+    const look = () => {
+      for (const q of GOALS) {
+        const go = whereTo(g, q.id);
+        if (go && !leads(go)) bad.push(`${q.id}: ${go}`);
+      }
+      const t = tip(g);
+      if (t && !leads(t.go)) bad.push(`tip ${t.id}: ${t.go}`);
+    };
+    look();
+    const u = open(lesson(g)!.say.map!.sites![0]);
+    look();
+    endTour(g);
+    for (let i = 0; i < 30; i++) {
+      nextWeek(g);
+      look();
+    }
+    expect(u.build).toBeLessThanOrEqual(0);
+    bad = [...new Set(bad)];
+    expect(bad).toEqual([]);
+  });
+  it('exist for every goal', () => {
+    start('barista');
+    expect(GOALS.filter((q) => !whereTo(g, q.id) && q.id !== 'press' && q.id !== 'merrick').map((q) => q.id)).toEqual([]);
+  });
+});

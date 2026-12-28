@@ -15,6 +15,7 @@ import { Line, Spark } from '../kit/charts';
 import { Face } from '../kit/face';
 import { FirmRow, Move, moved, purses, quote, share, what, yearly } from '../kit/firms';
 import { Facts } from '../kit/parts';
+import { Meet } from './coach';
 import { Room, Sheet, type TabDef, useTab } from '../kit/shell';
 import { Dial } from '../kit/slider';
 import { Picture } from '../scene/scene';
@@ -56,6 +57,7 @@ function Floor({ g }: { g: Game }) {
       <div class="tape" aria-hidden="true">
         <div>{[0, 1].map((k) => <span key={k}>{list.slice(0, 16).map((c) => <span key={c.id}><b>{c.tick}</b> {c.price.toFixed(2)} <i class={moved(c) < 0 ? 'bad' : 'good'}>{moved(c) < 0 ? '−' : '+'}{Math.abs(moved(c) * 100).toFixed(1)}</i></span>)}</span>)}</div>
       </div>
+      <Meet k="market" />
       <div class="pad">
         <div class="lead">
           <div class="grow">
@@ -175,6 +177,7 @@ export function DealsRoom({ arg }: { id?: string; arg?: string }) {
   return (
     <Room tone="r-market" title="Sterling & Vale" sub="Investment bank, Midtown" tabs={tabs}>
       <Picture k="ib" make={dealShot} />
+      <Meet k="deals" />
       {tab === 'buy' && <Targets g={g} />}
       {tab === 'list' && <Listings g={g} own={own} first={arg} />}
       {tab === 'merge' && <Mergers g={g} own={own} />}

@@ -83,6 +83,7 @@ export function SettingsRoom() {
         <div class="list">
           {flip('haptics', 'Taps in the hand', isIOS ? 'Small ticks when you press' : 'Short vibration when you press', s.haptics)}
           {flip('calm', 'Calm motion', 'No flights over the city, no confetti', s.calm)}
+          {flip('tips', 'Advice from Ruth', 'She speaks up when something new is possible', s.tips)}
         </div>
         <H>Size of the text</H>
         <Seg label="Size of the text" v={s.text} onPick={(v) => setting('text', v)} items={[{ id: 0.94, name: 'Small' }, { id: 1, name: 'Normal' }, { id: 1.1, name: 'Large' }, { id: 1.2, name: 'Very large' }]} />

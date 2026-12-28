@@ -23,11 +23,12 @@ import { Bar, Btn, cx, Empty, H, Icon, type Kids, Levels, Li, Logo, Ring, Seg, S
 import { Ranked } from '../kit/charts';
 import { Face, wearOf } from '../kit/face';
 import { Facts } from '../kit/parts';
+import { Meet } from './coach';
 import { Room, Sheet, type TabDef, useHere, useTab } from '../kit/shell';
 import { Dial } from '../kit/slider';
 import { Picture } from '../scene/scene';
 import { Money } from './finance';
-import { look } from './map';
+import { look } from '../../app/go';
 import { moodIcon, moodWord, PersonCard } from './people';
 import { PlaceRow } from './places';
 
@@ -105,6 +106,7 @@ function Office({ g, c }: P) {
           );
         })}
       </div>
+      {c.hq.site && <Meet k="hq" />}
       <div class="pad">{at === 'lobby' ? <Lobby g={g} c={c} /> : <Dept key={at} c={c} id={at} />}</div>
     </>
   );

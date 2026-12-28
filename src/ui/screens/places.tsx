@@ -11,7 +11,7 @@ import { Btn, cx, Empty, Icon, Li, Logo, Num, Seg, Stars } from '../kit/base';
 import { Spark } from '../kit/charts';
 import { areaName, KIND_ICON, placeName } from '../kit/parts';
 import { Room } from '../kit/shell';
-import { look } from './map';
+import { look } from '../../app/go';
 
 /** One location in a list. `plain` leaves out the company sign where it is clear anyway. */
 export function PlaceRow({ g, c, u, plain }: { g: Game; c: Company; u: Unit; plain?: boolean }) {

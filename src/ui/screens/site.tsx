@@ -18,6 +18,8 @@ import { homePrice } from '../../sim/wealth';
 import { Btn, Icon, Li, Logo, Stars } from '../kit/base';
 import { AreaTraits, aUnit, Facts, KIND_ICON, neighbours, Ratings, TONE } from '../kit/parts';
 import { Sheet } from '../kit/shell';
+import { lesson } from '../../sim/coach';
+import { usePoint } from './coach';
 
 const KIND: Record<string, Industry> = { shop: 'coffee', lot: 'hotel', garage: 'taxi', airport: 'airline' };
 const FLOW = ['Quiet', 'Some', 'Busy', 'Very busy'];
@@ -30,6 +32,7 @@ export function SiteSheet({ id = '' }: { id?: string }) {
   const s = SITE[id];
   const a = AREAS[s.area];
   const t = tenant(g, id);
+  usePoint(s.kind === 'shop' && !t && lesson(g)?.id === 'pick' ? 'plan' : undefined);
   if (s.kind === 'airport') return <Airport />;
   if (s.kind === 'home') return <HomeSale id={id} />;
   if (t) {
@@ -72,7 +75,7 @@ export function SiteSheet({ id = '' }: { id?: string }) {
   return (
     <Sheet
       clear tone={TONE[kind]} title={s.name} sub={a.name} left={<span class="ib" style={{ width: '48px', height: '48px' }}><Icon n={KIND_ICON[kind]} s={26} class="gold" /></span>}
-      foot={<Btn size="big" wide icon="key" disabled={!free} onClick={() => room('open', id)}>{free ? `Plan a ${aUnit(kind)}` : `Reserved until ${dateOf(g.flags[`keep_${id}`]).short}`}</Btn>}
+      foot={<Btn size="big" wide icon="key" id="plan-it" disabled={!free} onClick={() => room('open', id)}>{free ? `Plan a ${aUnit(kind)}` : `Reserved until ${dateOf(g.flags[`keep_${id}`]).short}`}</Btn>}
     >
       {star && <p class="panel tight goodish row t14"><Icon n="star" s={18} class="gold" />Ruth marked this address for you.</p>}
       {deal(g, id) && <p class="panel tight goodish row t14"><Icon n="handshake" s={18} class="good" />Quick deal: 20 % less rent until {dateOf(g.flags[`deal_${id}`]).long}.</p>}

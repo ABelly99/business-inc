@@ -4,7 +4,7 @@ import { pause, unlock, volume } from '../audio/sound';
 import { CityView } from '../city/view';
 import { SITE } from '../city/grid';
 import { city, setCity } from '../app/city';
-import { visit } from '../app/go';
+import { lens, pickLens, visit } from '../app/go';
 import { setHaptics } from '../app/haptics';
 import { busy, moments } from '../app/play';
 import * as saves from '../app/saves';
@@ -118,7 +118,7 @@ export function App() {
     if (city && !isOn && ready >= 1) {
       city.hold = 0.735;
       city.setFilter(() => false);
-    } else city?.setFilter(null);
+    } else pickLens(lens.value);
   }, [isOn, ready]);
 
   return (

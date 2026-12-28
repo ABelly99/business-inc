@@ -121,3 +121,12 @@ export function Ratings({ kind, v, aim, hide = 0 }: { kind: Industry; v: number[
   );
 }
 export const words = WORDS;
+
+const STAGES: Record<Industry, string[]> = {
+  coffee: ['The old shop is being torn out.', 'Pipes and cables go into the walls.', 'The counter stands, the machine is on its way.', 'Last coat of paint.'],
+  hotel: ['The old rooms are being torn out.', 'New bathrooms, floor by floor.', 'Beds arrive by the truckload.', 'Curtains, lamps and one test night.'],
+  taxi: ['The hall is being cleared.', 'Pits and lifts go in.', 'The dispatch radio crackles.', 'The first cars get their paint.'],
+  airline: ['The authority wants more paper.', 'The crews sit in the simulator.', 'The first gate gets your sign.', 'Test flights, with coffee for the inspectors.'],
+};
+/** What the builders are doing at the moment. */
+export const stageOf = (u: Unit) => STAGES[u.kind][Math.min(3, Math.max(0, Math.floor((1 - u.build / Math.max(1, u.buildTotal)) * 4)))];

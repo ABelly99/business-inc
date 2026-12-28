@@ -1,11 +1,24 @@
 /** Where a tap leads. */
+import { signal } from '@preact/signals';
 import { sfx } from '../audio/sound';
 import { SITE } from '../city/grid';
 import { yours } from '../sim/own';
 import type { Game } from '../sim/types';
-import { city } from './city';
+import { city, type Lens, lens as setLens } from './city';
 import { tenant } from './play';
-import { layers, now, room, sheet, top } from './state';
+import { layers, now, room, sheet, top, toMap } from './state';
+
+/** Which addresses the map shows. */
+export const lens = signal<Lens>('all');
+export function pickLens(l: Lens) {
+  lens.value = l;
+  setLens(l);
+}
+/** Back to the map, showing only one kind of address. */
+export function look(l: Lens) {
+  toMap();
+  pickLens(l);
+}
 
 /** A short dive towards the building, then its door opens. */
 function dive(site: string, f: () => void) {
@@ -43,9 +56,13 @@ export const myAirline = (g: Game) => {
   }
   return null;
 };
-/** Links in letters and reports, such as `unit:u12`. */
+/** Links in letters, reports, tips and goals, such as `unit:u12` or `room:home:things`. */
 export function follow(go: string) {
-  const [k, id] = go.split(':');
-  const f = { mail: () => room('letter', id), unit: () => room('place', id), hq: () => room('hq', id), lab: () => room('hq', id, 'lab'), money: () => room('hq', id, 'money'), career: () => room('career'), co: () => room('company', id), market: () => room('market') }[k];
+  const [k, id, tab] = go.split(':');
+  const f = {
+    mail: () => room('letter', id), unit: () => room('place', id, tab), hq: () => room('hq', id, tab), lab: () => room('hq', id, 'lab'), money: () => room('hq', id, 'money'),
+    career: () => room('career'), co: () => room('company', id), market: () => room('market'), room: () => room(id, undefined, tab), lens: () => look(id as Lens),
+    hire: () => sheet('hire', id), found: () => sheet('found', id || undefined), loan: () => room('bank', undefined, undefined, id), ipo: () => sheet('ipo', id),
+  }[k];
   f?.();
 }

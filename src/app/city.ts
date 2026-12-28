@@ -14,7 +14,7 @@ export const setCity = (v: CityView | null) => {
   city = v;
 };
 /** Layers of the map that the player can switch on. */
-export type Lens = 'all' | 'mine' | 'free' | 'rivals' | 'coffee' | 'hotel' | 'taxi' | 'office';
+export type Lens = 'all' | 'marked' | 'mine' | 'free' | 'rivals' | 'coffee' | 'hotel' | 'taxi' | 'office';
 const FREE: Record<string, string> = { shop: 'lease', lot: 'lot', garage: 'garage', office: 'office' };
 const KIND_OF: Record<string, Lens> = { shop: 'coffee', lot: 'hotel', garage: 'taxi', office: 'office' };
 
@@ -109,11 +109,12 @@ export function lens(l: Lens) {
   const kind = new Map(SITES.map((s) => [s.id, s.kind as string]));
   city.setFilter(
     l === 'all' ? null
+    : l === 'marked' ? (p) => p.badge === 'star' || !!p.mine
     : l === 'mine' ? (p) => !!p.mine
     : l === 'free' ? (p) => Object.values(FREE).includes(p.icon)
     : l === 'rivals' ? (p) => !!p.brand && !p.mine
     : (p) => KIND_OF[kind.get(p.site) ?? ''] === l,
   );
-  if (l !== 'all' && l !== 'mine' && city.cam.zoom < 1.7) city.flyTo(city.cam.x, city.cam.z, 1.75, 0.5);
+  if (l !== 'all' && l !== 'mine' && l !== 'marked' && city.cam.zoom < 1.7) city.flyTo(city.cam.x, city.cam.z, 1.75, 0.5);
 }
 export const refresh = (g: Game) => city?.setWorld(lookOf(g));

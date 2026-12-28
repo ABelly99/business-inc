@@ -24,7 +24,7 @@ import { Facts } from '../kit/parts';
 import { Room, Sheet } from '../kit/shell';
 import { Dial } from '../kit/slider';
 import { STANCES } from './hq';
-import { look } from './map';
+import { look } from '../../app/go';
 
 interface P {
   g: Game;

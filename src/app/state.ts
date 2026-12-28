@@ -1,5 +1,6 @@
 /** The bridge between the simulation and the screens: one game, one version counter, one stack of open screens. */
 import { signal } from '@preact/signals';
+import { Component } from 'preact';
 import type { Game } from '../sim/types';
 import { buzz } from './haptics';
 import { type Sfx, sfx } from '../audio/sound';
@@ -8,6 +9,10 @@ import { type Sfx, sfx } from '../audio/sound';
 let game: Game | null = null;
 /** Goes up by one after every change, so that every screen that reads it is drawn again. */
 export const tick = signal(0);
+// The game is one object that changes in place. The signals library skips every component whose props look the same as before,
+// which would leave old numbers on the screen. So a change redraws everything that is open.
+Component.prototype.shouldComponentUpdate = () => true;
+
 export const playing = signal(false);
 export const slot = signal(1);
 let dirty: () => void = () => {};
@@ -159,9 +164,11 @@ export interface Settings {
   calm: boolean;
   text: number;
   save: boolean;
+  /** Ruth speaks up when something new is possible */
+  tips: boolean;
 }
 const KEY = 'bi:settings';
-const base: Settings = { sound: 0.8, music: 0.5, haptics: true, calm: false, text: 1, save: false };
+const base: Settings = { sound: 0.8, music: 0.5, haptics: true, calm: false, text: 1, save: false, tips: true };
 const read = (): Settings => {
   try {
     return { ...base, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };

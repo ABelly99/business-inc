@@ -9,25 +9,19 @@ import { mine } from '../../sim/own';
 import { dateOf, money, pct, waiting } from '../../sim/say';
 import { worth } from '../../sim/wealth';
 import type { Weather } from '../../sim/types';
-import { city, type Lens, lens as setLens, troubled } from '../../app/city';
+import { city, type Lens, troubled } from '../../app/city';
+import { lens, pickLens } from '../../app/go';
 import { buzz } from '../../app/haptics';
 import { busy, focusOf, moments, myUnits, playWeek, rush, rushWeeks } from '../../app/play';
-import { back, bump, layers, room, sheet, toMap, useGame } from '../../app/state';
-import { signal } from '@preact/signals';
+import { back, bump, layers, room, sheet, useGame } from '../../app/state';
 import { Bar, Btn, cx, Delta, H, Icon, Li, Logo, Num, Ring } from '../kit/base';
 import { Face } from '../kit/face';
 import { Sheet } from '../kit/shell';
 import { Line } from '../kit/charts';
+import { Coach } from './coach';
 
 const SKY: Record<Weather, Glyph> = { clear: 'sun', cloud: 'cloud-sun', rain: 'cloud-rain', snow: 'cloud-snow' };
 const SKY_NAME: Record<Weather, string> = { clear: 'Clear', cloud: 'Cloudy', rain: 'Rain', snow: 'Snow' };
-export const lens = signal<Lens>('all');
-/** Back to the map, showing only one kind of address. */
-export function look(l: Lens) {
-  toMap();
-  lens.value = l;
-  setLens(l);
-}
 
 export function Hud() {
   const g = useGame();
@@ -79,10 +73,15 @@ export function Hud() {
           )}
         </div>
       )}
-      {lens.value !== 'all' && !covered && (
-        <button type="button" class="tidbit glass" onClick={() => { lens.value = 'all'; setLens('all'); sfx('tab'); }}>
-          Showing {LENSES.find((l) => l.id === lens.value)?.name.toLowerCase()} <Icon n="x" s={14} />
-        </button>
+      {!covered && (
+        <div class="low">
+          {lens.value !== 'all' && (
+            <button type="button" class="tidbit glass" onClick={() => { pickLens('all'); sfx('tab'); }}>
+              {lens.value === 'marked' ? 'Show all addresses' : <>Showing {LENSES.find((l) => l.id === lens.value)?.name.toLowerCase()} <Icon n="x" s={14} /></>}
+            </button>
+          )}
+          <Coach />
+        </div>
       )}
       {!covered && (
         <div class="deck">
@@ -172,7 +171,7 @@ export function LensSheet() {
     <Sheet tone="r-city" title="Show on the map" label="Map layers">
       <div class="tiles" role="radiogroup" aria-label="Map layers">
         {LENSES.map((l) => (
-          <button type="button" key={l.id} role="radio" aria-checked={lens.value === l.id} class="tile lens" onClick={() => { lens.value = l.id; setLens(l.id); sfx('tab'); buzz('tap'); back(); }}>
+          <button type="button" key={l.id} role="radio" aria-checked={lens.value === l.id} class="tile lens" onClick={() => { pickLens(l.id); sfx('tab'); buzz('tap'); back(); }}>
             <Icon n={l.icon} s={28} />
             {l.name}
           </button>

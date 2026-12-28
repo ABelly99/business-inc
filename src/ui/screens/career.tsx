@@ -1,5 +1,7 @@
 /** Level, goals and everything you have done so far. */
+import { follow } from '../../app/go';
 import { room, sheet, useGame } from '../../app/state';
+import { whereTo } from '../../sim/coach';
 import { activeGoals, GOAL, GOALS, levelXp, perksDue, titleOf } from '../../sim/goals';
 import { PERK } from '../../sim/data/life';
 import { WORDS } from '../../sim/data/offers';
@@ -34,7 +36,7 @@ export function CareerRoom() {
         <H side={`${done.length} of ${GOALS.length} reached`}>Goals</H>
         <div class="stack">
           {list.map((q) => (
-            <div class="ticketrow" key={q.id}>
+            <button type="button" class="ticketrow" key={q.id} disabled={!whereTo(g, q.id)} onClick={() => follow(whereTo(g, q.id) ?? '')}>
               <span class="stub"><Icon n={q.icon} s={28} /></span>
               <div class="grow">
                 <span class="t12 w6">{TIER[q.tier]}</span>
@@ -42,8 +44,8 @@ export function CareerRoom() {
                 {q.note && <span class="t13">{q.note}</span>}
                 <span class="meter"><i style={{ width: `${Math.round(Math.min(1, q.at(g)) * 100)}%` }} /></span>
               </div>
-              <span class="pts num">+{q.xp}</span>
-            </div>
+              <span class="pts num">+{q.xp}{whereTo(g, q.id) && <Icon n="caret-right" s={15} />}</span>
+            </button>
           ))}
           {!list.length && <p class="t15 dim">You have reached every goal there is. New York will need a new list.</p>}
         </div>

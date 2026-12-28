@@ -6,6 +6,8 @@ export interface StartDef {
   id: string;
   name: string;
   cash: number;
+  /** part of the money that the first company gets, unless the player says otherwise */
+  stake: number;
   note: string;
   level: string;
   xp: number;
@@ -13,10 +15,10 @@ export interface StartDef {
   icon: Glyph;
 }
 export const STARTS: StartDef[] = [
-  { id: 'barista', name: 'Former barista', cash: 240e3, note: 'Savings and a small inheritance. You know what a good counter feels like.', level: 'Recommended', xp: 0, perk: 'host', icon: 'coffee' },
-  { id: 'student', name: 'Broke student', cash: 128e3, note: 'One tiny café, no safety net, big stories later.', level: 'Hard', xp: 0, icon: 'student' },
-  { id: 'banker', name: 'Bored banker', cash: 900e3, note: 'You can skip the cheap corner and start with a depot or two cafés.', level: 'Easy', xp: 0, perk: 'numbers', icon: 'briefcase' },
-  { id: 'heir', name: 'The heir', cash: 6e6, note: 'Money is not your problem. Everybody watching you is.', level: 'Sandbox', xp: 0, icon: 'crown-simple' },
+  { id: 'barista', name: 'Former barista', cash: 240e3, stake: 0.86, note: 'Savings and a small inheritance. You know what a good counter feels like.', level: 'Recommended', xp: 0, perk: 'host', icon: 'coffee' },
+  { id: 'student', name: 'Broke student', cash: 128e3, stake: 0.96, note: 'One tiny café, no safety net, big stories later.', level: 'Hard', xp: 0, icon: 'student' },
+  { id: 'banker', name: 'Bored banker', cash: 900e3, stake: 0.8, note: 'You can skip the cheap corner and start with a depot or two cafés.', level: 'Easy', xp: 0, perk: 'numbers', icon: 'briefcase' },
+  { id: 'heir', name: 'The heir', cash: 6e6, stake: 0.5, note: 'Money is not your problem. Everybody watching you is.', level: 'Sandbox', xp: 0, icon: 'crown-simple' },
 ];
 export interface HomeDef {
   id: string;

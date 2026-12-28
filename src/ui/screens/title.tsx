@@ -162,6 +162,8 @@ export function Shopfront({ look }: { look: { name: string; color: number; glyph
 }
 const IconPath = ({ n }: { n: Glyph }) => <path d={(Icon({ n }).props.children as unknown as { props: { d: string } }).props.d} />;
 
+/** what the cheaper corners cost with furniture, machine and deposit */
+const FIRST = 115e3;
 export function NewGameRoom({ id }: { id?: string }) {
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');
@@ -169,7 +171,7 @@ export function NewGameRoom({ id }: { id?: string }) {
   const [face, setFace] = useState(seed);
   const [start, setStart] = useState('barista');
   const [look, setLook] = useState<{ name: string; color: number; glyph: Glyph }>({ name: '', color: COLORS[0], glyph: 'coffee' });
-  const [part, setPart] = useState(0.86);
+  const [part, setPart] = useState(STARTS[0].stake);
   const [busy, setBusy] = useState(false);
   const s = STARTS.find((x) => x.id === start) ?? STARTS[0];
   const x = Math.round((s.cash * part) / 1000) * 1000;
@@ -222,7 +224,7 @@ export function NewGameRoom({ id }: { id?: string }) {
           <>
             <div class="stack" role="radiogroup" aria-label="Start">
               {STARTS.map((q) => (
-                <button type="button" key={q.id} role="radio" aria-checked={q.id === start} class="pick" onClick={() => { sfx('tab'); buzz('tap'); setStart(q.id); }}>
+                <button type="button" key={q.id} role="radio" aria-checked={q.id === start} class="pick" onClick={() => { sfx('tab'); buzz('tap'); setStart(q.id); setPart(q.stake); }}>
                   <Icon n={q.icon} s={32} class={q.id === start ? 'gold' : 'dim3'} />
                   <span class="grow">
                     <span class="row between"><b class="t17">{q.name}</b><b class="num gold">{money(q.cash)}</b></span>
@@ -241,7 +243,7 @@ export function NewGameRoom({ id }: { id?: string }) {
               <Dial
                 name="Money for the company" value={money(x)} label="Money for the company" text={money(x)}
                 v={part} min={0.3} max={1} step={0.01} onInput={setPart}
-                note={`${money(s.cash - x)} stays in your own pocket. The company pays for its cafés, you pay for your life.`}
+                note={x < FIRST ? <span class="warn">A first café costs about {money(FIRST)}. This is not enough to open one.</span> : `${money(s.cash - x)} stays in your own pocket. The company pays for its cafés, you pay for your life.`}
               />
             </div>
           </>

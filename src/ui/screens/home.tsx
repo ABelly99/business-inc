@@ -17,6 +17,7 @@ import { Line, Parts } from '../kit/charts';
 import { tints } from '../kit/face';
 import { Move } from '../kit/firms';
 import { Facts } from '../kit/parts';
+import { Meet } from './coach';
 import { Room, Sheet, type TabDef, useTab } from '../kit/shell';
 import { Picture } from '../scene/scene';
 
@@ -58,6 +59,7 @@ function Mine({ g }: { g: Game }) {
   return (
     <>
       <View g={g} id={g.you.home} />
+      <Meet k="home" />
       <div class="pad">
         <div class="lead">
           <div class="grow">

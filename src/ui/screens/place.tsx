@@ -1,5 +1,5 @@
 /** One of your locations: the room you will see most often. */
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { unitOf } from '../../app/play';
 import { back, room, run, setTab, sheet, toast, useGame } from '../../app/state';
 import { AREAS, SITE } from '../../city/grid';
@@ -9,6 +9,7 @@ import {
   sellCars, sellLocation, setAuto, setFocus, setPromo, setSurge, setUnitStance, toggleMenu, tune, type Dial as Knob,
 } from '../../sim/actions';
 import { hints, type Hint } from '../../sim/advice';
+import { isNew, learn, lesson, type Say } from '../../sim/coach';
 import { avg, EQUIP_NAMES } from '../../sim/core';
 import { AMENITY, BEANS, CAR, FOCUS, HOURS, PRODUCT, PROMOS, SEGS, STARS, WORDS } from '../../sim/data/offers';
 import { around, carsOf, crewNeed, hotelNeed, links, PAY, score, staffAims } from '../../sim/eval';
@@ -24,11 +25,12 @@ import { Bar, Btn, cx, Delta, Empty, H, Icon, KV, Levels, Logo, Num, Ring, Seg, 
 import { Bars, Parts, Spark } from '../kit/charts';
 import { Face } from '../kit/face';
 import { AmenPick, carsFor, LevelPick, MenuPick, StarPick, StylePick } from '../kit/pickers';
-import { areaName, aUnit, KIND_ICON, Outcome, placeName, Ratings, TONE } from '../kit/parts';
+import { areaName, aUnit, KIND_ICON, Outcome, placeName, Ratings, stageOf, TONE } from '../kit/parts';
 import { Dial } from '../kit/slider';
 import { Room, type TabDef, useHere } from '../kit/shell';
 import { Scene } from '../scene/scene';
 import { AirOffer } from './air';
+import { Meet, Teach, useLesson, usePoint } from './coach';
 import { PersonCard } from './people';
 
 const OFFER: Record<string, [string, Glyph]> = { coffee: ['Menu', 'coffee'], hotel: ['Rooms', 'key'], taxi: ['Fleet', 'car-profile'], airline: ['Flights', 'globe-hemisphere-west'] };
@@ -84,19 +86,27 @@ function Home({ g, c, u, hs }: P & { hs: Hint[] }) {
   const n = u.hist.length;
   const [more, setMore] = useState(false);
   const ar = useAr({ g, c, u });
-  if (u.build > 0 || !e) return <Building g={g} c={c} u={u} />;
+  const say = useLesson('place');
+  useEffect(() => {
+    if (u.build <= 0 && lesson(g)?.id === 'in') run((gg) => learn(gg, 'in'), null);
+  }, [u.build]);
+  if (u.build > 0 || !e) return <Building g={g} c={c} u={u} say={say} />;
   const guests = reviews(u, g.week);
   const was = u.hist[n - 2];
   return (
     <>
       <Scene unit={u} c={c} serve={u.kind === 'coffee' ? cents(e.avg) : undefined} />
-      <button type="button" class="advice" onClick={() => (hs[0].tab === 'home' ? setMore(!more) : setTab(h.key, hs[0].tab))}>
-        <span class="grow">
-          <b class="t15">{hs[0].t}</b>
-          {hs.length > 1 && !more && <span class="t12 dim" style={{ display: 'block' }}>{hs.length - 1} more {hs.length === 2 ? 'thing' : 'things'} to look at</span>}
-        </span>
-        <span class="bustbox"><Face f={u.mgr?.face ?? 4} s={64} bust /></span>
-      </button>
+      {say ? <Teach say={say} onClick={() => (say.point === 'offer' ? setTab(h.key, 'offer') : document.querySelector('.room .shelf .act')?.scrollIntoView({ behavior: 'smooth', block: 'center' }))} />
+        : isNew(g, u.kind) ? <Meet k={u.kind} />
+        : (
+          <button type="button" class="advice" onClick={() => (hs[0].tab === 'home' ? setMore(!more) : setTab(h.key, hs[0].tab))}>
+            <span class="grow">
+              <b class="t15">{hs[0].t}</b>
+              {hs.length > 1 && !more && <span class="t12 dim" style={{ display: 'block' }}>{hs.length - 1} more {hs.length === 2 ? 'thing' : 'things'} to look at</span>}
+            </span>
+            <span class="bustbox"><Face f={u.mgr?.face ?? 4} s={64} bust /></span>
+          </button>
+        )}
       <div class="pad">
         {hs.length > 1 && (
           <div class="list">
@@ -122,6 +132,7 @@ function Home({ g, c, u, hs }: P & { hs: Hint[] }) {
           <div><dt>{w.avg}</dt><dd>{e.avg < 100 ? cents(e.avg) : money(e.avg)}</dd></div>
           <div><dt>{w.cap}</dt><dd>{pct(Math.min(1, u.kind === 'coffee' || u.kind === 'taxi' ? e.util : e.util))}</dd></div>
         </div>
+        <Hours g={g} c={c} u={u} />
         <H side={<Stars v={score(u)} s={16} />}>What people think</H>
         <div class="panel"><Ratings kind={u.kind} v={u.r4} aim={e.aim} /></div>
         <div class="stack">
@@ -135,7 +146,6 @@ function Home({ g, c, u, hs }: P & { hs: Hint[] }) {
             </div>
           ))}
         </div>
-        <Hours g={g} c={c} u={u} />
         <Boss g={g} c={c} u={u} />
         {ar.link > 0.005 && (
           <>
@@ -151,11 +161,12 @@ function Home({ g, c, u, hs }: P & { hs: Hint[] }) {
     </>
   );
 }
-function Building({ g, c, u }: P) {
+function Building({ g, c, u, say }: P & { say?: Say }) {
   const p = 1 - u.build / Math.max(1, u.buildTotal);
   return (
     <>
       <Scene unit={u} c={c} />
+      {say && <Teach say={say} />}
       <div class="pad">
         <div class="lead">
           <div class="grow">
@@ -164,7 +175,10 @@ function Building({ g, c, u }: P) {
           </div>
           <Icon n={u.kind === 'airline' ? 'certificate' : 'hammer'} s={44} class="gold" />
         </div>
-        <Bar v={Math.max(0.05, p)} />
+        <div class="stack g2">
+          <Bar v={Math.max(0.05, p)} />
+          <span class="t14 dim">{stageOf(u)}</span>
+        </div>
         <p class="dim">Use the time: choose what you offer, look for a manager, or think about how people will hear of the place.</p>
         <Boss g={g} c={c} u={u} />
         <Notes u={u} />
@@ -182,7 +196,7 @@ function Hours({ g, u }: P) {
         {ACTS.map((a) => {
           const done = u.act.includes(a.id);
           return (
-            <button type="button" key={a.id} class={cx('card act', done && 'done')} disabled={done || g.you.time < 1} onClick={() => run((gg) => act(gg, u, a.id), 'good')}>
+            <button type="button" key={a.id} class={cx('card act', done && 'done')} disabled={done || g.you.time < 1} onClick={() => run((gg) => { const e = act(gg, u, a.id); if (!e) learn(gg, 'act'); return e; }, 'good')}>
               <Icon n={done ? 'check-circle' : a.icon} s={30} class={done ? 'good' : 'gold'} />
               <b>{a.name[u.kind]}</b>
               <span class="t12 dim">{done ? 'Done this week' : a.note}</span>
@@ -246,11 +260,22 @@ function Auto({ c, u }: P) {
   );
 }
 const turn = (u: Unit, k: Knob) => (v: number) => run(() => tune(u, k, v), null);
+/** The first time somebody sets a price: say why, then say well done, without moving anything under the finger. */
+function PriceLesson() {
+  const g = useGame();
+  const [on] = useState(() => lesson(g)?.id === 'price');
+  const done = lesson(g)?.id !== 'price';
+  usePoint(on && !done ? 'dial' : undefined);
+  if (!on) return null;
+  return <Teach say={{ t: done ? 'You see? Every price has two sides. Find the spot where both of you are happy.' : 'Drag the price up and down. The forecast below shows what it does to your week.' }} />;
+}
 
 // ---------- offer ----------
 function Offer(p: P) {
   const { u } = p;
   return (
+    <>
+    <PriceLesson />
     <div class="pad">
       <Auto {...p} />
       {u.kind === 'coffee' && <CoffeeOffer {...p} u={u} />}
@@ -258,6 +283,7 @@ function Offer(p: P) {
       {u.kind === 'taxi' && <TaxiOffer {...p} u={u} />}
       {u.kind === 'airline' && <AirOffer {...p} u={u} />}
     </div>
+    </>
   );
 }
 function CoffeeOffer({ c, u }: P<UnitOf<'coffee'>>) {
@@ -270,7 +296,7 @@ function CoffeeOffer({ c, u }: P<UnitOf<'coffee'>>) {
   return (
     <>
       <div class="panel">
-        <Dial name="Prices" value={`Latte ${cents(PRODUCT.latte.price * u.cfg.price)}`} label="Prices" text={`${Math.round(u.cfg.price * 100)} percent of the usual price`} v={u.cfg.price} min={0.6} max={1.7} step={0.02} marks={[1]} onInput={turn(u, 'price')} />
+        <Dial name="Prices" value={`Latte ${cents(PRODUCT.latte.price * u.cfg.price)}`} label="Prices" text={`${Math.round(u.cfg.price * 100)} percent of the usual price`} v={u.cfg.price} min={0.6} max={1.7} step={0.02} marks={[1]} onInput={turn(u, 'price')} onDone={() => run((gg) => learn(gg, 'price'), null)} />
         <div class="row between t13 dim"><span>{u.last ? `Average bill ${cents(u.last.avg)}` : 'The line is the usual city price'}</span><span>{u.cfg.price > 1 ? '+' : ''}{pct(u.cfg.price - 1)}</span></div>
       </div>
       <H>Menu</H>

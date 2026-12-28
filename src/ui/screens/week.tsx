@@ -1,15 +1,16 @@
 /** Results of the week: one number first, then who made it, then what to do about it. */
 import { useMemo } from 'preact/hooks';
 import { follow } from '../../app/go';
-import { unitOf } from '../../app/play';
+import { myUnits, unitOf } from '../../app/play';
 import { back, calm, room, useGame } from '../../app/state';
 import { SITE } from '../../city/grid';
 import { activeGoals } from '../../sim/goals';
-import { dateOf, money, waiting } from '../../sim/say';
+import { dateOf, money, waiting, weeks } from '../../sim/say';
 import { Bar, Btn, cx, Delta, Icon, Logo, Num } from '../kit/base';
 import { Spark } from '../kit/charts';
 import { Face } from '../kit/face';
 import { Sheet } from '../kit/shell';
+import { stageOf } from '../kit/parts';
 import { NextWeek } from './map';
 
 export function WeekSheet() {
@@ -31,6 +32,8 @@ export function WeekSheet() {
   const wait = waiting(g).length;
   const hist = g.you.worth.slice(-20);
   const late = calm() ? 0 : 420;
+  // nothing is open yet: the week belongs to the builders, not to a red number
+  const soon = r.units.length ? undefined : myUnits(g).filter(({ u }) => u.build > 0).sort((a, b) => a.u.build - b.u.build)[0];
   return (
     <Sheet
       tone="r-city" label="Results of the week"
@@ -43,14 +46,29 @@ export function WeekSheet() {
         </div>
       }
     >
-      <div class="result">
+      {soon ? (
+        <>
+          <div class="result">
+            <div>
+              <span class="t13 dim w6">{d.month} {d.year}, week {d.nth}</span>
+              <div class="t40 w8">{weeks(soon.u.build)}</div>
+              <span class="t14 dim">until {soon.u.kind === 'airline' ? 'the first flight' : 'the doors open'}</span>
+            </div>
+            <span class="right t13 dim">Paid this week<b class="t17 num" style={{ display: 'block', color: 'var(--text)' }}>{money(Math.max(0, -net), true)}</b></span>
+          </div>
+          <div class="stack g2">
+            <Bar v={Math.max(0.06, 1 - soon.u.build / Math.max(1, soon.u.buildTotal))} />
+            <span class="t14 dim">{stageOf(soon.u)}</span>
+          </div>
+        </>
+      ) : <div class="result">
         <div>
           <span class="t13 dim w6">{d.month} {d.year}, week {d.nth}</span>
           <div class={cx('t40 w8 num', net < 0 ? 'bad' : '')}><Num v={net} from={0} f="full" ms={760} tick /></div>
           <span class="row t14" style={{ gap: '8px' }}><span class="dim">Profit after tax</span><Delta v={net - was} zero="like last week" /></span>
         </div>
         <span class="right t13 dim">Sales<b class="t17 num" style={{ display: 'block', color: 'var(--text)' }}><Num v={rev} from={0} ms={760} /></b></span>
-      </div>
+      </div>}
       {r.co.length > 1 && (
         <div class="list">
           {r.co.slice().sort((a, b) => b.net - a.net).slice(0, 6).map((c) => g.cos[c.id] && (
