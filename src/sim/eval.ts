@@ -192,21 +192,24 @@ const seg4 = (p: Set<string>, kind: Industry): number[] => {
   return [0, 0, 0, 0];
 };
 
-/** Locations that you look after yourself; more than two is a stretch. */
-export function handsOn(g: Game): Unit[] {
+/** Locations that you look after yourself; more than two is a stretch. `all` counts the ones that are being built, too. */
+export function handsOn(g: Game, all = false): Unit[] {
   const out: Unit[] = [];
   for (const id of g.order) {
     const c = g.cos[id];
     if (!c || c.dead || c.ceo || c.hq.exec.coo) continue;
     if (!c.units.length || bossOf(g, id) !== YOU) continue;
-    for (const u of c.units) if (!u.mgr && u.build <= 0) out.push(u);
+    for (const u of c.units) if (!u.mgr && (all || u.build <= 0)) out.push(u);
   }
   return out;
 }
 const limit = (g: Game) => 2 + (g.you.perks.includes('stamina') ? 2 : 0);
 function stretch(g: Game, c: Company, u: Unit): number {
   if (u.mgr || c.ceo || c.hq.exec.coo || c.ai) return 0;
-  const over = handsOn(g).length - limit(g);
+  const list = handsOn(g);
+  // a plan counts itself and everything that opens before it
+  const n = list.includes(u) ? list.length : handsOn(g, true).filter((x) => x !== u).length + 1;
+  const over = n - limit(g);
   return over > 0 ? Math.min(0.9, over * 0.16) : 0;
 }
 
@@ -775,14 +778,61 @@ export function cloneUnit<T extends Unit>(u: T): T {
   else c.cfg.amen = [...c.cfg.amen];
   return c;
 }
-/** Result once staff, ratings and word of mouth have settled. A few big steps instead of many weeks. */
-export function settled(g: Game, co: Company, u: Unit, steps = 6, ar: Around = around(g, co, u)): UnitEval {
+/** The next spring or autumn week: no summer guests, no holidays. */
+const quiet = (week: number) => {
+  const w = week % 52;
+  return week - w + (w <= 15 ? 15 : w <= 41 ? 41 : 67);
+};
+/**
+ * Plans count on ordinary weeks, because one snowy day must not decide for years.
+ * A new place is planned without a season and without street parties, a running one in the season that it is in.
+ */
+function ordinary(g: Game, u: Unit): Game {
+  const fresh = u.build > 0 || !u.hist.length;
+  return { ...g, weather: 'cloud', week: fresh ? quiet(g.week) : g.week, buzz: fresh ? {} : g.buzz };
+}
+/** Several weeks as one: amounts are averaged, everything else comes from the first. */
+function blend(list: [UnitEval, number][]): UnitEval {
+  const sum = list.reduce((t, x) => t + x[1], 0);
+  const mix = (f: (e: UnitEval) => number) => list.reduce((t, [e, w]) => t + f(e) * w, 0) / sum;
+  const e = { ...list[0][0], cost: { ...list[0][0].cost } };
+  for (const k of ['vol', 'want', 'cap', 'util', 'lost', 'rev', 'extra', 'profit', 'avg'] as const) e[k] = mix((x) => x[k]);
+  for (const k of Object.keys(e.cost) as (keyof typeof e.cost)[]) e.cost[k] = mix((x) => x.cost[k]);
+  return e;
+}
+/** Share of weeks with rain or snow. Taxis live from them. */
+const WET = 0.28;
+const anyWeather = (g: Game, co: Company, u: Unit, ar: Around): UnitEval => {
+  const e = evalUnit(g, co, u, ar);
+  return u.kind === 'taxi' ? blend([[e, 1 - WET], [evalUnit({ ...g, weather: 'rain' }, co, u, ar), WET]]) : e;
+};
+/** Staff, ratings and word of mouth after some months. A few big steps instead of many weeks. */
+function settle(g: Game, co: Company, u: Unit, steps: number, ar: Around): Unit {
   const t = cloneUnit(u);
   t.build = 0;
-  let e = evalUnit(g, co, t, ar);
-  for (let i = 0; i < steps; i++) {
-    drift(g, co, t, e, 9, ar.perks.has('health'));
-    e = evalUnit(g, co, t, ar);
-  }
-  return e;
+  for (let i = 0; i < steps; i++) drift(g, co, t, evalUnit(g, co, t, ar), 9, ar.perks.has('health'));
+  return t;
+}
+/** Puts a place into the state that it has after some good months. For companies that were in the city before you. */
+export function mature(g0: Game, co: Company, u: Unit, steps = 6, ar: Around = around(g0, co, u)) {
+  const t = settle(ordinary(g0, u), co, u, steps, ar);
+  u.staff = t.staff;
+  u.r4 = t.r4;
+  u.aw = t.aw;
+  u.mem = t.mem;
+  if (u.kind === 'airline' && t.kind === 'airline') u.cfg.routes = t.cfg.routes;
+}
+/** The result of an ordinary week once everything has settled. */
+export function settled(g0: Game, co: Company, u: Unit, steps = 6, ar: Around = around(g0, co, u)): UnitEval {
+  const g = ordinary(g0, u);
+  return anyWeather(g, co, settle(g, co, u, steps, ar), ar);
+}
+/** Weeks that stand for a whole year, from deep winter to the holidays. */
+const YEAR = [3, 11, 20, 29, 38, 48];
+/** The first year of a new place, averaged over all seasons, with some wear and the interior losing value. `fixed` is what gets built. */
+export function firstYear(g0: Game, co: Company, u: Unit, fixed: number, steps = 6, ar: Around = around(g0, co, u)): UnitEval {
+  const g = ordinary(g0, u);
+  const t = settle(g, co, { ...u, cond: Math.min(u.cond, 0.86), book: u.book || fixed * 0.93 }, steps, ar);
+  const y = g.week - (g.week % 52);
+  return blend([[anyWeather(g, co, t, ar), 0.0001], ...YEAR.map((w): [UnitEval, number] => [anyWeather({ ...g, week: y + w }, co, t, ar), 1])]);
 }

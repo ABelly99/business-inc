@@ -77,6 +77,7 @@ export function openLocation(g: Game, c: Company, u: Unit): Res {
   const q = billFor(g, c, u);
   if (!has(c, q.total)) return POOR;
   u.id = uid(g, 'u');
+  if (u.kind === 'airline') u.cfg.planes = u.cfg.planes.map((p) => ({ ...p, id: uid(g, 'a') }));
   u.co = c.id;
   u.rent = rentFor(g, u.site);
   openUnit(g, c, u, around(g, c, u).perks);

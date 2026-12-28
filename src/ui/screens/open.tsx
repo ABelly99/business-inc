@@ -7,17 +7,17 @@ import { bump, calm, now, room, run, sheet, toast, toMap, useGame } from '../../
 import { sfx } from '../../audio/sound';
 import { AREAS, SITE } from '../../city/grid';
 import { billFor, openLocation, rentFor } from '../../sim/actions';
-import { bestRoutes, fly, startStaff, usualRate } from '../../sim/auto';
+import { fly, network, startStaff, usualRate } from '../../sim/auto';
 import { creditLeft } from '../../sim/bank';
 import { EQUIP_NAMES, equipCost, fitCost } from '../../sim/core';
-import { BEANS, CABINS, CAR, CITY, KM, PRODUCT, STARS } from '../../sim/data/offers';
+import { BEANS, CABINS, CITY, KM, PLANE, PRODUCT, PROMOS, STARS } from '../../sim/data/offers';
 import { draft } from '../../sim/delegate';
 import { around, amenSlots, carsOf, menuSlots } from '../../sim/eval';
 import { outlook } from '../../sim/forecast';
 import { mine } from '../../sim/own';
 import { cents, money } from '../../sim/say';
 import type { Company, Industry, Unit } from '../../sim/types';
-import { Btn, H, Icon, Logo, Seg } from '../kit/base';
+import { Btn, H, Icon, Logo, Seg, Switch } from '../kit/base';
 import { AmenPick, carsFor, LevelPick, MenuPick, StarPick, StylePick } from '../kit/pickers';
 import { aUnit, BillList, Outcome, TONE } from '../kit/parts';
 import { Dial } from '../kit/slider';
@@ -205,8 +205,8 @@ function Plan({ c, site, kind, cos, setCo }: { c: Company; site: string; kind: I
         {u.kind === 'airline' && (
           <>
             <H>First aircraft</H>
-            <Seg accent label="Aircraft" v={u.cfg.planes[0].t} onPick={(t) => change((n) => { if (n.kind !== 'airline') return; n.cfg.planes = [{ ...n.cfg.planes[0], t }]; n.cfg.routes = {}; const best = bestRoutes(g, c, n, t, 1, 300)[0]; void best; planRoutes(g, c, n); })} items={[{ id: 'prop', name: 'Turboprop, 72 seats' }, { id: 'jet', name: 'Jet, 172 seats' }]} />
-            <p class="t13 dim">{u.cfg.planes[0].t === 'prop' ? 'Leased for $26k a week. Reaches Boston, Chicago, Miami.' : 'Leased for $160k a week. Needs full flights to the west coast to pay for itself.'}</p>
+            <Seg accent label="Aircraft" v={`${u.cfg.planes[0].t}${u.cfg.planes.length}`} onPick={(id) => change((n) => { if (n.kind === 'airline') startFleet(g, c, n, id.slice(0, -1), Number(id.slice(-1))); })} items={[{ id: 'prop1', name: 'One turboprop' }, { id: 'prop2', name: 'Two turboprops' }, { id: 'jet1', name: 'One jet' }]} />
+            <p class="t13 dim">{PLANE[u.cfg.planes[0].t].seats} seats, leased for {money(PLANE[u.cfg.planes[0].t].lease)} a week{u.cfg.planes.length > 1 ? ' each' : ''}. {u.cfg.planes[0].t === 'prop' ? 'Short hops, up to Chicago.' : 'Reaches California, and has to be full to pay for itself.'}</p>
             <H>First cities</H>
             <div class="list">
               {Object.entries(u.cfg.routes).map(([k, r]) => (
@@ -218,6 +218,12 @@ function Plan({ c, site, kind, cos, setCo }: { c: Company; site: string; kind: I
               ))}
             </div>
             <p class="t13 dim">You can change cities, flights and fares any time.</p>
+            <div class="list">
+              <div class="li">
+                <span class="grow"><b>Advertise from the first day</b><span class="t13 dim" style={{ display: 'block' }}>{FIRST_ADS.map((k) => PROMOS.airline.find((x) => x.id === k)?.name.toLowerCase()).join(' and ').replace(/^./, (x) => x.toUpperCase())}. Nobody knows a new airline.</span></span>
+                <Switch label="Advertise from the first day" on={!!u.promo[FIRST_ADS[0]]} onFlip={(on) => change((n) => { n.promo = on ? Object.fromEntries(FIRST_ADS.map((k) => [k, 1 as const])) : {}; })} />
+              </div>
+            </div>
             <H>On board</H>
             <Seg label="Cabin" v={u.cfg.cabin} onPick={(x) => change((n) => { if (n.kind === 'airline') n.cfg.cabin = x; })} items={CABINS.map((b, i) => ({ id: i as 0 | 1 | 2, name: b.name }))} />
             <p class="t13 dim">{CABINS[u.cfg.cabin].note}</p>
@@ -226,20 +232,21 @@ function Plan({ c, site, kind, cos, setCo }: { c: Company; site: string; kind: I
         <H>What it costs</H>
         <div class="panel"><BillList q={q} /></div>
         <p class="t13 dim">
-          {money(c.books.cash)} in the account of {c.name}. {q.weeks} weeks of work before the doors open.
-          {weeks > 0 && weeks < 600 && ` Earned back after about ${weeks < 80 ? `${Math.round(weeks / 5) * 5} weeks` : `${(weeks / 52).toFixed(1)} years`}, once people know the place.`}
+          {money(c.books.cash)} in the account of {c.name}. {q.weeks} weeks {kind === 'airline' ? 'until the first flight' : 'of work before the doors open'}.
+          {weeks > 0 && weeks < 600 && ` Earned back after about ${weeks < 80 ? `${Math.round(weeks / 5) * 5} weeks` : `${(weeks / 52).toFixed(1)} years`}, once people know ${kind === 'airline' ? 'the name' : 'the place'}.`}
         </p>
       </div>
     </Room>
   );
 }
-const planRoutes = (g: ReturnType<typeof now>, c: Company, n: Extract<Unit, { kind: 'airline' }>) => {
-  const list = bestRoutes(g, c, n, n.cfg.planes[0].t, 3);
-  const plan: Record<string, { t: string; n: number; fare: number }> = {};
-  for (const r of list.slice(0, 1)) plan[r.city] = { t: r.t, n: r.n, fare: r.fare };
-  fly(g, n, plan);
+const FIRST_ADS = ['search', 'corp'];
+/** Other aircraft, and the timetable that suits them. Works on a copy, so that looking around does not change the dice of the game. */
+const startFleet = (g: ReturnType<typeof now>, c: Company, n: Extract<Unit, { kind: 'airline' }>, t: string, k: number) => {
+  n.cfg.planes = Array.from({ length: k }, (_, i) => ({ id: `a_new${i}`, t, own: false, cond: 1 }));
+  n.cfg.routes = {};
+  const copy = { ...g };
+  fly(copy, n, network(copy, c, n, n.cfg.planes).routes);
 };
-void CAR;
 
 /** The pen moves, the stamp comes down. */
 export function Signing({ name, what, line, sum, onDone }: { name: string; what: string; line: string; sum: number; onDone: () => void }) {

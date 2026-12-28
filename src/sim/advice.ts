@@ -4,6 +4,7 @@ import { quote } from './core';
 import { draft, freeSites } from './delegate';
 import { around, carsOf, crewNeed, hotelNeed, settled } from './eval';
 import { addCompany, newCompany } from './make';
+import { prospect } from './forecast';
 import { ri } from './rng';
 import { money, pct } from './say';
 import type { Company, Game, Unit } from './types';
@@ -16,7 +17,7 @@ export function starters(g: Game): string[] {
   const list = freeSites(g, 'coffee').map((s) => {
     const u = draft(g, probe, s.id, 'coffee', 'classic');
     const cost = quote(g, s.id, 'coffee', u.cfg).total;
-    return { id: s.id, area: s.area, x: s.x - s.z, y: s.x + s.z, cost, v: settled(g, probe, u, 6).profit / cost };
+    return { id: s.id, area: s.area, x: s.x - s.z, y: s.x + s.z, cost, v: prospect(g, probe, u).profit / cost };
   });
   delete g.cos._probe;
   g.order = g.order.filter((x) => x !== '_probe');

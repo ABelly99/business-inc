@@ -27,7 +27,9 @@ const TAX = 0.24;
 export function unitValue(g: Game, c: Company, u: Unit, m: number): number {
   const n = u.hist.length;
   const w = clamp((n - 3) / 13, 0, 1);
-  const p = avg(u.hist.map((h) => h.p), 13) * 52 * (1 - TAX);
+  // the last quarter shows what is new, the last year takes the season out
+  const h = u.hist.map((x) => x.p);
+  const p = (avg(h, 13) * 0.5 + avg(h, 52) * 0.5) * 52 * (1 - TAX);
   return Math.max(exitValue(g, c, u).got, w * Math.max(0, p) * m + (1 - w) * u.spent * 0.94);
 }
 export interface Worth {

@@ -1,10 +1,11 @@
 /** People who decide for you: managers, executives, a chief executive. Rivals use the same brains. */
 import { AREAS, SITE, SITES } from '../city/grid';
-import { amenPick, autoUnit, fillHours, network, replan, startStaff, usualRate } from './auto';
+import { amenPick, autoUnit, fly, network, replan, startStaff, usualRate } from './auto';
 import { creditLeft, borrow, LOANS, repay } from './bank';
 import { avg, book, equipCost, exitValue, closeUnit, makeUnit, openUnit, quote, TRAINING, DEPOSIT, uid } from './core';
 import { AMENITIES, CAMPAIGNS, CARS, LABS, PLANE, STARS } from './data/offers';
-import { amenSlots, around, carsOf, floor, has, settled } from './eval';
+import { type Around, amenSlots, around, carsOf, cloneUnit, floor, has, settled } from './eval';
+import { prospect } from './forecast';
 import { groupPerk, spare } from './market';
 import { live } from './own';
 import { makePerson, overall } from './people';
@@ -133,46 +134,58 @@ export function invest(g: Game, c: Company, u: Unit, money: number): { what: str
   w.go();
   return { what: w.what, cost: w.cost };
 }
-/** One more aircraft, when the plan with it earns clearly more than its lease. */
-export function growFleet(g: Game, c: Company, u: UnitOf<'airline'>, money: number, skill = 7): string | null {
-  const off = groupPerk(g, c, 'planes') ? 0.88 : 1;
-  const base = network(g, c, u, u.cfg.planes, 10).profit;
-  let win: { t: string; gain: number; cost: number } | null = null;
+type Air = UnitOf<'airline'>;
+/** The same airline with another fleet and the timetable for it. A copy, to look at only. */
+function refit(g: Game, c: Company, u: Air, planes: Air['cfg']['planes'], skill: number): Air {
+  const t = cloneUnit(u);
+  t.cfg.planes = planes;
+  fly(g, t, network(g, c, t, planes, skill).routes);
+  return t;
+}
+const adopt = (u: Air, t: Air) => {
+  u.cfg = t.cfg;
+  u.staff.n = t.staff.n;
+};
+/** What the airline earns with the aircraft it has, when they are used well. */
+const usedWell = (g: Game, c: Company, u: Air, ar: Around) => Math.max(settled(g, c, u, 5, ar).profit, settled(g, c, refit(g, c, u, u.cfg.planes, 10), 5, ar).profit);
+/** One more aircraft, when the timetable with it earns back what it costs in about a year and a half. */
+export function growFleet(g: Game, c: Company, u: Air, money: number, skill = 7): string | null {
+  const ar = around(g, c, u);
+  const base = usedWell(g, c, u, ar);
+  let win: { t: string; plan: Air; more: number; cost: number } | null = null;
   for (const t of ['prop', 'jet', 'long', 'wide']) {
     const cost = PLANE[t].lease * DEPOSIT + TRAINING;
     if (cost > money) continue;
-    const gain = network(g, c, u, [...u.cfg.planes, { t, cond: 1 }], 10).profit - base - PLANE[t].lease * off;
-    if (gain > 5000 + PLANE[t].lease * 0.06 && (!win || gain / cost > win.gain / win.cost)) win = { t, gain, cost };
+    const plan = refit(g, c, u, [...u.cfg.planes, { id: uid(g, 'a'), t, own: false, cond: 1 }], skill);
+    const more = settled(g, c, plan, 5, ar).profit - base - cost / 80;
+    if (more > 0 && (!win || more > win.more)) win = { t, plan, more, cost };
   }
   if (!win) return null;
   book.buy(c, 'deposits', PLANE[win.t].lease * DEPOSIT);
   book.buy(c, 'fixed', TRAINING);
   u.book += TRAINING;
   u.spent += win.cost;
-  u.cfg.planes.push({ id: uid(g, 'a'), t: win.t, own: false, cond: 1 });
-  if (!replan(g, c, u, skill)) fillHours(g, c, u, 2);
+  adopt(u, win.plan);
   return PLANE[win.t].name;
 }
 /** Give back the aircraft that earns least when the airline bleeds. */
-export function shrinkFleet(g: Game, c: Company, u: UnitOf<'airline'>): string | null {
+export function shrinkFleet(g: Game, c: Company, u: Air): string | null {
   if (u.cfg.planes.length < 2) return null;
-  const base = network(g, c, u, u.cfg.planes, 10).profit;
-  let win: { t: string; gain: number } | null = null;
+  const ar = around(g, c, u);
+  const base = settled(g, c, u, 5, ar).profit;
+  let win: { t: string; plan: Air; gain: number } | null = null;
   for (const t of new Set(u.cfg.planes.map((p) => p.t))) {
     const rest = [...u.cfg.planes];
     rest.splice(rest.findIndex((p) => p.t === t), 1);
-    const gain = PLANE[t].lease - (base - network(g, c, u, rest, 10).profit);
-    if (gain > 4000 && (!win || gain > win.gain)) win = { t, gain };
+    const plan = refit(g, c, u, rest, 9);
+    const gain = settled(g, c, plan, 5, ar).profit - base;
+    if (gain > 4000 && (!win || gain > win.gain)) win = { t, plan, gain };
   }
   if (!win) return null;
-  const i = u.cfg.planes.findIndex((p) => p.t === (win as { t: string }).t);
-  const p = u.cfg.planes[i];
-  u.cfg.planes.splice(i, 1);
-  const d = Math.min(c.books.deposits, PLANE[p.t].lease * DEPOSIT);
+  const d = Math.min(c.books.deposits, PLANE[win.t].lease * DEPOSIT);
   book.sell(c, 'deposits', d, d * 0.6);
-  for (const r in u.cfg.routes) if (!u.cfg.planes.some((q) => q.t === u.cfg.routes[r].t)) delete u.cfg.routes[r];
-  replan(g, c, u, 9);
-  return PLANE[p.t].name;
+  adopt(u, win.plan);
+  return PLANE[win.t].name;
 }
 
 // ---------- new locations ----------
@@ -217,7 +230,8 @@ export function draft(g: Game, c: Company, site: string, kind: Industry, style: 
     return u;
   }
   const u = makeUnit(g, c.id, site, 'airline', { gates: 1, lounge: 0, cabin: style === 'cheap' ? 0 : 1, planes: [{ id: uid(g, 'a'), t: 'prop', own: false, cond: 1 }], routes: {} }, 7);
-  fillHours(g, c, u, 3);
+  u.promo = style === 'cheap' ? { search: 1 } : { search: 1, corp: 1 };
+  fly(g, u, network(g, c, u, u.cfg.planes).routes);
   return u;
 }
 export interface SiteIdea {
@@ -244,7 +258,7 @@ export function scout(g: Game, c: Company, kind: Industry, money: number, skill:
       cost = quote(c.ai ? null : g, s.id, kind, u.cfg, g.eco.permit).total;
     }
     if (cost > money) continue;
-    const p = settled(g, c, u, 5).profit * (1 + (rnd(g) - 0.5) * (1 - skill / 10) * 0.6);
+    const p = prospect(g, c, u, 5).profit * (1 + (rnd(g) - 0.5) * (1 - skill / 10) * 0.6);
     if (p <= 0) continue;
     const back = cost / p;
     if (!best || back < best.back) best = { unit: u, cost, profit: p, back };

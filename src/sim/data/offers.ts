@@ -204,7 +204,7 @@ export interface PlaneType {
   note: string;
 }
 export const PLANES: PlaneType[] = [
-  { id: 'prop', name: 'Heron 72 turboprop', seats: 72, range: 1700, speed: 510, fuel: 2.4, crew: 1100, care: 860, land: 1100, lease: 26e3, price: 8.6e6, model: 'prop', note: 'Short hops, small bills.' },
+  { id: 'prop', name: 'Heron 72 turboprop', seats: 72, range: 1700, speed: 510, fuel: 2.4, crew: 1050, care: 780, land: 1000, lease: 26e3, price: 8.6e6, model: 'prop', note: 'Short hops, small bills.' },
   { id: 'jet', name: 'Swift 170', seats: 172, range: 5200, speed: 800, fuel: 4.7, crew: 1800, care: 1400, land: 2900, lease: 160e3, price: 38e6, model: 'narrow', note: 'The workhorse of every network.' },
   { id: 'long', name: 'Swift 210 Long', seats: 206, range: 7600, speed: 810, fuel: 5.0, crew: 2050, care: 1550, land: 3400, lease: 225e3, price: 51e6, model: 'narrow', note: 'Reaches Europe with a single aisle.' },
   { id: 'wide', name: 'Albatross 300', seats: 304, range: 14500, speed: 870, fuel: 8.5, crew: 3300, care: 2500, land: 7000, lease: 370e3, price: 118e6, model: 'wide', note: 'Any city on earth, if you can fill it.' },

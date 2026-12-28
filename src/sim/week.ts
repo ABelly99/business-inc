@@ -23,6 +23,8 @@ import type { Company, Game, Industry, Person, Unit, UnitEval, WeekReport } from
 export const TAX = 0.24;
 const KINDS: Industry[] = ['coffee', 'hotel', 'taxi', 'airline'];
 const MARGIN: Record<string, number> = { tech: 0.24, energy: 0.12, bank: 0.3, retail: 0.055, media: 0.09, food: 0.11, property: 0.35, motor: 0.06, aero: 0.09, health: 0.08, leisure: 0.12, holding: 0.4 };
+/** How well one place carries the name of a company through the city. An airline has one for every city it flies to. */
+const SIGNS = { coffee: 1, hotel: 2, taxi: 1.8, airline: 1 };
 const push = (a: number[], v: number, n: number) => {
   a.push(sig(v));
   if (a.length > n) a.shift();
@@ -164,7 +166,7 @@ function officeWeek(g: Game, c: Company) {
   if (!c.ai) {
     const open = c.units.filter((u) => u.build <= 0);
     const q = open.length ? open.reduce((t, u) => t + u.r4.reduce((a, b) => a + b, 0) / 4, 0) / open.length : 2.5;
-    const reach = 1 - Math.exp(-open.length / 13);
+    const reach = 1 - Math.exp(-open.reduce((t, u) => t + (u.kind === 'airline' ? Object.keys(u.cfg.routes).length * 0.9 : SIGNS[u.kind]), 0) / 13);
     const aim = clamp(0.03 + reach * clamp((q - 2.1) / 2.4, 0, 1) * 0.62 + 0.5 * (1 - Math.exp(-fame * (floor(c, 'marketing') >= 2 ? 1.3 : 1) / 0.5)) * (0.45 + 0.55 * reach) + (c.rep - 0.5) * 0.1 + (yours(g, c.id) && g.projects.includes('stadium') ? 0.1 : 0), 0, 0.97);
     c.brand += (aim - c.brand) * (g.you.perks.includes('brand') ? 0.055 : 0.034);
   }

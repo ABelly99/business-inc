@@ -8,7 +8,7 @@ import type { FirmDef, RivalDef } from './data/world';
 import { starters } from './advice';
 import { draft } from './delegate';
 import { weatherFor } from './economy';
-import { around, evalUnit, settled } from './eval';
+import { around, evalUnit, firstYear, mature } from './eval';
 import { addCompany, emptyGame, newCompany, you0 } from './make';
 import { fair, setPrice, sig, worthOf } from './market';
 import { live, MARKET } from './own';
@@ -117,25 +117,25 @@ export function newGame(o: NewGame, step: (p: number) => void = () => {}): Game 
       const q = c.ai?.skill ?? 5;
       if (u.kind === 'airline') fly(g, u as UnitOf<'airline'>, network(g, c, u, u.cfg.planes, q).routes);
       autoUnit(g, c, u, { people: q, product: q, promo: q, numbers: q }, 'balanced', {});
-      const e = settled(g, c, u, 6);
-      u.r4 = e.aim.map((x, j) => x * 0.8 + u.r4[j] * 0.2);
-      u.aw = e.awAim;
-      if (e.mem) u.mem = e.mem;
-      u.last = evalUnit(g, c, u, around(g, c, u));
+      const ar = around(g, c, u);
+      mature(g, c, u, 6, ar);
+      u.last = evalUnit(g, c, u, ar);
       step((k * all.length + i + 1) / (all.length * 2));
     }
   }
   for (const c of rivals) {
+    let [rev, op] = [0, 0];
     for (const u of c.units) {
-      const e = u.last;
-      if (!e) continue;
+      // the year behind them, not just this snowy week
+      const e = firstYear(g, c, u, u.book, 0);
+      rev += e.rev;
+      op += e.profit;
       for (let i = 0; i < 26; i++) {
         const k = 1 + gauss(g) * 0.05;
         u.hist.push({ r: Math.round(e.rev * k), p: Math.round(e.profit + e.rev * (k - 1) * 0.6), v: Math.round(e.vol * k) });
       }
     }
-    const rev = c.units.reduce((t, u) => t + (u.last?.rev ?? 0), 0);
-    const op = c.units.reduce((t, u) => t + (u.last?.profit ?? 0), 0) - rev * 0.035;
+    op -= rev * 0.035;
     for (let i = 0; i < 26; i++) {
       c.wkRev.push(rev * (1 + gauss(g) * 0.03));
       c.wkOp.push(op * 0.76);

@@ -112,4 +112,3 @@ export function Meet({ k }: { k: string }) {
     </div>
   );
 }
-export const ended = () => !now()?.tut;

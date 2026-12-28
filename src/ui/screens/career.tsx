@@ -29,7 +29,7 @@ export function CareerRoom() {
           <div class="grow">
             <b class="t30 w8" style={{ display: 'block' }}>{titleOf(l)}</b>
             <span class="t15 dim">Level {l}</span>
-            <span class="t13 dim3 num" style={{ display: 'block' }}>{b - g.you.xp} points to level {l + 1}</span>
+            <span class="t13 dim3 num" style={{ display: 'block' }}>{Math.ceil(b - g.you.xp)} points to level {l + 1}</span>
           </div>
         </div>
         {due > 0 && <Btn wide size="big" icon="star" onClick={() => sheet('perk')}>{due > 1 ? `${due} new abilities to choose` : 'Choose a new ability'}</Btn>}
