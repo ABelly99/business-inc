@@ -74,7 +74,8 @@ export function App() {
       unlock();
       volume(settings.value.sound, settings.value.music);
     };
-    window.addEventListener('pointerdown', first, { passive: true });
+    // iPhones count a touch only when the finger leaves the glass
+    for (const e of ['pointerdown', 'pointerup', 'touchend']) window.addEventListener(e, first, { passive: true });
     window.addEventListener('keydown', (e) => e.key === 'Escape' && layers.value.length && history.back());
     // no zooming or rubber bands of the page itself
     document.addEventListener('gesturestart', (e) => e.preventDefault());

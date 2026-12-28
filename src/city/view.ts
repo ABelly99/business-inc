@@ -1,7 +1,7 @@
 /** The living city: camera, touch, traffic, people, boats, planes, pins and effects on one canvas. */
 import { LOGO_GLYPHS, type Glyph } from '../data/glyphs';
 import { makeEnv } from '../gfx/env';
-import { BOTTOMS, boatMesh, carMesh, HAIR, planeMesh, SHOES, SKIN, TOPS, treeMesh, walkerMesh } from '../gfx/models/actors';
+import { BOTTOMS, boatMesh, carMesh, farCar, farTree, HAIR, planeMesh, SHOES, SKIN, TOPS, treeMesh, walkerMesh } from '../gfx/models/actors';
 import { rngFrom } from '../gfx/models/buildings';
 import { Batch, C45, type Cam, COS30, KIND, KY, project, Renderer, type StaticMesh, unproject } from '../gfx/renderer';
 import { Atlas, inkOn, LOGO_SLOTS, PIN_H, PIN_W } from './atlas';
@@ -106,8 +106,9 @@ export class CityView {
   private slots = new Map<string, number>();
   private brandSig = new Map<string, string>();
   private traffic!: Traffic;
-  private cars!: Batch[];
-  private treeB!: Batch[];
+  /** near and far models */
+  private cars!: [Batch[], Batch[]];
+  private treeB!: [Batch[], Batch[]];
   private walk!: Batch;
   private boats!: Batch[];
   private planes!: Batch[];
@@ -129,7 +130,8 @@ export class CityView {
   private camSig = '';
   private rnd = rngFrom(31);
   private dpr = 2;
-  private slow = 0;
+  /** frame times of the last second, and the step down that is being tried */
+  private pace = { t: 0, n: 0, tried: null as { dpr: number; avg: number } | null, done: false };
   private idle = 0;
   private filter: ((p: Pin) => boolean) | null = null;
   private labels = new Map<AreaId, { x: number; z: number; w: number; h: number }>();
@@ -189,8 +191,10 @@ export class CityView {
     const d = this.data;
     R.addMesh(d.water, { shadow: false });
     for (const c of d.chunks) R.addMesh(c.b, { box: c.box });
-    this.treeB = (['round', 'tall', 'pine', 'bush'] as const).map((k, i) => R.addBatch(R.model(treeMesh(k)), KIND.TREE, i === 0 ? 2600 : 900));
-    this.cars = CAR_KINDS.map((k) => R.addBatch(R.model(carMesh(k)), KIND.RIGID, k === 'sedan' || k === 'cab' || k === 'suv' || k === 'ev' ? 700 : 160));
+    const trees = (make: typeof treeMesh) => (['round', 'tall', 'pine', 'bush'] as const).map((k, i) => R.addBatch(R.model(make(k)), KIND.TREE, i === 0 ? 2600 : 900));
+    const cars = (make: typeof carMesh) => CAR_KINDS.map((k) => R.addBatch(R.model(make(k)), KIND.RIGID, k === 'sedan' || k === 'cab' || k === 'suv' || k === 'ev' ? 700 : 160));
+    this.treeB = [trees(treeMesh), trees(farTree)];
+    this.cars = [cars(carMesh), cars(farCar)];
     this.walk = R.addBatch(R.model(walkerMesh()), KIND.PERSON, 260);
     this.boats = (['ferry', 'sail', 'tug'] as const).map((k) => R.addBatch(R.model(boatMesh(k)), KIND.RIGID, 12));
     this.planes = (['narrow', 'wide', 'prop'] as const).map((k) => R.addBatch(R.model(planeMesh(k)), KIND.RIGID, 14));
@@ -628,14 +632,31 @@ export class CityView {
     if (this.idle > 25 && raw < 1 / 40 && !this.weekFx && !this.fly) return;
     this.last = now;
     const dt = Math.min(0.05, Math.max(0.001, raw));
-    if (raw > 0.03 && raw < 0.2) this.slow++;
-    else this.slow = Math.max(0, this.slow - 0.25);
-    if (this.slow > 90 && this.dpr > 1.3) {
-      this.slow = 0;
-      this.resize(this.cam.w, this.cam.h, Math.max(1.25, this.dpr - 0.35));
-    }
+    if (this.idle < 20) this.measure(raw);
     this.update(dt);
     this.draw();
+  }
+  /**
+   * Fewer pixels when the phone cannot keep up. A step that does not help is taken back:
+   * in low power mode phones draw 30 frames a second whatever we do, and a blurry city would be no use.
+   */
+  private measure(raw: number) {
+    const p = this.pace;
+    if (p.done || raw > 0.2) return;
+    p.t += raw;
+    if (++p.n < 60) return;
+    const avg = p.t / p.n;
+    p.t = p.n = 0;
+    if (p.tried) {
+      if (avg > p.tried.avg * 0.92) {
+        this.resize(this.cam.w, this.cam.h, p.tried.dpr);
+        p.done = true;
+      }
+      p.tried = null;
+    } else if (avg > 1 / 48 && this.dpr > 1.6) {
+      p.tried = { dpr: this.dpr, avg };
+      this.resize(this.cam.w, this.cam.h, Math.max(1.6, this.dpr * 0.8));
+    }
   }
 
   update(dt: number) {
@@ -983,25 +1004,27 @@ export class CityView {
     const sig = `${c.x.toFixed(1)},${c.z.toFixed(1)},${c.zoom.toFixed(3)},${c.w},${c.h},${(c.oy ?? 0).toFixed(0)}`;
     if (sig !== this.camSig) {
       this.camSig = sig;
-      for (const b of this.treeB) b.clear();
+      for (const b of this.treeB.flat()) b.clear();
+      const trees = this.treeB[c.zoom < 1.7 ? 1 : 0];
       const cols = [0];
       for (const t of this.data.trees) {
         if (!this.visible(t.x, t.z) || this.cleared.some((q) => (q.x - t.x) ** 2 + (q.z - t.z) ** 2 < q.r * q.r)) continue;
         cols[0] = (Math.floor(t.a * 255) << 16) | (Math.floor(t.b * 255) << 8);
-        this.treeB[t.k].add(t.x, t.y, t.z, t.a * 6.28, t.s, cols);
+        trees[t.k].add(t.x, t.y, t.z, t.a * 6.28, t.s, cols);
       }
     }
     R.particles.n = 0;
-    for (const b of this.cars) b.clear();
+    for (const b of this.cars.flat()) b.clear();
+    const cars = this.cars[c.zoom < 2.4 ? 1 : 0];
     if (c.zoom > 1.05) {
       const col = [0, 0x33383d];
       for (const p of this.data.parked) {
         if (!this.visible(p.x, p.z)) continue;
         col[0] = [0xe8e9e7, 0x2d3136, 0x7d858b, 0xb8332f, 0x2f5f8f, 0xc7ccce, 0x3f5d4b, 0xd8c9a8, 0x6b2f33, 0x54606b, 0x8fb0bf, 0xe08f3c][p.c];
-        this.cars[p.k].add(p.x, 0.06, p.z, p.yaw, 1, col);
+        cars[p.k].add(p.x, 0.06, p.z, p.yaw, 1, col);
       }
     }
-    this.traffic.draw(this.cars, this.visible, c.zoom > 2 ? R.particles : null, env.night);
+    this.traffic.draw(cars, this.visible, c.zoom > 2 ? R.particles : null, env.night);
     this.scenery(env.night);
     this.drawPins();
     R.render(c, env, this.time);

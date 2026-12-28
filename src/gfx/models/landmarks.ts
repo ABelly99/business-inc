@@ -167,7 +167,7 @@ export function citigroup(b: B, x: number, z: number) {
   for (const [i, j] of [[0, 9.4], [9.4, 0], [-9.4, 0]]) b.cbox(x + i, 0, z + j, 3.4, 16, 3.4, mat(0xdfe3e3));
   walls(b, x - 11, z - 11, x + 11, z + 11, 16, 108, m);
   b.quad([x - 11, 16, z - 11], [x + 11, 16, z - 11], [x + 11, 16, z + 11], [x - 11, 16, z + 11], mat(0xaab0b2));
-  b.quad([x - 11, 108, z + 11], [x + 11, 108, z + 11], [x + 11, 128, z - 9], [x - 11, 128, z - 9], mat(0xe4e8e8, { pat: PAT.ROOF, cw: 2 }));
+  b.quad([x - 11, 108, z + 11], [x + 11, 108, z + 11], [x + 11, 128, z - 9], [x - 11, 128, z - 9], mat(0x40586f, { pat: PAT.CURTAIN, c2: 0xb9c6cf, cw: 2.75, ch: 2.36, fx: 0.07, fy: 0.07 }));
   b.quad([x + 11, 108, z + 11], [x + 11, 108, z - 11], [x + 11, 128, z - 11], [x + 11, 128, z - 9], mat(0xc6cccd));
   b.tri([x - 11, 108, z - 11], [x - 11, 108, z + 11], [x - 11, 128, z - 9], mat(0xdfe3e3));
 }

@@ -167,6 +167,56 @@ export function carMesh(kind: CarKind, b = new MeshBuilder()): MeshBuilder {
   return b;
 }
 
+/** The same vehicles for a view from high above: right shape and colours, a tenth of the triangles. */
+export function farCar(kind: CarKind, b = new MeshBuilder()): MeshBuilder {
+  const body = mat(W);
+  const glass = mat(GLASS);
+  const tyre = mat(0x1c1e21);
+  const paint = (fn: () => void, s = 1) => {
+    b.slot = s;
+    fn();
+    b.slot = 0;
+  };
+  const wheels = (w: number, r: number, zs: number[]) => {
+    for (const z of zs) b.box(-w - 0.02, 0.04, z - r, w + 0.02, r * 2, z + r, tyre, { skip: 'tblL' });
+  };
+  const cabin = (w: number, z0: number, z1: number, t0: number, t1: number, y: number, top: number) => {
+    slabX(b, [[z0, y], [z1, y], [t1, top], [t0, top]], -w, w, glass);
+    paint(() => b.quad([-w, top + 0.02, t1], [w, top + 0.02, t1], [w, top + 0.02, t0], [-w, top + 0.02, t0], body));
+  };
+  if (kind === 'sedan' || kind === 'cab' || kind === 'ev' || kind === 'limo') {
+    const L = kind === 'limo' ? 2.55 : 2.25;
+    paint(() => b.box(-0.9, 0.3, -L, 0.9, 0.93, L, body, { skip: 'b' }));
+    cabin(0.8, -L * 0.76, L * 0.42, -L * 0.46, L * 0.13, 0.93, 1.44);
+    if (kind === 'cab') b.box(-0.36, 1.44, -0.48, 0.36, 1.66, -0.22, mat(0xfff0b8, { em: 1 }), { skip: 'b' });
+    wheels(0.9, 0.33, [-L * 0.62, L * 0.64]);
+  } else if (kind === 'suv') {
+    paint(() => b.box(-0.95, 0.36, -2.3, 0.95, 1.06, 2.3, body, { skip: 'b' }));
+    cabin(0.85, -2.2, 0.97, -2.07, 0.37, 1.06, 1.7);
+    wheels(0.95, 0.38, [-1.38, 1.43]);
+  } else if (kind === 'van') {
+    paint(() => {
+      b.box(-1, 0.36, -2.7, 1, 2.13, 1.5, body, { skip: 'b' });
+      b.box(-1, 0.36, 1.5, 1, 1.15, 2.7, body, { skip: 'bL' });
+    });
+    b.quad([-0.92, 1.15, 2.1], [0.92, 1.15, 2.1], [0.92, 2.0, 1.52], [-0.92, 2.0, 1.52], glass);
+    wheels(1, 0.38, [-1.67, 1.67]);
+  } else if (kind === 'bus') {
+    paint(() => b.box(-1.28, 0.42, -5.6, 1.28, 3.05, 5.6, body, { skip: 'b' }));
+    b.box(-1.3, 1.35, -5.25, 1.3, 2.45, 5.3, glass, { skip: 'tblL' });
+    b.box(-1.16, 1.1, 5.5, 1.16, 2.6, 5.62, glass, { skip: 'tbrLR' });
+    paint(() => b.box(-1.3, 0.72, -5.55, 1.3, 1.08, 5.55, body, { skip: 'tblL' }), 2);
+    wheels(1.28, 0.46, [-3.08, 3.25]);
+  } else {
+    paint(() => b.box(-1.1, 0.5, 1.3, 1.1, 2.3, 3.3, body, { skip: 'b' }));
+    b.quad([-0.97, 1.5, 3.32], [0.97, 1.5, 3.32], [0.97, 2.2, 3.32], [-0.97, 2.2, 3.32], glass);
+    b.box(-1.15, 0.75, -3.6, 1.15, 3.15, 1.15, mat(0xe9ebe8), { skip: 'b' });
+    paint(() => b.box(-1.17, 1.3, -3.4, 1.17, 2.2, 0.9, body, { skip: 'tblL' }), 2);
+    wheels(1.15, 0.46, [-2.5, 2.4]);
+  }
+  return b;
+}
+
 /**
  * One mesh holds every hairstyle, outfit and carried item; the shader hides the variants an instance does not use.
  * Slots: 1 skin, 2 hair, 3 top, 4 bottoms, 5 shoes / accent. The figure faces +z and stands 1.75 tall.
@@ -338,6 +388,31 @@ export function treeMesh(kind: 'round' | 'tall' | 'pine' | 'bush', b = new MeshB
       b.blob(0, 0.45, 0, 0.75, 0.6, 0.75, 7, 4, mat(0xeeeeee));
       b.blob(0.5, 0.4, 0.25, 0.5, 0.45, 0.5, 6, 4, mat(0xffffff));
     });
+  }
+  return b;
+}
+
+/** Trees for a view from high above. */
+export function farTree(kind: 'round' | 'tall' | 'pine' | 'bush', b = new MeshBuilder()): MeshBuilder {
+  const trunk = mat(0x7a5a43);
+  const leaf = (fn: () => void) => {
+    b.slot = 6;
+    fn();
+    b.slot = 0;
+  };
+  if (kind === 'round') {
+    b.cyl(0, 0, 0.24, 0, 2.6, 3, trunk, null);
+    leaf(() => {
+      b.blob(0, 4.15, 0, 2.05, 1.85, 2.05, 6, 4, mat(0xf0f0f0));
+      b.blob(0.5, 5.0, 0.3, 1.3, 1.1, 1.3, 5, 3, mat(0xffffff));
+    });
+  } else if (kind === 'tall') {
+    b.cyl(0, 0, 0.22, 0, 2.4, 3, trunk, null);
+    leaf(() => b.blob(0.08, 4.8, 0.05, 1.35, 2.7, 1.35, 6, 4, mat(0xf6f6f6)));
+  } else if (kind === 'pine') {
+    b.lathe(0, 0, [[1.7, 1.1], [0.001, 6.3]], 6, mat(0x477a55));
+  } else {
+    leaf(() => b.blob(0.1, 0.45, 0.05, 0.85, 0.6, 0.8, 5, 3, mat(0xf4f4f4)));
   }
   return b;
 }

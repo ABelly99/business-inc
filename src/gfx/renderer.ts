@@ -272,6 +272,8 @@ export class Renderer {
   private ptV!: WebGLVertexArrayObject;
   private vp = new Float32Array(16);
   private svp = new Float32Array(16);
+  /** what the shadow map was drawn for, so that it can serve more than one frame */
+  private shot = { x: 1e9, z: 0, zoom: 0, w: 0, h: 0, oy: 0, sun: [0, 0, 0] as RGB, age: 0, bias: 0.05 };
 
   constructor(
     public canvas: HTMLCanvasElement,
@@ -314,6 +316,7 @@ export class Renderer {
     this.pSprite = this.prog(SPRITE_VS, SPRITE_FS);
     this.pPart = this.prog(PART_VS, PART_FS);
 
+    this.shot.x = 1e9;
     this.bldTex = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, this.bldTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 64, 64, 0, gl.RGBA, gl.FLOAT, this.bld);
@@ -613,8 +616,9 @@ export class Renderer {
       y1 = 1;
     }
     // Quantise the window so shadow edges do not crawl while panning.
+    // The margin covers the frames in which the map is used again although the camera moves.
     const span = Math.max(x1 - x0, y1 - y0);
-    const step = 2 ** (Math.ceil(Math.log2(span * 1.02) * 4) / 4);
+    const step = 2 ** (Math.ceil(Math.log2(span * (this.indoor ? 1.02 : 1.06)) * 4) / 4);
     const texel = step / this.shadowSize;
     const cx = Math.floor((x0 + x1) / 2 / texel) * texel;
     const cy = Math.floor((y0 + y1) / 2 / texel) * texel;
@@ -654,6 +658,15 @@ export class Renderer {
     if (u.uIndoor) gl.uniform1f(u.uIndoor, this.indoor ? 1 : 0);
   }
 
+  /** The city is large: its shadows are drawn every second frame, unless the sun or the camera moves fast. */
+  private staleShadow(cam: Cam, e: Env): boolean {
+    const s = this.shot;
+    if (this.indoor || s.age >= 1 || cam.w !== s.w || cam.h !== s.h) return true;
+    const px = Math.hypot(cam.x - s.x, cam.z - s.z) * cam.zoom;
+    if (px > cam.w * 0.05 || Math.abs(cam.zoom / s.zoom - 1) > 0.02 || Math.abs((cam.oy ?? 0) - s.oy) > 12) return true;
+    return Math.abs(e.sun[0] - s.sun[0]) + Math.abs(e.sun[1] - s.sun[1]) + Math.abs(e.sun[2] - s.sun[2]) > 0.004;
+  }
+
   render(cam: Cam, e: Env, time: number) {
     if (this.lost) return;
     const gl = this.gl;
@@ -672,10 +685,10 @@ export class Renderer {
       b.dirty = false;
     }
 
-    let bias = 0.05;
-    if (this.shadows) {
+    if (this.shadows && !this.staleShadow(cam, e)) this.shot.age++;
+    else if (this.shadows) {
       const texel = this.sunMatrix(cam, e.sun);
-      bias = Math.max(this.indoor ? 0.004 : 0.03, texel * 1.4);
+      Object.assign(this.shot, { x: cam.x, z: cam.z, zoom: cam.zoom, w: cam.w, h: cam.h, oy: cam.oy ?? 0, sun: [...e.sun], age: 0, bias: Math.max(this.indoor ? 0.004 : 0.03, texel * 1.4) });
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.shFbo);
       gl.viewport(0, 0, this.shadowSize, this.shadowSize);
       gl.enable(gl.DEPTH_TEST);
@@ -708,6 +721,7 @@ export class Renderer {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
 
+    const bias = this.shot.bias;
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.clearColor(...e.clear);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);

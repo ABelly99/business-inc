@@ -146,48 +146,54 @@ export function sfx(name: Sfx, x = 0) {
   if (!ctx || fxVol <= 0 || ctx.state !== 'running') return;
   switch (name) {
     case 'tap':
-      hiss({ d: 0.022, v: 0.2, f: 2600, q: 0.8 });
-      tone({ f: 460, to: 300, d: 0.045, v: 0.16, type: 'triangle' });
+      hiss({ d: 0.03, v: 0.8, f: 2600, q: 0.8, a: 0.001 });
+      tone({ f: 640, to: 430, d: 0.05, v: 0.24, type: 'triangle', a: 0.002 });
       break;
     case 'key':
-      hiss({ d: 0.03, v: 0.32, f: 1700, q: 0.7 });
-      tone({ f: 210, to: 120, d: 0.09, v: 0.42 });
-      hiss({ t: 0.055, d: 0.02, v: 0.13, f: 3200, q: 1 });
+      // the low part is for headphones, the middle is what a phone can play
+      hiss({ d: 0.045, v: 1.1, f: 1500, q: 0.7, a: 0.001 });
+      tone({ f: 210, to: 120, d: 0.1, v: 0.4 });
+      tone({ f: 560, to: 370, d: 0.09, v: 0.5, type: 'triangle', a: 0.002 });
+      hiss({ t: 0.06, d: 0.03, v: 0.5, f: 3000, q: 1, a: 0.001 });
       break;
     case 'tick': {
       const n = performance.now();
       if (n - lastTick < 28) return;
       lastTick = n;
-      tone({ f: 900 + x * 900, d: 0.018, v: 0.07, type: 'triangle' });
-      hiss({ d: 0.01, v: 0.09, f: 4200, q: 1.5 });
+      tone({ f: 900 + x * 900, d: 0.026, v: 0.2, type: 'triangle', a: 0.001 });
+      hiss({ d: 0.014, v: 0.36, f: 4200, q: 1.5, a: 0.001 });
       break;
     }
     case 'open':
-      hiss({ d: 0.2, v: 0.09, f: 500, to: 1900, q: 0.7, a: 0.05 });
-      tone({ f: 330, to: 495, d: 0.13, v: 0.07, type: 'triangle' });
+      hiss({ d: 0.22, v: 0.3, f: 600, to: 2200, q: 0.7, a: 0.05 });
+      tone({ f: 494, to: 740, d: 0.15, v: 0.12, type: 'triangle', a: 0.01 });
       break;
     case 'close':
-      hiss({ d: 0.16, v: 0.07, f: 1500, to: 420, q: 0.7, a: 0.02 });
-      tone({ f: 420, to: 290, d: 0.1, v: 0.06, type: 'triangle' });
+      hiss({ d: 0.18, v: 0.26, f: 1800, to: 600, q: 0.7, a: 0.02 });
+      tone({ f: 620, to: 430, d: 0.12, v: 0.1, type: 'triangle', a: 0.008 });
       break;
     case 'sheet':
-      hiss({ d: 0.17, v: 0.1, f: 900, to: 2300, q: 0.5, a: 0.04 });
+      hiss({ d: 0.2, v: 0.3, f: 900, to: 2600, q: 0.5, a: 0.04 });
       break;
     case 'tab':
-      hiss({ d: 0.028, v: 0.18, f: 2100, q: 0.9 });
-      tone({ f: 640, to: 560, d: 0.05, v: 0.08, type: 'triangle' });
+      hiss({ d: 0.03, v: 0.7, f: 2100, q: 0.9, a: 0.001 });
+      tone({ f: 780, to: 700, d: 0.06, v: 0.16, type: 'triangle', a: 0.002 });
       break;
     case 'no':
-      tone({ f: 190, to: 150, d: 0.09, v: 0.26, type: 'triangle' });
-      tone({ f: 160, to: 120, t: 0.1, d: 0.13, v: 0.26, type: 'triangle' });
+      for (const [t, f] of [[0, 470], [0.1, 392]]) {
+        tone({ f: f / 2, to: f / 2.6, t, d: 0.12, v: 0.2, type: 'triangle' });
+        tone({ f, to: f * 0.8, t, d: 0.12, v: 0.26, type: 'triangle' });
+      }
       break;
     case 'good':
       bell(note(76), 0, 0.5, 0.13);
       bell(note(81), 0.09, 0.7, 0.15);
       break;
     case 'bad':
-      tone({ f: note(58), d: 0.32, v: 0.18, type: 'triangle', wet: 0.3 });
-      tone({ f: note(57), t: 0.16, d: 0.5, v: 0.18, type: 'triangle', wet: 0.3 });
+      tone({ f: note(70), d: 0.34, v: 0.17, type: 'triangle', a: 0.01, wet: 0.3 });
+      tone({ f: note(58), d: 0.34, v: 0.1, type: 'triangle', a: 0.01 });
+      tone({ f: note(69), t: 0.17, d: 0.55, v: 0.17, type: 'triangle', a: 0.01, wet: 0.3 });
+      tone({ f: note(57), t: 0.17, d: 0.55, v: 0.1, type: 'triangle', a: 0.01 });
       break;
     case 'coin': {
       // coins in a row climb a scale, which is most of the fun
@@ -195,8 +201,8 @@ export function sfx(name: Sfx, x = 0) {
       run = n - runAt < 420 ? Math.min(run + 1, 14) : 0;
       runAt = n;
       const step = [0, 2, 4, 7, 9][run % 5] + 12 * Math.floor(run / 5);
-      bell(note(79 + (x ? Math.round(x) : step)), 0, 0.28, 0.12, 0.25);
-      hiss({ d: 0.02, v: 0.08, f: 6500, q: 2 });
+      bell(note(79 + (x ? Math.round(x) : step)), 0, 0.3, 0.17, 0.3);
+      hiss({ d: 0.024, v: 0.3, f: 6500, q: 2, a: 0.001 });
       break;
     }
     case 'cash':
@@ -207,10 +213,12 @@ export function sfx(name: Sfx, x = 0) {
       for (let i = 0; i < 5; i++) hiss({ t: 0.1 + i * 0.034, d: 0.02, v: 0.09, f: 5200 + i * 400, q: 3 });
       break;
     case 'sign':
-      hiss({ d: 0.13, v: 0.12, f: 3400, to: 5200, q: 1.2, a: 0.02 });
-      hiss({ t: 0.15, d: 0.2, v: 0.13, f: 4200, to: 2600, q: 1.2, a: 0.03 });
-      tone({ f: 120, to: 62, t: 0.4, d: 0.2, v: 0.6 });
-      hiss({ t: 0.4, d: 0.06, v: 0.36, f: 700, q: 0.5 });
+      // two strokes of a pen, then the stamp
+      hiss({ d: 0.13, v: 0.4, f: 3400, to: 5200, q: 1.2, a: 0.02 });
+      hiss({ t: 0.15, d: 0.2, v: 0.42, f: 4200, to: 2600, q: 1.2, a: 0.03 });
+      tone({ f: 120, to: 62, t: 0.4, d: 0.2, v: 0.5 });
+      tone({ f: 430, to: 210, t: 0.4, d: 0.11, v: 0.42, type: 'triangle', a: 0.002 });
+      hiss({ t: 0.4, d: 0.09, v: 0.9, f: 900, q: 0.5, a: 0.001 });
       break;
     case 'build':
       for (const [t, f] of [[0, 520], [0.15, 560], [0.3, 500], [0.52, 600]]) {
@@ -219,16 +227,16 @@ export function sfx(name: Sfx, x = 0) {
       }
       break;
     case 'pop':
-      tone({ f: 380, to: 820, d: 0.07, v: 0.2 });
+      tone({ f: 420, to: 900, d: 0.085, v: 0.3 });
       break;
     case 'star':
-      bell(note(84 + x * 2), 0, 0.4, 0.12);
+      bell(note(84 + x * 2), 0, 0.45, 0.17);
       break;
     case 'count':
-      tone({ f: 1250 + x * 700, d: 0.014, v: 0.045, type: 'triangle' });
+      tone({ f: 1250 + x * 700, d: 0.022, v: 0.13, type: 'triangle', a: 0.001 });
       break;
     case 'whoosh':
-      hiss({ d: 0.55, v: 0.15, f: 300, to: 1700, q: 0.6, a: 0.25 });
+      hiss({ d: 0.55, v: 0.3, f: 400, to: 2000, q: 0.6, a: 0.25 });
       break;
     case 'mail':
       bell(note(83), 0, 0.3, 0.09);
@@ -311,9 +319,9 @@ function bass(f: number, t: number, d: number) {
   o.type = 'triangle';
   o.frequency.value = f;
   l.type = 'lowpass';
-  l.frequency.value = 420;
+  l.frequency.value = 620;
   g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(0.34, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.26, t + 0.02);
   g.gain.exponentialRampToValueAtTime(0.0001, t + d);
   o.connect(l).connect(g).connect(muBus);
   o.start(t);
@@ -343,14 +351,14 @@ function schedule() {
     const t = at + swing;
     const [root, ch] = CHORDS[bar % CHORDS.length];
     if (step === 0) {
-      ch.forEach((k, i) => key(note(k), t + i * 0.012 + rnd() * 0.01, 2.6, 0.045 + rnd() * 0.012));
+      ch.forEach((k, i) => key(note(k), t + i * 0.012 + rnd() * 0.01, 2.6, 0.07 + rnd() * 0.016));
       bass(note(root - 12), t, 1.1);
     }
-    if (step === 3 && rnd() < 0.5) ch.slice(1).forEach((k) => key(note(k), t, 1.2, 0.026));
+    if (step === 3 && rnd() < 0.5) ch.slice(1).forEach((k) => key(note(k), t, 1.2, 0.042));
     if (step === 4) bass(note(root - 12 + (rnd() < 0.5 ? 7 : 0)), t, 0.8);
     if (step === 7 && rnd() < 0.45) bass(note(CHORDS[(bar + 1) % CHORDS.length][0] - 11), t, 0.34);
     // a few notes of melody, with plenty of silence
-    if (bar % 4 !== 3 && rnd() < (step % 2 ? 0.16 : 0.24)) key(note(ch[Math.floor(rnd() * ch.length)] + 12), t, 1.5, 0.03 + rnd() * 0.018);
+    if (bar % 4 !== 3 && rnd() < (step % 2 ? 0.16 : 0.24)) key(note(ch[Math.floor(rnd() * ch.length)] + 12), t, 1.6, 0.052 + rnd() * 0.024);
     brush(t, step % 4 === 2 ? 0.05 : 0.014 + rnd() * 0.008);
     if (step === 2 || step === 6) brush(t, 0.028, 2400);
     at += EIGHTH;

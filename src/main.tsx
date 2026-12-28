@@ -12,5 +12,5 @@ const root = document.getElementById('app') as HTMLElement;
 root.textContent = '';
 render(<App />, root);
 // the check scripts in tools/ reach into the running game through this
-if (__DEV__) void Promise.all([import('./app/state'), import('./app/play'), import('./app/go')]).then(([state, play, go]) => Object.assign(window, { dev: { state, play, go } }));
+if (__DEV__) void Promise.all([import('./app/state'), import('./app/play'), import('./app/go'), import('./app/city')]).then(([state, play, go, map]) => Object.assign(window, { dev: { state, play, go, map } }));
 else if ('serviceWorker' in navigator) window.addEventListener('load', () => void navigator.serviceWorker.register('./sw.js').catch(() => {}));
