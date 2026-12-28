@@ -1,11 +1,12 @@
 /** The airline: map, routes, aircraft, what passengers get on board. */
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { unitOf } from '../../app/play';
 import { back, room, run, sheet, toast, useGame } from '../../app/state';
 import type { Glyph } from '../../data/glyphs';
-import { buyPlane, dropPlane, dropRoute, gatesNeeded, leaseCost, leasePlane, openRoute, planeExit, setGates, setRoute, tune } from '../../sim/actions';
+import { buyPlane, dropPlane, dropRoute, gatesNeeded, leaseCost, leasePlane, openRoute, planeExit, rewrite, setGates, setRoute, tune } from '../../sim/actions';
 import { bestRoutes, flightsOf } from '../../sim/auto';
 import { TRAINING } from '../../sim/core';
+import { planeGain } from '../../sim/delegate';
 import { CABINS, CITY, KM, PLANE, PLANES, refFare } from '../../sim/data/offers';
 import { airHours, around, cloneUnit, GATE_FLIGHTS, GATE_RENT, LOUNGE, reaches, rotation, settled, tripsPerWeek } from '../../sim/eval';
 import { money, pct } from '../../sim/say';
@@ -19,6 +20,7 @@ import { SkyMap } from '../kit/skymap';
 
 type Air = UnitOf<'airline'>;
 const HOURS_FREE = 6;
+const inHours = (n: number) => `${n} ${n === 1 ? 'hour' : 'hours'}`;
 const LOUNGES = ['None', 'Quiet room', 'Lounge', 'Grand lounge'];
 const PlaneArt = ({ t, big }: { t: string; big?: boolean }) => <span class={cx('planeart', big && 'big')} style={{ backgroundImage: `url(./art/plane-${t}.webp)` }} />;
 
@@ -62,6 +64,7 @@ export function AirOffer({ g, c, u }: { g: Game; c: Company; u: Air }) {
         ))}
         {!list.length && <p class="t14 dim" style={{ padding: '14px' }}>No routes yet. Tap a city on the map.</p>}
       </div>
+      <Btn kind="dark" wide icon="calendar-check" sub="An evening with the planners, 1 hour" disabled={g.you.time < 1} onClick={() => { if (run((gg) => rewrite(gg, c, u), 'good')) toast('The new timetable starts on Monday', 'good'); }}>Write a better timetable</Btn>
       <H side="time in the air">Aircraft</H>
       <div class="stack">
         {types.map((p) => {
@@ -74,7 +77,7 @@ export function AirOffer({ g, c, u }: { g: Game; c: Company; u: Air }) {
                 <span class="grow">
                   <span class="row between"><b>{p.name}</b><b class="t20 num">{n}</b></span>
                   <span style={{ display: 'block', margin: '6px 0 4px' }}><Bar v={used / all} tone={used > all * 1.001 ? 'bad' : undefined} /></span>
-                  <span class="t12 dim">{used > all ? `${Math.ceil(used - all)} hours too many: flights will be cancelled` : `${Math.floor(all - used)} free hours a week`}</span>
+                  <span class="t12 dim">{used > all * 1.001 ? `${inHours(Math.ceil(used - all))} too many: flights will be cancelled` : `${inHours(Math.floor(all - used))} free every week`}</span>
                 </span>
               </span>
             </button>
@@ -186,22 +189,30 @@ export function RouteSheet({ id = '', arg = '' }: { id?: string; arg?: string })
 export function PlaneSheet({ id = '', arg = 'prop' }: { id?: string; arg?: string }) {
   const g = useGame();
   const x = unitOf(g, id);
+  if (!x || x.u.kind !== 'airline') return null;
+  return <PlaneDeal c={x.c} u={x.u} arg={arg} />;
+}
+function PlaneDeal({ c, u, arg }: { c: Company; u: Air; arg: string }) {
+  const g = useGame();
   const [how, setHow] = useState<'lease' | 'buy'>('lease');
-  const u = x?.u.kind === 'airline' ? x.u : null;
-  if (!u || !x) return null;
-  const c = x.c;
   const p = PLANE[arg];
   const mine = u.cfg.planes.filter((q) => q.t === arg);
   const cost = how === 'lease' ? leaseCost(arg) : p.price + TRAINING;
   const short = cost - c.books.cash;
+  const [gain, setGain] = useState<number | null>(null);
+  // the planners need a moment, so the sheet opens first
+  useEffect(() => {
+    const id = setTimeout(() => setGain(planeGain({ ...g }, c, u, arg)), 380);
+    return () => clearTimeout(id);
+  }, [arg, u.cfg.planes.length, g.week]);
   const facts: [string, string][] = [['Seats', String(p.seats)], ['Range', `${p.range.toLocaleString('en-US')} km`], ['Fuel for 1,000 km', money(p.fuel * 1000)]];
   return (
     <Sheet
       tone="r-airline" title={p.name} sub={p.note}
       foot={
-        <div class="two">
-          {short > 0 ? <Btn kind="dark" icon="bank" onClick={() => { back(); room('bank', undefined, undefined, c.id); }}>{money(short)} missing</Btn> : <span class="t13 dim" style={{ alignSelf: 'center' }}>{c.name} has {money(c.books.cash)}</span>}
-          <Btn disabled={short > 0} icon={'handshake' as Glyph} onClick={() => { if (run((gg) => (how === 'lease' ? leasePlane(gg, c, u, arg) : buyPlane(gg, c, u, arg)), 'cash')) { toast(`Your ${p.name.split(' ')[0]} is on the apron. Now give it a route.`, 'good'); back(); } }}>{how === 'lease' ? 'Lease' : 'Buy'} for {money(cost)}</Btn>
+        <div class={short > 0 ? 'two' : undefined}>
+          {short > 0 && <Btn kind="dark" icon="bank" onClick={() => { back(); room('bank', undefined, undefined, c.id); }}>{money(short)} missing</Btn>}
+          <Btn wide size={short > 0 ? undefined : 'big'} disabled={short > 0} icon={'handshake' as Glyph} onClick={() => { if (run((gg) => (how === 'lease' ? leasePlane(gg, c, u, arg) : buyPlane(gg, c, u, arg)), 'cash')) { toast(`Your ${p.name.split(' ')[0]} is on the apron. Now give it a route.`, 'good'); back(); } }}>{how === 'lease' ? 'Lease' : 'Buy'} for {money(cost)}</Btn>
         </div>
       }
     >
@@ -217,6 +228,10 @@ export function PlaneSheet({ id = '', arg = 'prop' }: { id?: string; arg?: strin
         ) : <KV k="Price" v={money(p.price)} />}
         <KV k="Training for the crew" v={money(TRAINING)} />
         <KV sum k="Today" v={money(cost)} />
+      </div>
+      <div class="panel">
+        <KV k="With the best timetable" v={gain === null ? <span class="dim3">The planners calculate</span> : <span class={gain + (how === 'buy' ? p.lease : 0) < 0 ? 'bad' : 'good'}><Num v={gain + (how === 'buy' ? p.lease : 0)} from={0} /> a week</span>} />
+        <KV k={`In the account of ${c.name}`} v={money(c.books.cash)} />
       </div>
       {mine.length > 0 && (
         <>

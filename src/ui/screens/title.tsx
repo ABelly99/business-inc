@@ -16,6 +16,7 @@ import { Btn, cx, H, hex, Icon, IconBtn, Li, Logo } from '../kit/base';
 import { Dial } from '../kit/slider';
 import { Face } from '../kit/face';
 import { Room, Sheet } from '../kit/shell';
+import { Install } from './settings';
 
 export const COLORS = [0xb5432f, 0xd9722e, 0xe3a93c, 0xf0c419, 0x7c8c3a, 0x2f7a55, 0x1f6f6c, 0x2a6fa8, 0x27406b, 0x5b4a8a, 0x9a3b63, 0xd46a78, 0x6b4632, 0x23262c, 0x7a828a, 0xe9e0cf];
 
@@ -38,6 +39,7 @@ export function Title() {
         </h1>
       </div>
       <div class="stack g3 up r-city">
+        {list && !last && <Install first />}
         {last && (
           <Btn
             size="big" wide kind="brass" icon="play" disabled={busy}

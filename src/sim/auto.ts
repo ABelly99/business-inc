@@ -181,7 +181,8 @@ export interface Network {
 export function network(g: Game, co: Company, u: UnitOf<'airline'>, fleet: { t: string; cond: number }[], skill = 10): Network {
   const x = airCtx(g, co, u, around(g, co, u));
   const free: Record<string, number> = {};
-  for (const p of fleet) free[p.t] = (free[p.t] ?? 0) + HOURSWK[p.t] * (0.86 + 0.14 * p.cond);
+  // planners leave some air, because aircraft get older and slower to turn around
+  for (const p of fleet) free[p.t] = (free[p.t] ?? 0) + HOURSWK[p.t] * (0.86 + 0.14 * Math.min(0.72, p.cond));
   const blur = ((10 - skill) / 10) * 0.22;
   // profit of every sensible timetable, once
   const table: { id: string; t: string; rot: number; p: number[]; f: number[] }[] = [];
@@ -189,7 +190,7 @@ export function network(g: Game, co: Company, u: UnitOf<'airline'>, fleet: { t: 
     for (const c of CITIES) {
       if (!reaches(t, c.id)) continue;
       const had = u.cfg.routes[c.id];
-      const k = (1 + gauss(g) * blur) * (had?.t === t ? 1.08 : 1);
+      const k = (blur ? 1 + gauss(g) * blur : 1) * (had?.t === t ? 1.08 : 1);
       const p: number[] = [];
       const f: number[] = [];
       for (const n of STEPS) {

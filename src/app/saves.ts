@@ -98,11 +98,42 @@ export async function save(g: Game, slot: number): Promise<boolean> {
   if (!(await put(`${slot}:${copy}`, pack(g)))) return false;
   return put(`meta${slot}`, describe(g, slot, copy));
 }
+// ---------- the quick copy ----------
+const QUICK = 'bi:quick';
+const QUICK_META = 'bi:quickmeta';
+/** Phones close pages without asking. This copy is written at once and does not wait for the database. */
+export function quick() {
+  const s = source();
+  if (!s) return;
+  try {
+    localStorage.setItem(QUICK, pack(s.g));
+    localStorage.setItem(QUICK_META, JSON.stringify(describe(s.g, s.slot, 0)));
+  } catch {
+    // too large or not allowed: the database still has its two copies
+  }
+}
+function quickMeta(slot: number): Meta | null {
+  try {
+    const m = JSON.parse(localStorage.getItem(QUICK_META) ?? 'null') as Meta | null;
+    return m?.slot === slot ? m : null;
+  } catch {
+    return null;
+  }
+}
+/** What is stored in each of the three places, always the latest copy. */
 export async function metas(): Promise<(Meta | null)[]> {
-  return Promise.all([1, 2, 3].map((s) => get<Meta>(`meta${s}`)));
+  return Promise.all([1, 2, 3].map(async (s) => {
+    const [m, q] = [await get<Meta>(`meta${s}`), quickMeta(s)];
+    return q && (!m || q.at > m.at) ? q : m;
+  }));
 }
 export async function load(slot: number): Promise<Game | null> {
   const m = await get<Meta>(`meta${slot}`);
+  const q = quickMeta(slot);
+  if (q && (!m || q.at > m.at)) {
+    const g = unpack(localStorage.getItem(QUICK) ?? '');
+    if (g && g.week === q.week && live(g).length) return g;
+  }
   const first = m?.copy ?? 0;
   for (const c of [first, 1 - first]) {
     const s = await get<string>(`${slot}:${c}`);
@@ -112,6 +143,10 @@ export async function load(slot: number): Promise<Game | null> {
   return null;
 }
 export async function wipe(slot: number) {
+  if (quickMeta(slot)) {
+    localStorage.removeItem(QUICK_META);
+    localStorage.removeItem(QUICK);
+  }
   await Promise.all([del(`meta${slot}`), del(`${slot}:0`), del(`${slot}:1`)]);
 }
 /** Ask the browser not to clear the saves when space runs low. */
@@ -128,9 +163,10 @@ let timer = 0;
 let busy = false;
 let again = false;
 let source: () => { g: Game; slot: number } | null = () => null;
-export const failed = { value: false };
-export const watch = (f: typeof source) => {
+let onFail: () => void = () => {};
+export const watch = (f: typeof source, fail: () => void) => {
   source = f;
+  onFail = fail;
 };
 export async function flush() {
   clearTimeout(timer);
@@ -142,8 +178,13 @@ export async function flush() {
     return;
   }
   busy = true;
-  failed.value = !(await save(s.g, s.slot));
-  busy = false;
+  try {
+    if (!(await save(s.g, s.slot))) onFail();
+  } catch {
+    onFail();
+  } finally {
+    busy = false;
+  }
   if (again) {
     again = false;
     void flush();

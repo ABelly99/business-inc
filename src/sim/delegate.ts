@@ -148,6 +148,11 @@ const adopt = (u: Air, t: Air) => {
 };
 /** What the airline earns with the aircraft it has, when they are used well. */
 const usedWell = (g: Game, c: Company, u: Air, ar: Around) => Math.max(settled(g, c, u, 5, ar).profit, settled(g, c, refit(g, c, u, u.cfg.planes, 10), 5, ar).profit);
+/** What one more aircraft would bring a week, all costs paid, with the best timetable for it. */
+export function planeGain(g: Game, c: Company, u: Air, t: string): number {
+  const ar = around(g, c, u);
+  return settled(g, c, refit(g, c, u, [...u.cfg.planes, { id: '', t, own: false, cond: 1 }], 10), 5, ar).profit - usedWell(g, c, u, ar);
+}
 /** One more aircraft, when the timetable with it earns back what it costs in about a year and a half. */
 export function growFleet(g: Game, c: Company, u: Air, money: number, skill = 7): string | null {
   const ar = around(g, c, u);

@@ -1,6 +1,6 @@
 /** Everything the player can do. Each function checks, changes the game and returns null, or says why not. */
 import { AREAS, SITE, SITES } from '../city/grid';
-import { flightsOf, freshRoute, startStaff } from './auto';
+import { flightsOf, freshRoute, replan, startStaff } from './auto';
 import { homeIndex, mortgageLeft } from './bank';
 import { avg, book, closeUnit, DEPOSIT, equipCost, exitValue, fitCost, openUnit, quote, TRAINING, uid } from './core';
 import { HOME, ITEM, PROJECT } from './data/life';
@@ -433,6 +433,14 @@ export function act(g: Game, u: Unit, id: string): Res {
     u.fx = u.fx.filter((f) => f.label !== 'You haggled');
     u.fx.push({ k: 'goods', v: 0.06, until: g.week + (g.you.perks.includes('haggle') ? 12 : 6), label: 'You haggled' });
   }
+  gainXp(g, 4);
+  return null;
+}
+/** An evening with the planners: the best timetable for the aircraft you have. */
+export function rewrite(g: Game, c: Company, u: UnitOf<'airline'>): Res {
+  if (g.you.time < 1) return 'No time left this week';
+  if (!replan(g, c, u, 10)) return 'Nobody finds a better timetable for these aircraft';
+  g.you.time--;
   gainXp(g, 4);
   return null;
 }

@@ -49,6 +49,9 @@
 /* ---------- title ---------- */
 .title { position: absolute; inset: 0; z-index: 8; display: grid; grid-template-rows: 1fr auto; background: linear-gradient(rgb(16 16 22 / 0.72), rgb(16 16 22 / 0.08) 38%, rgb(16 16 22 / 0.1) 55%, rgb(16 16 22 / 0.82)); padding: calc(var(--top) + 62px) 22px calc(var(--bottom) + 26px); }
 .title h1 { font-size: 4.1rem; line-height: 0.86; font-weight: 850; letter-spacing: -0.052em; text-shadow: 0 6px 30px rgb(0 0 0 / 0.4); }
+.install { display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: start; }
+.install .btn { justify-self: start; }
+.title .install { background: var(--glass); }
 .title h1 small { display: block; font-size: var(--t-17); line-height: 1.35; font-weight: 600; letter-spacing: 0; margin-top: 16px; color: var(--text); max-width: 17em; }
 .fade-in { animation: fade 0.5s; }
 .up > * { animation: up 0.5s var(--glide) backwards; }

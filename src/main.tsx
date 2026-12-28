@@ -4,8 +4,10 @@ import './ui/base.css';
 import './ui/kit.css';
 import './ui/screens.css';
 import { render } from 'preact';
+import { listen } from './app/install';
 import { App } from './ui/app';
 
+listen();
 const root = document.getElementById('app') as HTMLElement;
 root.textContent = '';
 render(<App />, root);

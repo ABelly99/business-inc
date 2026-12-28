@@ -1,6 +1,7 @@
 /** Sound, comfort, saved careers. */
 import { useEffect, useState } from 'preact/hooks';
 import { isIOS } from '../../app/haptics';
+import { alone, install, offer } from '../../app/install';
 import { leave } from '../../app/play';
 import * as saves from '../../app/saves';
 import { playing, type Settings, setting, settings, sheet, slot, toast } from '../../app/state';
@@ -12,15 +13,22 @@ import { Btn, H, Icon, Li, Seg, Switch } from '../kit/base';
 import { Dial } from '../kit/slider';
 import { Room } from '../kit/shell';
 
-export const alone = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
-const level = (v: number) => (v === 0 ? 'Off' : `${Math.round(v * 100)} %`);
+const level = (v: number) => (v === 0 ? 'Off' : `${Math.round(v * 100)}\u00a0%`);
 /** How to put the game on the home screen, for phones that show it in a browser. */
-export function Install() {
+export function Install({ first }: { first?: boolean }) {
   if (alone()) return null;
   return (
-    <div class="panel stitch stack">
-      <b class="t15 row"><Icon n="device-mobile" s={22} class="gold" />Put it on your home screen</b>
-      <p class="t14 dim">{isIOS ? 'Tap the share button of Safari, then “Add to Home Screen”. The game opens without the browser bars, works offline, and Safari never clears your careers.' : 'Open the menu of your browser and choose “Install” or “Add to home screen”. The game then opens without browser bars and works offline.'}</p>
+    <div class="panel stitch install">
+      <Icon n={isIOS ? 'export' : 'device-mobile'} s={28} class="gold" />
+      <div class="stack g2">
+        <b class="t15">{first ? 'Home screen first' : 'Put it on your home screen'}</b>
+        <p class="t13 dim">
+          {isIOS
+            ? `Tap Share in Safari, then “Add to Home Screen”. The game opens without the browser bars and works offline. ${first ? 'It keeps its own careers, so start yours there.' : 'It keeps its own careers there: take this one along with “Keep a copy”.'}`
+            : `${offer.value ? 'It' : 'Open the menu of your browser and choose “Install” or “Add to Home screen”. The game then'} opens without browser bars and works offline.`}
+        </p>
+        {offer.value && <Btn size="small" icon="download-simple" onClick={() => void install()}>Install</Btn>}
+      </div>
     </div>
   );
 }

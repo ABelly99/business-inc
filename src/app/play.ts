@@ -118,7 +118,12 @@ onDirty(() => {
   }, 140);
   saves.soon();
 });
-saves.watch(() => (playing.value ? { g: now(), slot: slot.value } : null));
+let warned = false;
+saves.watch(() => (playing.value ? { g: now(), slot: slot.value } : null), () => {
+  if (warned) return;
+  warned = true;
+  toast('This browser does not save the game. Keep a copy: Settings, Keep a copy.', 'bad');
+});
 
 // ---------- the week ----------
 /** Reasons to stop while the button is held down. */
@@ -135,6 +140,7 @@ export async function playWeek(fast = false): Promise<'go' | 'stop'> {
   if (!fast) sfx('week');
   buzz('key');
   const r = nextWeek(g);
+  saves.quick();
   const long = calm() ? 0.5 : fast ? 0.75 : 2.1;
   if (city) {
     const own = [...r.units].sort((a, b) => Math.abs(b.profit) - Math.abs(a.profit));

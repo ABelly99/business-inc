@@ -59,6 +59,7 @@ export function App() {
     };
     const vis = () => {
       if (document.hidden) {
+        saves.quick();
         void saves.flush();
         v.stop();
         pause(true);
@@ -68,7 +69,7 @@ export function App() {
       }
     };
     document.addEventListener('visibilitychange', vis);
-    window.addEventListener('pagehide', () => void saves.flush());
+    window.addEventListener('pagehide', () => saves.quick());
     const first = () => {
       unlock();
       volume(settings.value.sound, settings.value.music);

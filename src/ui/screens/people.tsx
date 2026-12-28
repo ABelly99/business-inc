@@ -91,10 +91,10 @@ export function HireSheet({ id = '', arg }: { id?: string; arg?: string }) {
           <Skill p={p} know={know(p)} />
           <div class="two">
             {know(p) ? <span class="t13 dim row" style={{ justifyContent: 'center' }}><Icon n="check-circle" s={18} class="good" />You have met</span> : (
-              <Btn kind="dark" icon="chats-circle" disabled={g.you.time < 1} onClick={() => run((gg) => interview(gg, p.id), 'good')}>Interview, 1 hour</Btn>
+              <Btn kind="dark" icon="chats-circle" disabled={g.you.time < 1} sub="1 hour" onClick={() => run((gg) => interview(gg, p.id), 'good')}>Interview</Btn>
             )}
             <Btn
-              icon="handshake" sound={null}
+              icon="handshake" sound={null} sub={`${money(p.pay)} a week`}
               onClick={() => {
                 const ok = run((gg) => (x ? hireManager(gg, x.c, x.u, p.id) : hireExec(gg, c, p.id)), 'sign');
                 if (!ok) return;
@@ -102,7 +102,7 @@ export function HireSheet({ id = '', arg }: { id?: string; arg?: string }) {
                 back();
               }}
             >
-              {money(p.pay)} a week
+              Hire
             </Btn>
           </div>
         </div>
