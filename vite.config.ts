@@ -37,7 +37,7 @@ self.addEventListener('fetch', (e) => {
   if (r.mode === 'navigate') {
     // the newest version when there is internet, otherwise the one on the phone
     const late = new Promise((_, no) => setTimeout(no, 3500));
-    e.respondWith(Promise.race([fetch(r).then((a) => (a.ok ? a : Promise.reject())), late]).catch(() => caches.match('./', { ignoreVary: true }).then((m) => m || fetch(r))));
+    e.respondWith(Promise.race([fetch(r).then((a) => (a.ok ? a : Promise.reject())), late]).catch(() => caches.match(r, { ignoreSearch: true, ignoreVary: true }).then((m) => m || caches.match('./', { ignoreVary: true })).then((m) => m || fetch(r))));
     return;
   }
   e.respondWith(caches.match(r, { ignoreSearch: true, ignoreVary: true }).then((m) => m || fetch(r)));

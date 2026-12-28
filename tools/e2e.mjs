@@ -54,7 +54,7 @@ async function firstWeeks() {
   const btn = (name) => page.getByRole('button', { name }).last();
   await step('a new career in six taps', async () => {
     await btn(/Start a new career/).click();
-    await page.fill('input.field', 'Alex');
+    await page.fill('input.field', 'Robin');
     await page.keyboard.press('Enter');
     await btn('Go on').click();
     await btn('Go on').click();

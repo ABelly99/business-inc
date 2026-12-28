@@ -156,6 +156,7 @@
 .advice { position: relative; display: flex; align-items: center; width: 100%; min-height: 66px; padding: 10px 92px 10px 16px; background: var(--room-high); box-shadow: 0 1px 0 var(--line-soft), inset 0 1px 0 var(--line); }
 .advice .bustbox { position: absolute; right: 12px; bottom: 0; height: 84px; display: grid; align-items: end; overflow: hidden; }
 .advice .bustbox svg { width: 76px; height: 84px; }
+.licences { font: 400 var(--t-12) / 1.5 var(--font); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-3); }
 .advice.word { border-radius: var(--r-panel); padding-block: 12px; box-shadow: inset 0 1px 0 var(--line); }
 .advice.word p { line-height: 1.36; }
 .advice.word .btn { margin-top: 10px; }

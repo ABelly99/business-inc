@@ -32,6 +32,13 @@ export function Install({ first }: { first?: boolean }) {
     </div>
   );
 }
+/** The people whose typefaces, icons and tools are in here. */
+function Licences() {
+  const [text, setText] = useState('');
+  const read = () => void fetch('./licences.txt').then((r) => r.text()).then(setText).catch(() => toast('No connection', 'bad'));
+  if (text) return <pre class="licences">{text}</pre>;
+  return <Btn size="small" kind="dark" onClick={read}>Typefaces, icons, licences</Btn>;
+}
 export function SettingsRoom() {
   const s = settings.value;
   const on = playing.value;
@@ -107,7 +114,8 @@ export function SettingsRoom() {
         </div>
         <Install />
         {on && <Btn wide kind="dark" icon="door-open" onClick={() => void leave()}>Back to the title</Btn>}
-        <p class="t13 dim3 center">Business Inc. {__VERSION__}. No ads, no account, nothing leaves this phone.<br />Fonts: Schibsted Grotesk and Newsreader. Icons: Phosphor.</p>
+        <p class="t13 dim3 center">Business Inc. {__VERSION__}. No ads, no account, nothing leaves this phone.</p>
+        <Licences />
       </div>
     </Room>
   );

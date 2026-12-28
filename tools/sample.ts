@@ -25,7 +25,7 @@ function places(g: Game, c: Company, kind: Industry, how: Parameters<typeof draf
   }
 }
 export function sample(seed = 77): Game {
-  const g = newGame({ name: 'Alex', face: 311, start: 'heir', seed });
+  const g = newGame({ name: 'Robin', face: 311, start: 'heir', seed });
   g.you.cash += 95e6;
   const start = (name: string, color: number, glyph: Company['glyph'], kind: Industry, cash: number) => must<Company>(found(g, YOU, { name, color, glyph }, kind, cash));
   const a = start('Lamplight Coffee', 0xb5432f, 'coffee', 'coffee', 9e6);

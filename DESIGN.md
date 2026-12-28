@@ -34,7 +34,27 @@ All four use the same choice model: people of several kinds choose between you, 
 `share = e^u / (e^u + outside + Σ overlap·e^u_other)`, so price, quality, rivals and your own nearby locations all work through one formula. `evalUnit` is pure and is used for the weekly result, for forecasts while a slider moves, for managers and for rivals.
 
 ## Money
-Weekly turns, start Monday 4 January 2027. Every company has a profit and loss account, a balance sheet and a cash flow that must balance (tested). Targets: café $90–160k to open, $4–7k profit a week when run well, pays back in about half a year. Taxi depot from about $300k. Hotel from about $1M. Airline from about $1M with a leased turboprop.
+Weekly turns, start Monday 4 January 2027. Every company has a profit and loss account, a balance sheet and a cash flow that must balance (tested).
+
+| To open | Costs |
+|---|---|
+| Café | $110–300k, a flagship up to $500k; $4–7k profit a week when run well, paid back in about half a year |
+| Taxi depot | about $300k with a handful of cars, $450–650k with a full yard |
+| Hotel | about $800k for a small plain house, $4–9M for a large fine one |
+| Airline | about $1.7M with one leased turboprop |
+
+- **The year has seasons.** Rooms and seats are empty after the holidays, full in summer and before New Year; cold drinks sell in summer, hot chocolate in winter. The report says so in the week in which it begins.
+- **A good career is worth $200–500M after twelve years** (bots, `npm run balance`). Large companies outside the city grow more slowly the larger they are, so the top of the rich list stays within reach.
+- **One bad week never ends anything.** When an account falls below zero the bank writes, and nothing bad follows for eight weeks. Then it steps in once with an expensive loan. Only after that a company is sold and closed. Whoever has nothing left gets $70,000 from Ruth and starts again.
+
+## Goals
+74 goals, reached in any order. The board shows three for now, three for the coming years and two dreams. What you already have counts from the start. Goals reached in the same week come up one after the other.
+
+## Letters
+Everyday letters are answered by the manager or the chief executive when there is a good one, and the report says how. Letters about ownership, bids and people always come to you. Letters wait for weeks of the game, never for minutes of the day; after that a letter answers itself (`def`).
+
+## Ruth
+She teaches in the first weeks by pointing at one button at a time, on the map, inside the place and under the results of the week. She stops when the first quarter is over or when somebody knows the way. Later she says one sentence when something becomes possible for the first time, never more than one every two weeks.
 
 ## Look
 - **World:** 2:1 isometric, code-built models, flat saturated colours, soft shadows, dark rounded pins with a long needle.
@@ -48,16 +68,21 @@ Weekly turns, start Monday 4 January 2027. Every company has a profit and loss a
 ## Feel
 - Press: 80 ms scale to 0.97, sound and haptic on release. Sheets rise in 320 ms with a slight overshoot, leave in 200 ms.
 - Numbers count up. Coins and "+$" only for real income. Big celebrations only for openings, listings, takeovers, level-ups.
-- Reduced motion turns off camera flights, confetti and count-ups.
+- Reduced motion turns off camera flights, confetti and count-ups. The ring around the next button then stands still.
+- The back gesture closes one screen after the other. Only on the bare map, and only the second time, does it leave the game.
+
+## Saves
+A career is saved after every change, in turn into one of two copies, so a crash in the middle of saving costs nothing. When the phone puts the page away, a quick copy is written at once. The newest copy that can be read opens. Old saves are brought up to date step by step (`save.ts`). Nothing leaves the phone unless the player exports a file.
 
 ## Accessibility
-Real buttons and headings, names on icon buttons, 44 px targets, visible focus, 4.5:1 text contrast, text scales to 130 %, reduced motion, sound and haptics can be switched off separately.
+Real buttons and headings, names on icon buttons, 44 px targets, visible focus, 4.5:1 text contrast, text up to 120 % in the settings, reduced motion, sound and haptics can be switched off separately. `npm run e2e` opens every screen and fails on anything cut off, too small to tap or flagged by axe (WCAG 2.2 AA).
 
 ## Code map
 - `src/gfx` WebGL2 renderer, shaders, mesh builder, models
 - `src/city` street grid data, city generator, live view (camera, traffic, pins)
-- `src/scenes` interiors
+- `src/scenes` interiors, one class of room for every kind of place; never imports the screens
 - `src/sim` the whole game as pure TypeScript: no DOM, seeded random numbers, one serialisable state object
+- `src/app` what lies between: the open screens, saves, links (`go.ts`), moments (`play.ts`)
 - `src/ui` Preact screens on top of the canvas
 - `src/audio` synthesised sound and music
 - `tests` rules that must always hold (books balance, ownership adds up, bots survive 20 years, saves round-trip)
