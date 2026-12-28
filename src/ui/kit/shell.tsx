@@ -54,7 +54,7 @@ export function Room({ tone, title, sub, left, tabs, children, head, foot, over 
       <div class="bd" ref={body}>{children}</div>
       {foot && <div class="ft">{foot}</div>}
       {tabs && (
-        <nav class="tabs" role="tablist" aria-label={title}>
+        <div class="tabs" role="tablist" aria-label={title}>
           {tabs.map((t) => (
             <button
               type="button"
@@ -74,7 +74,7 @@ export function Room({ tone, title, sub, left, tabs, children, head, foot, over 
               {!!t.dot && <span class="dot">{t.dot}</span>}
             </button>
           ))}
-        </nav>
+        </div>
       )}
       {over}
     </section>
@@ -116,12 +116,12 @@ export function Sheet({ tone, title, sub, left, children, foot, clear, label, on
       onClose();
     } else {
       el.current.style.transform = '';
-      setTimeout(() => el.current && (el.current.style.transition = ''), 240);
+      setTimeout(() => { if (el.current) el.current.style.transition = ''; }, 240);
     }
   };
   return (
     <div class={cx(h.out && 'out')} style={{ position: 'absolute', inset: 0, pointerEvents: clear || h.out ? 'none' : undefined }}>
-      <div class={cx('veil', clear && 'clear')} onClick={() => !firm && !clear && onClose()} />
+      <button type="button" class={cx('veil', clear && 'clear')} aria-label="Close" tabIndex={-1} disabled={firm || clear} onClick={onClose} />
       <div ref={el} class={cx('sheet', tone)} role="dialog" aria-modal={!clear} aria-label={label ?? title} style={{ pointerEvents: h.out ? 'none' : 'auto' }} data-sheet={h.k}>
         <div
           class="grab"

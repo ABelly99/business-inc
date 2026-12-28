@@ -6,10 +6,10 @@ import { carsOf } from './eval';
 import { fullName, makePerson, overall } from './people';
 import { bossOf, live, mine, stake, YOU, yours } from './own';
 import { emergency } from './bank';
-import { cap, checkControl, fair, inject, perShare, purse, transfer } from './market';
+import { cap, checkControl, fair, inject, perShare, transfer } from './market';
 import { mail, money, news } from './say';
-import { chance, clamp, pick, ri, rnd, rr } from './rng';
-import type { Company, Game, Msg, Person, Unit, UnitOf } from './types';
+import { byWeight, chance, clamp, pick, ri, rnd, rr } from './rng';
+import type { Company, Game, Msg, Person, Unit } from './types';
 
 type D = Record<string, string | number>;
 interface Ev {
@@ -208,7 +208,7 @@ export const EVENTS: Ev[] = [
     id: 'bugs', w: 0.8, rest: 40, mgr: 0,
     make: (g) => {
       const u = one(g, 'hotel', (x) => x.cond < 0.95);
-      if (!u || u.kind !== 'hotel') return null;
+      if (u?.kind !== 'hotel') return null;
       const x = r100(u.cfg.rooms * 130);
       return { from: u.mgr?.name ?? 'Housekeeping', role: where(u), face: u.mgr?.face ?? 21, title: 'A guest found something small with six legs', body: 'So far it is one room and one guest. The guest is typing.', d: { u: u.id, x }, opts: [{ label: `Treat every room, ${money(x)}`, hint: 'Nobody will ever hear of it' }, { label: 'Move the guest, say sorry', hint: 'Even chance that it goes away' }], tone: 'bad' };
     },
@@ -227,7 +227,7 @@ export const EVENTS: Ev[] = [
     id: 'congress', w: 1, rest: 20, mgr: 0,
     make: (g) => {
       const u = one(g, 'hotel');
-      if (!u || u.kind !== 'hotel') return null;
+      if (u?.kind !== 'hotel') return null;
       return { from: 'Association of Dentists', role: 'Annual congress', face: 45, title: 'Two hundred dentists need beds', body: `They would fill ${where(u)} for a week at two thirds of your usual rate.`, d: { u: u.id }, opts: [{ label: 'Take the group', hint: 'Full house, fewer regular guests' }, { label: 'Offer the normal rate', hint: 'They may say no' }] };
     },
     pick: guard((g, { c, u }, i) => {
@@ -281,7 +281,7 @@ export const EVENTS: Ev[] = [
     id: 'strike', w: 1.1, rest: 30, mgr: 1,
     make: (g) => {
       const u = one(g, 'taxi', (x) => x.kind === 'taxi' && (x.cfg.split < 0.42 || x.staff.morale < 0.55));
-      if (!u || u.kind !== 'taxi') return null;
+      if (u?.kind !== 'taxi') return null;
       return { from: 'Your drivers', role: where(u), face: 72, title: 'We would like to talk about the split', body: `“${Math.round(u.cfg.split * 100)} % of the fare does not pay the rent. Give us four points more, or the cars stay in the yard on Friday.”`, d: { u: u.id }, opts: [{ label: 'Agree to four points', hint: 'Dearer every week, happy drivers' }, { label: `One-off bonus of ${money(carsOf(u) * 420)}`, hint: 'Peace for now' }, { label: 'Let them strike', hint: 'A lost week, maybe two' }], tone: 'bad' };
     },
     pick: guard((g, { c, u }, i) => {
@@ -330,7 +330,7 @@ export const EVENTS: Ev[] = [
       const x = Math.round((g.eco.permit * 3 * 0.78) / 500) * 500;
       return { from: 'City auction house', role: 'Retired cabbie’s estate', face: 41, title: 'Three taxi licences, quick sale', body: `The market price is ${money(g.eco.permit)} each. The family wants it over with.`, d: { u: u.id, x }, opts: [{ label: `Take all three for ${money(x)}`, hint: 'Three used cars come with them' }, { label: 'Not now' }] };
     },
-    pick: guard((g, { c, u }, i, d) => {
+    pick: guard((_g, { c, u }, i, d) => {
       if (i || u.kind !== 'taxi') return 'Somebody else took them within the hour.';
       if (c.books.cash < (d.x as number)) return 'The account could not cover it. Somebody else took them.';
       book.buy(c, 'permits', d.x as number);
@@ -393,14 +393,14 @@ export const EVENTS: Ev[] = [
     id: 'subsidy', w: 1, rest: 30, ceo: 0,
     make: (g) => {
       const u = one(g, 'airline');
-      if (!u || u.kind !== 'airline') return null;
+      if (u?.kind !== 'airline') return null;
       const r = Object.keys(u.cfg.routes);
       if (!r.length) return null;
       const city = pick(g, r);
       const x = r100(9e3 + CITY[city].dem * 6);
       return { from: `Mayor of ${CITY[city].name}`, role: CITY[city].country, face: 88, title: 'Our city would like more of you', body: `“Tourists spend three hundred dollars a day here. We will pay you ${money(x)} if you promise to keep flying for a year.”`, d: { u: u.id, x, city }, opts: [{ label: 'Promise it', hint: 'Money now, the route must stay' }, { label: 'Stay free', hint: 'No strings' }] };
     },
-    pick: guard((g, { c, u }, i, d) => {
+    pick: guard((_g, { c, u }, i, d) => {
       if (i || u.kind !== 'airline') return 'The mayor sends a fruit basket anyway.';
       book.income(c, 'extra', d.x as number);
       const r = u.cfg.routes[d.city as string];
@@ -473,8 +473,7 @@ export const EVENTS: Ev[] = [
       const x = r100(u.rent * 9);
       return { from: fullName(g), role: `Landlord, ${where(u)}`, face: ri(g, 0, 1e6), title: 'My roof needs money', body: `“Pay me ${money(x)} today and your rent falls by 12 % for good. My brother says I am too kind.”`, d: { u: u.id, x }, opts: [{ label: `Pay ${money(x)}`, hint: `Saves ${money(u.rent * 0.12)} every week` }, { label: 'Keep the lease as it is' }] };
     },
-    pick: guard((g, { c, u }, i, d) => {
-      void g;
+    pick: guard((_g, { c, u }, i, d) => {
       if (i || c.books.cash < (d.x as number)) return 'The roof got a tarpaulin instead.';
       pay(c, d.x as number);
       u.rent *= 0.88;
@@ -577,7 +576,6 @@ export const EVENTS: Ev[] = [
       if (!i) pay(c, d.x as number);
       if (i === 1) pay(c, (d.x as number) * 0.15);
       for (const u of c.units) u.staff.morale = clamp(u.staff.morale + [0.2, 0.06, -0.03][i], 0, 1);
-      void g;
       return ['Somebody from accounts can dance. Nobody knew.', 'The pizza was cold and the mood was warm.', 'The e-mail was opened by nine people.'][i];
     },
     def: 2,
@@ -789,7 +787,6 @@ export const EVENTS: Ev[] = [
     pick: (g, d, i) => {
       const c = coOf(g, d);
       if (!c) return gone;
-      void g;
       if (!i) {
         c.salary = boardCap(c);
         c.mood = clamp(c.mood + 0.04, -0.7, 0.7);
@@ -838,7 +835,7 @@ export const EVENTS: Ev[] = [
     id: 'spare', w: 0.7, rest: 30, ceo: 0,
     make: (g) => {
       const c = main(g);
-      if (!c || !c.hq.site) return null;
+      if (!c?.hq.site) return null;
       return { from: 'Office manager', role: `Head office, ${c.name}`, face: 23, title: 'Two camps in the kitchen', body: 'Half of the office wants a coffee machine with a touch screen. The other half has started a petition for silence.', d: { c: c.id }, opts: [{ label: 'The good machine, $6,500', hint: 'Everybody works a bit better' }, { label: 'A kettle', hint: 'Peace through boredom' }] };
     },
     pick: (g, d, i) => {
@@ -849,7 +846,6 @@ export const EVENTS: Ev[] = [
         const p = c.hq.exec[r as 'coo'];
         if (p) p.mood = clamp(p.mood + 0.12, 0, 1);
       }
-      void g;
       return 'The touch screen says “Hello, boss”. Nobody admits who taught it that.';
     },
     def: 1,
@@ -858,7 +854,7 @@ export const EVENTS: Ev[] = [
     id: 'plane', w: 0.7, rest: 60, ceo: 0,
     make: (g) => {
       const u = one(g, 'airline', (x) => x.kind === 'airline' && x.cfg.planes.length > 1);
-      if (!u || u.kind !== 'airline') return null;
+      if (u?.kind !== 'airline') return null;
       const t = pick(g, u.cfg.planes).t;
       const x = r100(PLANE[t].lease * 3);
       return { from: 'Paint shop', role: 'Hangar 7', face: 63, title: 'We could paint a whale on it', body: `A ${PLANE[t].name} with a whale from nose to tail. Children will wave. Costs ${money(x)}.`, d: { u: u.id, x }, opts: [{ label: 'Paint the whale' }, { label: 'Keep it plain' }] };
@@ -929,8 +925,7 @@ export function eventWeek(g: Game) {
   if (!chance(g, 0.3 + Math.min(0.32, n * 0.03))) return;
   const can = EVENTS.filter((e) => e.w > 0 && (g.flags[`ev_${e.id}`] ?? -999) + e.rest <= g.week);
   for (let k = 0; k < 6 && can.length; k++) {
-    let x = rnd(g) * can.reduce((t, e) => t + e.w, 0);
-    const e = can.find((q) => (x -= q.w) <= 0) ?? can[can.length - 1];
+    const e = byWeight(rnd(g), can, (q) => q.w);
     can.splice(can.indexOf(e), 1);
     const m = e.make(g);
     if (!m) continue;
@@ -991,5 +986,3 @@ export function overdue(g: Game) {
     } else mail(g, { from: 'The sourdough friend', role: 'No ovens', face: 8, title: 'I am so sorry', body: 'It turns out that people buy bread before nine and I get up at ten. The money is gone. I kept you a loaf.', tone: 'bad' });
   }
 }
-export { uid, purse };
-export type { UnitOf };

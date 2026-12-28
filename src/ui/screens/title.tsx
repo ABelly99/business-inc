@@ -223,20 +223,18 @@ export function NewGameRoom({ id }: { id?: string }) {
           </>
         )}
         {step === 1 && (
-          <>
-            <div class="stack" role="radiogroup" aria-label="Start">
-              {STARTS.map((q) => (
-                <button type="button" key={q.id} role="radio" aria-checked={q.id === start} class="pick" onClick={() => { sfx('tab'); buzz('tap'); setStart(q.id); setPart(q.stake); }}>
-                  <Icon n={q.icon} s={32} class={q.id === start ? 'gold' : 'dim3'} />
-                  <span class="grow">
-                    <span class="row between"><b class="t17">{q.name}</b><b class="num gold">{money(q.cash)}</b></span>
-                    <span class="t14 dim" style={{ display: 'block' }}>{q.note}</span>
-                    <span class={cx('t12 w7', q.id === 'barista' ? 'good' : 'dim3')}>{q.level}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-          </>
+          <div class="stack" role="radiogroup" aria-label="Start">
+            {STARTS.map((q) => (
+              <button type="button" key={q.id} role="radio" aria-checked={q.id === start} class="pick" onClick={() => { sfx('tab'); buzz('tap'); setStart(q.id); setPart(q.stake); }}>
+                <Icon n={q.icon} s={32} class={q.id === start ? 'gold' : 'dim3'} />
+                <span class="grow">
+                  <span class="row between"><b class="t17">{q.name}</b><b class="num gold">{money(q.cash)}</b></span>
+                  <span class="t14 dim" style={{ display: 'block' }}>{q.note}</span>
+                  <span class={cx('t12 w7', q.id === 'barista' ? 'good' : 'dim3')}>{q.level}</span>
+                </span>
+              </button>
+            ))}
+          </div>
         )}
         {step === 2 && (
           <>

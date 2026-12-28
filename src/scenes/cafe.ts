@@ -240,7 +240,7 @@ export function cafe(o: CafeLook): Room {
       s.stool(0.78, z, 0.74, o.brand);
       seats.push({ x: 0.78, z, yaw: -HALF, y: 0.29 });
     }
-    xs.forEach((x, i) => set(x, zs[0] + 0.15 + (i % 2) * 1.2, true, HALF));
+    for (const [i, x] of xs.entries()) set(x, zs[0] + 0.15 + (i % 2) * 1.2, true, HALF);
   } else if (o.style === 'loft') {
     const z = zs[zs.length - 1] - 0.15;
     s.longTable(x0, z - 0.4, W - 0.45, z + 0.4, st.wood, st.leg);
@@ -252,9 +252,9 @@ export function cafe(o: CafeLook): Room {
     }
     s.laptop(x0 + 0.42, 0.75, z - 0.12, 0);
     lamps.push([x0 + 0.7, z], [W - 1.1, z]);
-    if (big) xs.slice(0, big + 1).forEach((x) => set(x, zs[0], true, HALF));
+    if (big) for (const x of xs.slice(0, big + 1)) set(x, zs[0], true, HALF);
   } else {
-    zs.forEach((z, j) => xs.forEach((x, i) => { if (big < 2 || (i * 2 + j) % 5 !== 4) set(x, z, true, (i + j) % 2 ? HALF : 0.4); }));
+    for (const [j, z] of zs.entries()) for (const [i, x] of xs.entries()) if (big < 2 || (i * 2 + j) % 5 !== 4) set(x, z, true, (i + j) % 2 ? HALF : 0.4);
   }
   if (o.style === 'grand') {
     s.bench(0.42, (doorZ + 0.9) / 2, HALF, doorZ - 1.3, st.seat, 0x3c2620);

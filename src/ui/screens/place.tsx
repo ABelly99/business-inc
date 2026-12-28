@@ -192,7 +192,7 @@ function Hours({ g, u }: P) {
   return (
     <>
       <H side={<span class="row" style={{ gap: '4px' }}>{Array.from({ length: max }, (_, i) => <Icon key={i} n="clock" s={17} class={i < g.you.time ? 'gold' : 'dim3'} />)}</span>}>Your own hours</H>
-      <div class="shelf" aria-label="Things you can do yourself">
+      <div class="shelf" role="group" aria-label="Things you can do yourself">
         {ACTS.map((a) => {
           const done = u.act.includes(a.id);
           return (
@@ -399,7 +399,7 @@ export function CarsSheet({ id = '', arg = '' }: { id?: string; arg?: string }) 
   const sell = arg[0] === '-';
   const m = CAR[sell ? arg.slice(1) : arg];
   const [n, setN] = useState(1);
-  if (!x || x.u.kind !== 'taxi') return null;
+  if (x?.u.kind !== 'taxi') return null;
   const { c, u } = x;
   const free = SITE[u.site].size - carsOf(u);
   const max = sell ? Math.min(u.cfg.fleet[m.id] ?? 0, carsOf(u) - 1) : Math.max(1, Math.min(free, Math.floor(c.books.cash / carCost(g, c, u, m.id, 1))));
@@ -518,8 +518,6 @@ function Promo({ g, c, u }: P) {
 const COSTS = [['goods', 'Goods'], ['wages', 'Wages'], ['mgr', 'Manager'], ['rent', 'Rent'], ['promo', 'Promotion'], ['other', 'Power, cards, repairs'], ['dep', 'Wear of what you bought']] as const;
 function Money({ g, c, u }: P) {
   const e = u.last;
-  const h = useHere();
-  void h;
   const v = exitValue(g, c, u);
   const fix = renovateCost(u);
   const last = u.hist.slice(-26);

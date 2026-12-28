@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { city } from '../../app/city';
 import { follow, lens, pickLens } from '../../app/go';
-import { calm, now, run, settings, useGame } from '../../app/state';
+import { calm, run, settings, useGame } from '../../app/state';
 import { sfx } from '../../audio/sound';
 import { closeTip, endTour, isNew, lesson, MEET, met, type Say, type Spot, tip } from '../../sim/coach';
 import { Btn, cx, Icon, IconBtn } from '../kit/base';

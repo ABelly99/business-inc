@@ -52,5 +52,5 @@ export function Confetti({ n = 90, from = 0.32, delay = 0 }: { n?: number; from?
     id = requestAnimationFrame(step);
     return () => cancelAnimationFrame(id);
   }, []);
-  return <canvas ref={ref} aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 3 }} />;
+  return <canvas ref={ref} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 3 }} />;
 }

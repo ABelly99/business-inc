@@ -1,7 +1,7 @@
 /** Full-screen moments: something was opened, reached, printed or joined. */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { buzz } from '../../app/haptics';
-import { cheer, type Moment, moments, nextMoment, unitOf, wins } from '../../app/play';
+import { type Moment, moments, nextMoment, unitOf, wins } from '../../app/play';
 import { back, calm, run, useGame } from '../../app/state';
 import { sfx } from '../../audio/sound';
 import { AREAS, SITE } from '../../city/grid';
@@ -222,4 +222,3 @@ export function Wins() {
     </button>
   );
 }
-export { cheer };

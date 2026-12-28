@@ -258,7 +258,7 @@ export function TycoonSheet({ id = '', arg = '' }: { id?: string; arg?: string }
       tone="r-market" title={p.name} sub={at >= 0 && at < 99 ? `Number ${at + 1} on the rich list, ${money(rich[at].worth)}` : undefined} left={<Face f={p.face} s={64} wear="suit" />}
       foot={
         <div class="two">
-          <Btn kind={c && c.holders[id] ? 'dark' : undefined} icon="fork-knife" disabled={g.you.time < 1} sub={g.you.time < 1 ? 'No time this week' : '1 hour'} onClick={() => run((gg) => { toast(meet(gg, 'owner', null, id), 'good'); }, 'good')}>Lunch</Btn>
+          <Btn kind={c?.holders[id] ? 'dark' : undefined} icon="fork-knife" disabled={g.you.time < 1} sub={g.you.time < 1 ? 'No time this week' : '1 hour'} onClick={() => run((gg) => { toast(meet(gg, 'owner', null, id), 'good'); }, 'good')}>Lunch</Btn>
           {c && c.holders[id] >= 1 && <Btn icon="handshake" sub={share(stake(c, id))} onClick={() => sheet('offer', c.id, id)}>{mineToo ? 'Buy them out' : 'Make an offer'}</Btn>}
         </div>
       }
@@ -386,7 +386,7 @@ export function OfferSheet({ id = '', arg = '' }: { id?: string; arg?: string })
   const worth = c ? stake(c, arg) * cap(g, c) : 0;
   const [x, setX] = useState(() => worth);
   const [said, setSaid] = useState('');
-  if (!c || !c.holders[arg]) return <Sheet tone="r-market" title="Too late"><p class="dim">These shares have changed hands.</p></Sheet>;
+  if (!c?.holders[arg]) return <Sheet tone="r-market" title="Too late"><p class="dim">These shares have changed hands.</p></Sheet>;
   const r = x / askPrice(g, who, c, arg);
   const word = r >= 0.995 ? 'will sign on the spot' : r > 0.93 ? 'may well say yes' : r > 0.86 ? 'would think about it' : r > 0.75 ? 'will not sell for this' : 'would be insulted';
   const wait = bidWait(g, id);

@@ -127,7 +127,7 @@ button.li:active { background: var(--raise); }
 .tab .dot { position: absolute; top: 6px; left: calc(50% + 8px); box-shadow: 0 0 0 2px var(--room-deep); }
 
 /* ---------- sheets ---------- */
-.veil { position: absolute; inset: 0; background: var(--veil); animation: fade 0.2s; }
+.veil { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--veil); animation: fade 0.2s; }
 .veil.clear { background: none; pointer-events: none; }
 .out .veil { animation: fade-out 0.2s forwards; }
 @keyframes fade { from { opacity: 0; } }
@@ -140,7 +140,7 @@ button.li:active { background: var(--raise); }
 .sheet > .grab { flex: none; height: 22px; display: grid; place-items: center; touch-action: none; }
 .sheet > .grab::before { content: ''; width: 40px; height: 4px; border-radius: 2px; background: var(--raise-2); }
 .sheet > .sh { display: flex; align-items: center; gap: 12px; padding: 0 14px 10px; }
-.sheet > .bd { padding: 0 14px 14px; display: grid; gap: var(--s-3); align-content: start; }
+.sheet > .bd { padding: 0 14px 14px; display: grid; grid-auto-rows: max-content; gap: var(--s-3); align-content: start; }
 .sheet > .bd > * { min-width: 0; }
 .sheet > .ft { border-radius: 0; padding: 10px 14px calc(14px + var(--bottom)); }
 

@@ -1,4 +1,4 @@
-import { type Mat, MeshBuilder, mat, mixColor, PAT, type P2, shade } from '../mesh';
+import { type Mat, type MeshBuilder, mat, mixColor, PAT, type P2, shade } from '../mesh';
 
 export type Rng = () => number;
 /** Small fast seeded generator, used so that the city looks the same on every load. */

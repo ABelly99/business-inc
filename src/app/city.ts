@@ -1,7 +1,7 @@
 /** Shows the state of the game on the living city. */
 import { inkOn } from '../city/atlas';
 import type { UnitLook } from '../city/units';
-import { CityView, type Pin, type WorldLook } from '../city/view';
+import type { CityView, Pin, WorldLook } from '../city/view';
 import { SITES } from '../city/grid';
 import { GLYPHS } from '../data/glyphs';
 import { hints } from '../sim/advice';

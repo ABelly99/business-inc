@@ -3,7 +3,7 @@ import { LOGO_GLYPHS, type Glyph } from '../data/glyphs';
 import { makeEnv } from '../gfx/env';
 import { BOTTOMS, boatMesh, carMesh, farCar, farTree, HAIR, planeMesh, SHOES, SKIN, TOPS, treeMesh, walkerMesh } from '../gfx/models/actors';
 import { rngFrom } from '../gfx/models/buildings';
-import { Batch, C45, type Cam, COS30, KIND, KY, project, Renderer, type StaticMesh, unproject } from '../gfx/renderer';
+import { type Batch, C45, type Cam, COS30, KIND, KY, project, Renderer, type StaticMesh, unproject } from '../gfx/renderer';
 import { Atlas, inkOn, LOGO_SLOTS, PIN_H, PIN_W } from './atlas';
 import { type BuildingInfo, buildCity, type CityData, type Loop } from './build';
 import { buildGifts, GIFTS, giftId, HEART_SLOT, NAME_SLOT, type Owner } from './gifts';

@@ -1,0 +1,30 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": { "includes": ["src/**", "tests/**", "tools/**", "!src/data/glyphs.ts"] },
+  // long lines keep one thing in one place here, so only the rules are used, not the formatter
+  "formatter": { "enabled": false },
+  "assist": { "enabled": false },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "a11y": {
+        // our pickers are buttons with role="radio" inside a radiogroup
+        "useSemanticElements": "off"
+      },
+      "style": {
+        // lookups by an id that was read from the same state one line earlier
+        "noNonNullAssertion": "off",
+        // the sheets are ordered by component, not by specificity
+        "noDescendingSpecificity": "off"
+      }
+    }
+  },
+  "overrides": [
+    {
+      // reduced motion has to win over everything
+      "includes": ["src/ui/base.css"],
+      "linter": { "rules": { "complexity": { "noImportantStyles": "off" } } }
+    }
+  ]
+}

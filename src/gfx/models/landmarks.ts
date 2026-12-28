@@ -99,11 +99,9 @@ export function oneWorldTrade(b: B, x: number, z: number) {
     for (let i = 0; i < 4; i++) {
       const a = lo[i];
       const u = hi[i];
-      const p = lo[(i + 3) % 4];
       const up = hi[(i + 3) % 4];
       pts.push([x + a[0] * (1 - t) + up[0] * t, z + a[1] * (1 - t) + up[1] * t]);
       pts.push([x + a[0] * (1 - t) + u[0] * t, z + a[1] * (1 - t) + u[1] * t]);
-      void p;
     }
     b.extrude(insetPoly(pts, -0.04), y, y + 0.35, mat(0xa3c4d2), { top: null });
   }

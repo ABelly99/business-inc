@@ -189,7 +189,7 @@ export function RouteSheet({ id = '', arg = '' }: { id?: string; arg?: string })
 export function PlaneSheet({ id = '', arg = 'prop' }: { id?: string; arg?: string }) {
   const g = useGame();
   const x = unitOf(g, id);
-  if (!x || x.u.kind !== 'airline') return null;
+  if (x?.u.kind !== 'airline') return null;
   return <PlaneDeal c={x.c} u={x.u} arg={arg} />;
 }
 function PlaneDeal({ c, u, arg }: { c: Company; u: Air; arg: string }) {

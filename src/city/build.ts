@@ -452,7 +452,7 @@ export function* buildCity(): Generator<number, CityData> {
     const dz = l.p[n - 1] - l.p[2];
     return l.axis ? [0, Math.sign(dz)] : [Math.sign(dx), 0];
   };
-  lanes.forEach((a, ia) => {
+  lanes.forEach((a) => {
     const A = (a as LA).at;
     if (!A) return;
     const da = dir(a);
@@ -475,7 +475,6 @@ export function* buildCity(): Generator<number, CityData> {
       }
     });
     a.links.sort((x, y) => x.s - y.s);
-    void ia;
   });
   function nodesX(l: Lane, N: Node[], m: Map<number, number>) {
     const k = m.keys().next().value as number;
@@ -513,15 +512,14 @@ export function* buildCity(): Generator<number, CityData> {
   yield 0.12;
 
   // ---------- bridges ----------
-  const bridge = (z: number, h: number, fn: (b: MeshBuilder) => void) => {
+  const bridge = (z: number, fn: (b: MeshBuilder) => void) => {
     const b = flat(441, z);
     fn(b);
-    void h;
   };
-  bridge(ST(20), 40, (b) => LM.suspensionBridge(b, 362, 521, ST(20), { w: 13, deck: 12, tower: 38, towers: [403, 480], stone: true, c: 0x9a8468, ramp: 46 }));
-  bridge(ST(19), 44, (b) => LM.suspensionBridge(b, 362, 521, ST(19), { w: 13, deck: 12, tower: 42, towers: [403, 480], c: 0x5f87a6, ramp: 46 }));
-  bridge(ST(17), 44, (b) => LM.suspensionBridge(b, 362, 521, ST(17), { w: 13, deck: 12, tower: 43, towers: [401, 482], c: 0x9c8f86, ramp: 46 }));
-  bridge(ST(7), 40, (b) => LM.trussBridge(b, 362, 521, ST(7), 13, 13, 46, 0xb7a78c));
+  bridge(ST(20), (b) => LM.suspensionBridge(b, 362, 521, ST(20), { w: 13, deck: 12, tower: 38, towers: [403, 480], stone: true, c: 0x9a8468, ramp: 46 }));
+  bridge(ST(19), (b) => LM.suspensionBridge(b, 362, 521, ST(19), { w: 13, deck: 12, tower: 42, towers: [403, 480], c: 0x5f87a6, ramp: 46 }));
+  bridge(ST(17), (b) => LM.suspensionBridge(b, 362, 521, ST(17), { w: 13, deck: 12, tower: 43, towers: [401, 482], c: 0x9c8f86, ramp: 46 }));
+  bridge(ST(7), (b) => LM.trussBridge(b, 362, 521, ST(7), 13, 13, 46, 0xb7a78c));
 
   // ---------- blocks ----------
   const pave = (pts: P2[], c = PAVE, y = 0.35) => {
@@ -658,7 +656,7 @@ export function* buildCity(): Generator<number, CityData> {
   };
 
   /** Pavement, trees, parked cars and small things around a block. */
-  const dress = (X0: number, Z0: number, X1: number, Z1: number, area: AreaId, r: Rng, o: { trees?: number; busy?: number } = {}) => {
+  const dress = (X0: number, Z0: number, X1: number, Z1: number, r: Rng, o: { trees?: number; busy?: number } = {}) => {
     const ox0 = X0 - PV;
     const ox1 = X1 + PV;
     const oz0 = Z0 - PV;
@@ -680,7 +678,6 @@ export function* buildCity(): Generator<number, CityData> {
     }
     if (r() < 0.2) subway(ox1 - 9, oz1 - 1.4);
     else if (r() < 0.3) cart(ox0 + 9 + r() * 12, oz1 - 1.6, pick(r, [0xc2413b, 0x2f6ca0, 0xe0a63a, 0x3f8a62]));
-    void area;
   };
 
   const greens = (pts: P2[], y = 0.38, mow = 0, seed = 0) => {
@@ -918,7 +915,7 @@ export function* buildCity(): Generator<number, CityData> {
         continue;
       }
       pave(roundRect(X0 - PV, Z0 - PV, X1 + PV, Z1 + PV, 4));
-      dress(X0, Z0, X1, Z1, area, r, { trees: tr, busy });
+      dress(X0, Z0, X1, Z1, r, { trees: tr, busy });
       if (SPECIAL[key]) {
         special(SPECIAL[key], X0, Z0, X1, Z1, r);
         continue;
@@ -1095,19 +1092,15 @@ export function* buildCity(): Generator<number, CityData> {
       curve([[100, -250], [120, -272], [142, -276], [160, -268], [186, -262]]),
       curve([[148, -276], [150, -258], [146, -238], [140, -212]]),
     ];
-    paths.forEach((p, i) => ribbon(p, i < 2 ? 3.4 : 2.2, 0.47 + i * 0.006, PATH));
+    for (const [i, p] of paths.entries()) ribbon(p, i < 2 ? 3.4 : 2.2, 0.47 + i * 0.006, PATH);
     fountain(150, -278, 1.5);
     // carousel
-    {
-      const b = flat(118, -244);
-      put(112, -250, 124, -238, 7, (q) => {
-        q.cyl(118, -244, 4.6, 0.4, 0.8, 14, mat(0xd8d0c0));
-        for (let i = 0; i < 8; i++) q.cbox(118 + Math.cos(i * 0.785) * 4, 0.8, -244 + Math.sin(i * 0.785) * 4, 0.22, 3, 0.22, mat(0xe0b23c), { skip: 't' });
-        q.cyl(118, -244, 1.4, 0.8, 3.8, 10, mat(0xf0e6cf), null);
-        q.lathe(118, -244, [[5.2, 3.7], [5, 4.4], [0.1, 7.2]], 16, mat(0xc2413b, { pat: PAT.STRIPES, c2: 0xf7f2e4, cw: 2 }));
-      });
-      void b;
-    }
+    put(112, -250, 124, -238, 7, (q) => {
+      q.cyl(118, -244, 4.6, 0.4, 0.8, 14, mat(0xd8d0c0));
+      for (let i = 0; i < 8; i++) q.cbox(118 + Math.cos(i * 0.785) * 4, 0.8, -244 + Math.sin(i * 0.785) * 4, 0.22, 3, 0.22, mat(0xe0b23c), { skip: 't' });
+      q.cyl(118, -244, 1.4, 0.8, 3.8, 10, mat(0xf0e6cf), null);
+      q.lathe(118, -244, [[5.2, 3.7], [5, 4.4], [0.1, 7.2]], 16, mat(0xc2413b, { pat: PAT.STRIPES, c2: 0xf7f2e4, cw: 2 }));
+    });
     // castle on the rock
     put(138, -328, 150, -318, 15, (b) => {
       b.lathe(144, -323, [[8, 0.4], [6.6, 2.4], [5.2, 3]], 9, mat(0x9a958c), { sz: 0.8 });
@@ -1270,10 +1263,8 @@ export function* buildCity(): Generator<number, CityData> {
       const area = areaOfB(j);
       const r = rngFrom(5000 + k * 97 + j * 1013);
       const [X0, Z0, X1, Z1] = blockRectB(k, j);
-      const w = BAV[k + 1] - BAV[k];
-      void w;
       pave(roundRect(X0 - PV - 1.5, Z0 - PV, X1 + PV + 1.5, Z1 + PV, 4));
-      dress(X0, Z0, X1, Z1, area, r, { trees: 0.62, busy: k < 2 ? 0.4 : 0.22 });
+      dress(X0, Z0, X1, Z1, r, { trees: 0.62, busy: k < 2 ? 0.4 : 0.22 });
       if (`${k},${j}` === '1,16') {
         // savings bank with a dome
         const id = put(X0 + 14, Z1 - 17, X0 + 32, Z1 - 1, 22, (b) => {

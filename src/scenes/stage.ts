@@ -2,7 +2,7 @@
 import type { Glyph } from '../data/glyphs';
 import { glyphPath } from '../city/atlas';
 import { indoorEnv } from '../gfx/env';
-import { MeshBuilder } from '../gfx/mesh';
+import type { MeshBuilder } from '../gfx/mesh';
 import { type CarKind, carMesh, personMesh, planeMesh } from '../gfx/models/actors';
 import { type Batch, type Cam, KIND, project, Renderer, type StaticMesh } from '../gfx/renderer';
 import type { Figure, Prop, Room, Stop } from './kit';
@@ -143,7 +143,7 @@ export class Stage {
     this.time += d;
     const t = this.time;
     this.crowd.clear();
-    r.people.forEach((f, i) => this.person(f, this.live[i], t, d));
+    for (const [i, f] of r.people.entries()) this.person(f, this.live[i], t, d);
     for (const b of this.kinds.values()) b.clear();
     for (const p of r.props) this.thing(p, t);
     r.tick?.(this.R, t, d);

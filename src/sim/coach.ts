@@ -171,12 +171,16 @@ export function whereTo(g: Game, id: string): string | null {
   const bare = open.find(({ u, c }) => !u.mgr && !c.ceo)?.u.id;
   const desk = mine(g).filter((c) => !c.ext && c.hq.site).sort((a, b) => b.units.length - a.units.length)[0]?.id;
   const air = open.find(({ u }) => u.kind === 'airline')?.u.id;
+  const inn = open.filter(({ u }) => u.kind === 'hotel').sort((a, b) => (b.u.kind === 'hotel' ? b.u.cfg.star : 0) - (a.u.kind === 'hotel' ? a.u.cfg.star : 0))[0]?.u.id;
+  const cabs = open.find(({ u }) => u.kind === 'taxi')?.u.id;
+  const debt = mine(g).filter((c) => c.books.loans > 0).sort((a, b) => a.books.loans - b.books.loans)[0]?.id;
   const place = best ? `unit:${best}` : 'lens:free';
   const office = desk ? `hq:${desk}` : 'lens:office';
   const go: Record<string, string> = {
-    found: 'found:', open1: 'lens:free', open2: 'lens:free', run3: 'lens:free', five: 'lens:free', ten: 'lens:free', twenty: 'lens:free', green: place, three: place, star4: place, known: place, star45: place,
-    mgr: bare ? `hire:${bare}` : place, serve: 'room:places', serve2: 'room:places', wk10: 'room:places', wk30: 'room:places', wk100: 'room:places', wk500: 'room:places', stock: 'room:market', div: 'room:market', 'ten%': 'room:market',
-    save: 'room:home', camp: office, exec: office, boss: office, hq: 'lens:office', gift: 'room:home:city', arena: 'room:home:city', collect: 'room:home:things', home: 'room:home:homes', sky: 'room:home:homes',
+    found: 'found:', open1: 'lens:free', open2: 'lens:free', run3: 'lens:free', five: 'lens:free', ten: 'lens:free', twenty: 'lens:free', forty: 'lens:free', areas: 'lens:free', allover: 'lens:free', round: place, green: place, three: place, star4: place, known: place, star45: place,
+    mgr: bare ? `hire:${bare}` : place, serve: 'room:places', serve2: 'room:places', wk10: 'room:places', wk30: 'room:places', wk100: 'room:places', wk500: 'room:places', wk1m: 'room:places', serve3: 'room:places', happy: 'room:places', stock: 'room:market', div: 'room:market', 'ten%': 'room:market',
+    save: 'room:home', own10: 'room:home', half: 'room:home', divs: 'room:market', clean: debt ? `loan:${debt}` : 'room:home', gifts: 'room:home:city', museum: 'room:home:things', name: office, lab: office, three_ceo: 'room:empire', every: 'room:deals', rivals: 'room:deals', lead: 'room:places',
+    cabs: cabs ? `unit:${cabs}` : 'found:taxi', marble: inn ? `unit:${inn}` : 'found:hotel', fleet: air ? `unit:${air}` : 'found:airline', ocean: air ? `unit:${air}` : 'found:airline', camp: office, exec: office, boss: office, hq: 'lens:office', gift: 'room:home:city', arena: 'room:home:city', collect: 'room:home:things', home: 'room:home:homes', sky: 'room:home:homes',
     two: 'found:', 'three%': 'found:', four: 'found:', tree: 'room:empire', house: 'room:empire', take: 'room:deals', merge: 'room:deals:merge', ipo: 'room:deals:list', fly: air ? `unit:${air}` : 'found:airline',
     press: 'co:empire', merrick: 'co:merrick', city: 'lens:coffee', mil: 'room:home', ten_next: 'room:home', hundred: 'room:home', bil: 'room:ranks', tenbil: 'room:ranks', rich10: 'room:ranks', first: 'room:ranks',
   };

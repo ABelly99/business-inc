@@ -4,7 +4,7 @@ import { city } from '../../app/city';
 import { back, useGame } from '../../app/state';
 import { sfx } from '../../audio/sound';
 import { SECTOR_NAMES } from '../../sim/data/world';
-import { dateOf, cents, money, pct } from '../../sim/say';
+import { cents, dateOf, pct } from '../../sim/say';
 import type { Game, Headline } from '../../sim/types';
 import { cx, Empty, Icon } from '../kit/base';
 import { Room } from '../kit/shell';
@@ -29,7 +29,7 @@ function print(src: HTMLCanvasElement) {
     const k = (j * w + i) * 4;
     const l = (p[k] * 0.3 + p[k + 1] * 0.59 + p[k + 2] * 0.11) / 255;
     const v = Math.min(1, Math.max(0, (l - 0.1) * 1.28));
-    const dot = (Math.sin((i + j) * f * 0.707) * Math.sin((i - j) * f * 0.707) + 1) / 2;
+    const dot = (Math.sin((i + j) * f * Math.SQRT1_2) * Math.sin((i - j) * f * Math.SQRT1_2) + 1) / 2;
     const ink = Math.min(1, Math.max(0, (dot * 0.86 + 0.07 - v) * 5 + 0.5));
     p[k] = 243 - ink * 205;
     p[k + 1] = 236 - ink * 203;

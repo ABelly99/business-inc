@@ -47,7 +47,7 @@ describe('goals', () => {
   });
   it('are always a choice of a few', () => {
     const b = goalBoard(g);
-    expect(b.length).toBe(6);
+    expect(b.length).toBe(8);
     expect(b.every((x) => GOAL[x.id] && !g.goals.includes(x.id))).toBe(true);
   });
 });

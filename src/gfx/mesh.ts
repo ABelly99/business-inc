@@ -300,7 +300,7 @@ export class MeshBuilder {
     const n = norm(cross(sub(b, a), sub(d, a)));
     const w = uw ?? Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
     const h = uh ?? Math.hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2]);
-    const mm = fit(m, w, h);
+    const mm = fitted(m, w, h);
     const i0 = this.vert(a, n, 0, 0, mm);
     const i1 = this.vert(b, n, w, 0, mm);
     const i2 = this.vert(c, n, w, h, mm);
@@ -408,7 +408,7 @@ export class MeshBuilder {
       const ny = -dr / len;
       const nr = dy / len;
       const circ = 2 * Math.PI * Math.max(r0, r1);
-      const mm = fit(m, circ, len);
+      const mm = fitted(m, circ, len);
       const base = this.nv;
       for (let i = 0; i <= seg; i++) {
         const a = a0 + (i / seg) * Math.PI * 2;
@@ -574,7 +574,7 @@ export class MeshBuilder {
 }
 
 /** Adjust a repeating cell so a whole number fits on the face. */
-function fit(m: Mat, w: number, h: number): Mat {
+function fitted(m: Mat, w: number, h: number): Mat {
   const p = m.pat ?? 0;
   if (
     p === PAT.WIN ||

@@ -8,8 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "lint": "biome check src tests",
-    "format": "biome check --write src tests",
+    "lint": "biome lint --error-on-warnings",
     "shots": "node tools/shots.mjs",
     "art": "node tools/render-art.mjs",
     "balance": "vite-node tools/balance.ts"

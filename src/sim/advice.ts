@@ -2,7 +2,7 @@
 import { AREAS, SITE } from '../city/grid';
 import { quote } from './core';
 import { draft, freeSites } from './delegate';
-import { around, carsOf, crewNeed, hotelNeed, settled } from './eval';
+import { around, carsOf, crewNeed, hotelNeed } from './eval';
 import { addCompany, newCompany } from './make';
 import { prospect } from './forecast';
 import { ri } from './rng';

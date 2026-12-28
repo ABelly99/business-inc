@@ -13,8 +13,7 @@ export interface Question {
   no?: string;
   icon?: Glyph;
   bad?: boolean;
-  /** return false to keep the question open */
-  go: () => boolean | void;
+  go: () => void;
 }
 let q: Question | null = null;
 export function ask(x: Question) {

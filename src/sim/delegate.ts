@@ -224,7 +224,7 @@ export function draft(g: Game, c: Company, site: string, kind: Industry, style: 
   if (kind === 'hotel') {
     const star = clamp(Math.round(2.2 + a.wealth * 1.6 + (style === 'premium' ? 1 : style === 'cheap' ? -1 : 0)), 2, 5);
     const u = makeUnit(g, c.id, site, 'hotel', { rooms: s.size, star, rate: 200, amen: [] }, 5);
-    u.cfg.amen = amenPick(u.cfg, s.area);
+    u.cfg.amen = amenPick(u.cfg);
     u.cfg.rate = usualRate(u);
     u.staff.n = startStaff(c, u);
     return u;

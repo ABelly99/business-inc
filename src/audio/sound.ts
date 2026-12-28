@@ -256,7 +256,7 @@ export function sfx(name: Sfx, x = 0) {
       // sunset, night, morning: one breath
       hiss({ d: 1.7, v: 0.06, f: 380, to: 900, q: 0.4, a: 0.7 });
       const s = [62, 69, 74, 78];
-      s.forEach((k, i) => tone({ f: note(k), t: i * 0.24, d: 1.1, v: 0.045, type: 'triangle', a: 0.06, wet: 0.5 }));
+      for (const [i, k] of s.entries()) tone({ f: note(k), t: i * 0.24, d: 1.1, v: 0.045, type: 'triangle', a: 0.06, wet: 0.5 });
       break;
     }
     case 'level': {
@@ -351,10 +351,10 @@ function schedule() {
     const t = at + swing;
     const [root, ch] = CHORDS[bar % CHORDS.length];
     if (step === 0) {
-      ch.forEach((k, i) => key(note(k), t + i * 0.012 + rnd() * 0.01, 2.6, 0.07 + rnd() * 0.016));
+      for (const [i, k] of ch.entries()) key(note(k), t + i * 0.012 + rnd() * 0.01, 2.6, 0.07 + rnd() * 0.016);
       bass(note(root - 12), t, 1.1);
     }
-    if (step === 3 && rnd() < 0.5) ch.slice(1).forEach((k) => key(note(k), t, 1.2, 0.042));
+    if (step === 3 && rnd() < 0.5) for (const k of ch.slice(1)) key(note(k), t, 1.2, 0.042);
     if (step === 4) bass(note(root - 12 + (rnd() < 0.5 ? 7 : 0)), t, 0.8);
     if (step === 7 && rnd() < 0.45) bass(note(CHORDS[(bar + 1) % CHORDS.length][0] - 11), t, 0.34);
     // a few notes of melody, with plenty of silence

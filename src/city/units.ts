@@ -1,6 +1,6 @@
 /** Geometry for the places companies run: shopfronts, hotels, taxi depots, offices. Rebuilt when ownership changes. */
 import { type Mat, MeshBuilder, mat, PAT, shade } from '../gfx/mesh';
-import { awning, band, flatRoof, FL, garden2, hvac, mast, rngFrom, walls } from '../gfx/models/buildings';
+import { awning, band, flatRoof, FL, garden2, hvac, walls } from '../gfx/models/buildings';
 import type { BuildingInfo } from './build';
 import { blockRect, blockRectB, SITE } from './grid';
 
@@ -114,7 +114,6 @@ function hotel(b: MeshBuilder, u: UnitLook) {
   const [x0, z0, x1, z1] = lotRect(u.site);
   const [X0, Z0, X1, Z1] = [x0 + 0.6, z0 + 0.6, x1 - 0.8, z1 - 1.6];
   const f = hotelFloors(u.size);
-  const r = rngFrom(u.site.length * 7 + u.size);
   const st = u.level;
   const G = 5;
   const H = G + (f - 1) * FL;
@@ -181,7 +180,6 @@ function hotel(b: MeshBuilder, u: UnitLook) {
   const ry = st >= 4 ? H + 7.2 : H + 4.2;
   disc(b, X0 + 4, ry, Z1 - 3, 2.6, u.color, u.ink, u.logo);
   b.cbox(X0 + 3.4, st >= 4 ? H + 4 : H, Z1 - 3.6, 0.3, 2.6, 0.3, mat(0x4b5157));
-  void r;
 }
 
 function depot(b: MeshBuilder, u: UnitLook) {
@@ -272,6 +270,5 @@ export function buildUnits(units: UnitLook[], info: Map<number, BuildingInfo>, s
     if (u.industry === 'hotel') hotel(b, u);
     else if (u.industry === 'taxi') depot(b, u);
   }
-  void mast;
   return b;
 }

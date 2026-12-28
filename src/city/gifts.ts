@@ -1,5 +1,5 @@
 /** What the player gives to New York stands in the streets for good. */
-import { type Mat, MeshBuilder, mat, PAT, type P2, shade } from '../gfx/mesh';
+import { type Mat, type MeshBuilder, mat, PAT, type P2, shade } from '../gfx/mesh';
 import { band, flatRoof, FL, hvac, rngFrom, walls } from '../gfx/models/buildings';
 
 export interface GiftPlace {

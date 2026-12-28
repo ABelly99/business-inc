@@ -1,7 +1,7 @@
 /** Builds a new world: the city as it is before you arrive. */
 import { SITE } from '../city/grid';
 import { autoUnit, fly, network, startStaff } from './auto';
-import { book, quote, uid } from './core';
+import { quote, uid } from './core';
 import { STARTS } from './data/life';
 import { FIRMS, RIVALS, TYCOONS } from './data/world';
 import type { FirmDef, RivalDef } from './data/world';
@@ -182,7 +182,10 @@ export function newGame(o: NewGame, step: (p: number) => void = () => {}): Game 
   }
   let f = 100;
   const px = [100];
-  for (let i = 1; i < 120; i++) px.push(sig((f *= Math.exp(-0.0013 + gauss(g) * 0.011))));
+  for (let i = 1; i < 120; i++) {
+    f *= Math.exp(-0.0013 + gauss(g) * 0.011);
+    px.push(sig(f));
+  }
   g.eco.fundPx = px.reverse();
   g.nextWeather = weatherFor(g, 1);
   g.weather = 'snow';

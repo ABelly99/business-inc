@@ -1,7 +1,7 @@
 /** What guests write. Built from the real ratings, so reading them helps. */
 import { FIRST } from './data/people';
 import { SEGS } from './data/offers';
-import { clamp } from './rng';
+import { byWeight, clamp } from './rng';
 import type { Industry, Unit } from './types';
 
 export interface Review {
@@ -58,14 +58,12 @@ export function reviews(u: Unit, week: number, n = 3): Review[] {
   const segs = SEGS[u.kind];
   const order = [0, 1, 2, 3].sort((a, b) => Math.abs(u.r4[b] - 3) + r() * 0.9 - Math.abs(u.r4[a] - 3) - r() * 0.9);
   const out: Review[] = [];
-  const total = u.last.seg.reduce((t, s) => t + s.n, 0) || 1;
   for (let i = 0; i < n; i++) {
     const about = order[i % 4];
     const v = u.r4[about] + (r() - 0.5) * 1.5;
     const good = v >= 3.2;
     const pool = LINES[u.kind][about][good ? 0 : 1];
-    let x = r() * total;
-    const seg = u.last.seg.find((s) => (x -= s.n) <= 0) ?? u.last.seg[0];
+    const seg = byWeight(r(), u.last.seg, (s) => s.n);
     const text = pool[Math.floor(r() * pool.length)];
     if (out.some((o) => o.text === text)) continue;
     out.push({ name: FIRST[Math.floor(r() * FIRST.length)], who: (segs.find((s) => s.id === seg?.id) ?? segs[0]).name.replace(/s$/, '').toLowerCase(), face: Math.floor(r() * 1e6), stars: good ? (v >= 3.9 ? 5 : 4) : clamp(Math.round(v), 1, 3), text, about });

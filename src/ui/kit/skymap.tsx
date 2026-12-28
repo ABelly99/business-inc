@@ -98,6 +98,7 @@ export function SkyMap({ u, onPick, ideas = [] }: { u: UnitOf<'airline'>; onPick
   const still = calm();
   return (
     <div class="skymap">
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: a tap finds the nearest dot; the cities worth flying to are buttons below the map */}
       <svg
         ref={el} viewBox={`0 0 ${W} ${HGT}`} role="group" aria-label="Flight map"
         onClick={(e) => {

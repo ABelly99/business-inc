@@ -35,7 +35,7 @@ export function dials(co: Company, u: Unit, fine = false): Dial[] {
     x.staff.wage = clamp(step(x.staff.wage + d, 0.05), 0.8, 1.5);
   });
   if (u.kind === 'coffee') {
-    out.push({ field: 'numbers', label: 'price', tries: mults.map((m) => (x) => x.kind === 'coffee' && (x.cfg.price = clamp(step(x.cfg.price * m, 0.01), 0.6, 1.9))) });
+    out.push({ field: 'numbers', label: 'price', tries: mults.map((m) => (x) => { if (x.kind === 'coffee') x.cfg.price = clamp(step(x.cfg.price * m, 0.01), 0.6, 1.9); }) });
     out.push({ field: 'people', label: 'staff', tries: staffTries(u.staff.n) });
     const can = PRODUCTS.filter((p) => !p.lab || has(co, p.lab));
     const slots = menuSlots(SITE[u.site].size);
@@ -53,19 +53,19 @@ export function dials(co: Company, u: Unit, fine = false): Dial[] {
         })) : []),
       ],
     });
-    out.push({ field: 'product', label: 'beans', tries: ([0, 1, 2] as const).map((b) => (x) => x.kind === 'coffee' && (x.cfg.beans = b)) });
+    out.push({ field: 'product', label: 'beans', tries: ([0, 1, 2] as const).map((b) => (x) => { if (x.kind === 'coffee') x.cfg.beans = b; }) });
     out.push({ field: 'people', label: 'wages', tries: wages });
-    out.push({ field: 'numbers', label: 'opening hours', tries: ([0, 1, 2] as const).map((b) => (x) => x.kind === 'coffee' && (x.cfg.hours = b)) });
+    out.push({ field: 'numbers', label: 'opening hours', tries: ([0, 1, 2] as const).map((b) => (x) => { if (x.kind === 'coffee') x.cfg.hours = b; }) });
   } else if (u.kind === 'hotel') {
-    out.push({ field: 'numbers', label: 'room rate', tries: mults.map((m) => (x) => x.kind === 'hotel' && (x.cfg.rate = Math.max(60, Math.round(x.cfg.rate * m)))) });
+    out.push({ field: 'numbers', label: 'room rate', tries: mults.map((m) => (x) => { if (x.kind === 'hotel') x.cfg.rate = Math.max(60, Math.round(x.cfg.rate * m)); }) });
     out.push({ field: 'people', label: 'staff', tries: staffTries(u.staff.n) });
     out.push({ field: 'people', label: 'wages', tries: wages });
   } else if (u.kind === 'taxi') {
-    out.push({ field: 'numbers', label: 'fare', tries: mults.map((m) => (x) => x.kind === 'taxi' && (x.cfg.fare = clamp(step(x.cfg.fare * m, 0.01), 0.6, 1.8))) });
-    out.push({ field: 'people', label: 'driver share', tries: [-0.04, -0.02, 0.02, 0.04].map((d) => (x) => x.kind === 'taxi' && (x.cfg.split = clamp(step(x.cfg.split + d, 0.01), 0.28, 0.6))) });
+    out.push({ field: 'numbers', label: 'fare', tries: mults.map((m) => (x) => { if (x.kind === 'taxi') x.cfg.fare = clamp(step(x.cfg.fare * m, 0.01), 0.6, 1.8); }) });
+    out.push({ field: 'people', label: 'driver share', tries: [-0.04, -0.02, 0.02, 0.04].map((d) => (x) => { if (x.kind === 'taxi') x.cfg.split = clamp(step(x.cfg.split + d, 0.01), 0.28, 0.6); }) });
     out.push({ field: 'people', label: 'crew', tries: staffTries(u.staff.n) });
     out.push({ field: 'people', label: 'wages', tries: wages });
-    out.push({ field: 'product', label: 'area', tries: FOCUS.map((f) => (x: Unit) => x.kind === 'taxi' && (x.cfg.focus = f.id)) });
+    out.push({ field: 'product', label: 'area', tries: FOCUS.map((f) => (x: Unit) => { if (x.kind === 'taxi') x.cfg.focus = f.id; }) });
   } else {
     out.push({
       field: 'numbers', label: 'fares',
@@ -75,8 +75,8 @@ export function dials(co: Company, u: Unit, fine = false): Dial[] {
     });
     out.push({ field: 'people', label: 'ground crew', tries: staffTries(u.staff.n) });
     out.push({ field: 'people', label: 'wages', tries: wages });
-    out.push({ field: 'product', label: 'cabin', tries: CABINS.map((_, i) => (x: Unit) => x.kind === 'airline' && (x.cfg.cabin = i as 0 | 1 | 2)) });
-    out.push({ field: 'product', label: 'lounge', tries: [0, 1, 2, 3].map((i) => (x: Unit) => x.kind === 'airline' && (x.cfg.lounge = i)) });
+    out.push({ field: 'product', label: 'cabin', tries: CABINS.map((_, i) => (x: Unit) => { if (x.kind === 'airline') x.cfg.cabin = i as 0 | 1 | 2; }) });
+    out.push({ field: 'product', label: 'lounge', tries: [0, 1, 2, 3].map((i) => (x: Unit) => { if (x.kind === 'airline') x.cfg.lounge = i; }) });
   }
   out.push({ field: 'promo', label: 'promotion', tries: lvl });
   return out;
@@ -254,23 +254,6 @@ export function replan(g: Game, co: Company, u: UnitOf<'airline'>, skill: number
   u.staff.n = t.staff.n;
   return true;
 }
-/** Use free hours for the best new cities, without touching the existing timetable. */
-export function fillHours(g: Game, co: Company, u: UnitOf<'airline'>, tries = 3): string[] {
-  const done: string[] = [];
-  for (let i = 0; i < tries; i++) {
-    let win: RouteIdea | null = null;
-    for (const t of new Set(u.cfg.planes.map((p) => p.t))) {
-      const idea = bestRoutes(g, co, u, t, 1)[0];
-      if (idea && idea.gain > 1500 && (!win || idea.gain > win.gain)) win = idea;
-    }
-    if (!win) break;
-    u.cfg.routes[win.city] = { ...freshRoute(g, win.t, win.n), fare: win.fare };
-    u.cfg.gates = Math.max(u.cfg.gates, Math.ceil(flightsOf(u) / GATE_FLIGHTS));
-    u.staff.n = Math.max(u.staff.n, Math.round(airNeed(flightsOf(u), flightsOf(u) * 200)));
-    done.push(win.city);
-  }
-  return done;
-}
 
 // ---------- sensible starting points ----------
 export function usualRate(u: UnitOf<'hotel'>) {
@@ -282,8 +265,7 @@ export function startStaff(co: Company, u: Unit): number {
   if (u.kind === 'taxi') return Math.max(1, Math.round(crewNeed(u)));
   return Math.max(4, Math.round(airNeed(flightsOf(u), flightsOf(u) * 200)));
 }
-export function amenPick(cfg: HotelCfg, area: string): string[] {
+export function amenPick(cfg: HotelCfg): string[] {
   const n = amenSlots(cfg.rooms);
-  void area;
   return AMENITIES.filter((a) => a.star <= cfg.star && !a.lab).slice(0, Math.min(n, Math.ceil(STARS[cfg.star].pts / 0.75))).map((a) => a.id);
 }

@@ -1,7 +1,6 @@
 /** The rhythm of the game: start, one week after another, results, celebrations, saving. */
 import { signal } from '@preact/signals';
 import { sfx } from '../audio/sound';
-import { SITE } from '../city/grid';
 import { found, type Look } from '../sim/actions';
 import { newGame, type NewGame } from '../sim/game';
 import { checkGoals, GOAL } from '../sim/goals';
@@ -111,7 +110,7 @@ onDirty(() => {
     if (level && g0.you.level > level) cheer({ k: 'level', level: g0.you.level });
     level = g0.you.level;
   }
-  redraw ||= window.setTimeout(() => {
+  if (!redraw) redraw = window.setTimeout(() => {
     redraw = 0;
     const g = now();
     if (g && !busy.value) refresh(g);
@@ -197,5 +196,3 @@ export async function rushWeeks(held: () => boolean) {
   rush.value = 0;
   if (now()) sheet('week');
 }
-export const visit = (site: string) => SITE[site]?.name ?? '';
-export { toast };

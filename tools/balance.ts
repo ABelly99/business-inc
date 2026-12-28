@@ -7,7 +7,7 @@ import { draft, freeSites, growFleet, scout } from '../src/sim/delegate';
 import { settled } from '../src/sim/eval';
 import { answer, boardCap } from '../src/sim/events';
 import { newGame } from '../src/sim/game';
-import { choosePerk } from '../src/sim/goals';
+import { choosePerk, GOALS } from '../src/sim/goals';
 import { act, billFor, buyFloor, buyHome, found, fund, hireExec, hireManager, moveHq, openLocation, setSalary, slotsOf, special, spareOf } from '../src/sim/actions';
 import { affordable, cap, fair, ipo, ipoBlock, tender, tenderVotes, trade } from '../src/sim/market';
 import { live, mine, YOU, yours } from '../src/sim/own';
@@ -48,6 +48,7 @@ function play(seed: number) {
   if (typeof first === 'string') throw new Error(first);
   openBest(g, first, 'coffee', first.books.cash * 0.8, 400);
   const rows: string[] = [];
+  const reached = new Map<string, number>();
   for (let w = 0; w < YEARS * 52; w++) {
     nextWeek(g);
     for (const c of live(g)) {
@@ -81,7 +82,7 @@ function play(seed: number) {
       if (c.sector === 'airline') {
         const u = c.units[0] as UnitOf<'airline'> | undefined;
         if (u && u.build <= 0 && g.week % 9 === 0 && avg(c.wkOp, 6) > 10e3) growFleet(g, c, u, cash * 0.7, SKILL);
-      } else if (c.units.filter((u) => u.build > 0).length < 1 + open.length / 5 && !c.ceo) openBest(g, c, c.sector as Industry, cash, c.sector === 'hotel' ? 120 : 60);
+      } else if (c.units.filter((u) => u.build > 0).length < 1 + open.length / 5 && !c.ceo) openBest(g, c, c.sector as Industry, cash, c.sector === 'hotel' ? 220 : 60 + Math.min(70, cash / 15e3));
       if (!c.hq.site && open.length >= 5 && cash > 200e3) {
         const o = SITES.filter((s) => s.kind === 'office').sort((a, b) => a.size - b.size).find((s) => !moveHq(g, c, s.id));
         if (o) mark(`HQ ${c.name}`);
@@ -138,11 +139,14 @@ function play(seed: number) {
       rows.push(`  y${(g.week / 52).toFixed(1).padStart(4)}  worth ${money(worth(g)).padStart(8)}  cash ${money(g.you.cash).padStart(8)}  weekly profit ${money(own.reduce((t, c) => t + avg(c.wkOp, 8), 0)).padStart(8)}  cafés ${by('coffee')}  depots ${by('taxi')}  hotels ${by('hotel')}  aircraft ${u.reduce((t, x) => t + (x.kind === 'airline' ? x.cfg.planes.length : 0), 0)}  firms ${mine(g).length}  lvl ${g.you.level}  goals ${g.goals.length}  ${g.eco.phase}`);
     }
     for (const v of [1e6, 1e7, 1e8, 1e9, 1e10]) if (worth(g) >= v) mark(`worth ${money(v)}`);
+    for (const id of g.goals) if (!reached.has(id)) reached.set(id, g.week);
   }
   console.log(`seed ${seed}, start ${START}, bot skill ${SKILL}`);
   if (say) console.log(rows.join('\n'));
   else console.log(rows.filter((_, i) => i % 2 === 1).join('\n'));
   console.log(`  ${marks.join(' | ')}`);
+  console.log(`  goals per year: ${Array.from({ length: YEARS }, (_, y) => [...reached.values()].filter((w) => Math.floor((w - 1) / 52) === y).length).join(' ')}`);
+  console.log(`  never reached: ${GOALS.filter((q) => !g.goals.includes(q.id)).map((q) => `${q.id} ${Math.round(q.at(g) * 100)}`).join(', ')}`);
   console.log(`  free: shops ${freeSites(g, 'coffee').length}/${SITES.filter((s) => s.kind === 'shop').length}, lots ${freeSites(g, 'hotel').length}, garages ${freeSites(g, 'taxi').length}`);
   if (say) {
     for (const c of mine(g)) console.log('   ', c.name, c.sector, 'value', money(fair(g, c)), 'cash', money(c.books.cash), 'op', money(avg(c.wkOp, 8)), 'brand', c.brand.toFixed(2), 'debt', money(c.books.loans));

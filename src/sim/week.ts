@@ -413,6 +413,7 @@ export function nextWeek(g: Game): WeekReport {
 
   // you
   if (g.you.income.div > 0) g.flags.divs = (g.flags.divs ?? 0) + 1;
+  g.flags.bestDiv = Math.max(g.flags.bestDiv ?? 0, g.you.income.div);
   if (g.flags.xp) {
     gainXp(g, g.flags.xp);
     delete g.flags.xp;
