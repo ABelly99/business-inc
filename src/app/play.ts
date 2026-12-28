@@ -82,6 +82,7 @@ export function begin(o: NewGame, look: Look, money0: number, at: number): strin
   return null;
 }
 export async function resume(at: number): Promise<boolean> {
+  await saves.settle();
   const g = await saves.load(at);
   if (!g) return false;
   level = g.you.level;
@@ -91,9 +92,18 @@ export async function resume(at: number): Promise<boolean> {
   return true;
 }
 export async function leave() {
-  await saves.flush();
+  await saves.settle();
   toMap();
   setGame(null);
+}
+/** Delete a career for good. When it is the open one, the title comes up. */
+export async function erase(at: number) {
+  if (playing.value && slot.value === at) {
+    toMap();
+    setGame(null);
+  }
+  await saves.settle();
+  await saves.wipe(at);
 }
 // a slider changes the game sixty times a second; the city follows a little later
 let redraw = 0;
@@ -181,7 +191,14 @@ export async function playWeek(fast = false): Promise<'go' | 'stop'> {
     }, calm() ? 0 : 650);
     setTimeout(() => city?.focusSite(null), 5200);
   }
-  if (list.length) setTimeout(() => (moments.value = [...moments.value, ...list]), opened.length ? 1700 : 250);
+  if (list.length) setTimeout(() => {
+    // a tap in the meantime may have opened something or moved the map
+    if (opened[0]) {
+      toMap();
+      city?.focusSite(opened[0].u.site, 4.2);
+    }
+    moments.value = [...moments.value, ...list];
+  }, opened.length ? 1700 : 250);
   else after();
   return 'stop';
 }

@@ -44,7 +44,7 @@ export function AirOffer({ g, c, u }: { g: Game; c: Company; u: Air }) {
               <button type="button" class="card act" key={r.city} onClick={() => sheet('route', u.id, r.city)}>
                 <Icon n="airplane-takeoff" s={28} class="gold" />
                 <b>{CITY[r.city].name}</b>
-                <span class="t12 dim">{r.n} flights, about <b class="good">{money(r.gain)}</b> a week</span>
+                <span class="t12 dim">{r.n === 1 ? 'One flight' : `${r.n} flights`}, about <b class="good">{money(r.gain)}</b> a week</span>
               </button>
             ))}
           </div>

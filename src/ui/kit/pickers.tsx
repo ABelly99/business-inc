@@ -14,9 +14,6 @@ import { cx, Icon, type Kids, Seg } from './base';
 export const Shelf = ({ children, label }: { children: Kids; label: string }) => (
   <div class="shelf" role="radiogroup" aria-label={label}>{children}</div>
 );
-const STYLE_ART: Record<string, { bg: string; icon: Glyph }> = {
-  corner: { bg: '#8a4a2f', icon: 'storefront' }, loft: { bg: '#6b6f76', icon: 'hammer' }, green: { bg: '#4f7a45', icon: 'plant' }, express: { bg: '#cfd8dc', icon: 'lightning' }, grand: { bg: '#8c6a2a', icon: 'champagne' },
-};
 const FANS = ['office workers', 'visitors', 'neighbours', 'students'];
 export function StylePick({ v, site, onPick }: { v: string; site: string; onPick: (id: string) => void }) {
   const a = AREAS[SITE[site].area];
@@ -28,7 +25,7 @@ export function StylePick({ v, site, onPick }: { v: string; site: string; onPick
         const top = s.fit.indexOf(Math.max(...s.fit));
         return (
           <button type="button" role="radio" key={s.id} aria-checked={s.id === v} class="card" onClick={() => { if (s.id === v) return; sfx('tab'); buzz('tap'); onPick(s.id); }}>
-            <span class="art" style={{ backgroundColor: STYLE_ART[s.id].bg, backgroundImage: `url(./art/style-${s.id}.webp)` }} />
+            <span class="art" style={{ backgroundColor: `var(--style-${s.id})`, backgroundImage: `url(./art/style-${s.id}.webp)` }} />
             <b>{s.name}</b>
             <span class="t12 dim">For {FANS[top]}</span>
             {s.id === best && <span class="chip good">Fits the area</span>}

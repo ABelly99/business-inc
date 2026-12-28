@@ -268,7 +268,7 @@ export function Signing({ name, what, line, sum, onDone }: { name: string; what:
         <p class="rule"><span>Paid today</span><b>{money(sum, true)}</b></p>
         <svg viewBox="-6 0 252 84" aria-hidden="true">
           <path d="M0 70H240" stroke="currentColor" stroke-width="1" opacity=".35" />
-          <path class="ink" d={d} pathLength={1} fill="none" stroke="#1f3a7a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+          <path class="ink" d={d} pathLength={1} fill="none" stroke="var(--pen)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
         <span class="stamp">Signed</span>
       </div>

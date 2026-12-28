@@ -15,6 +15,8 @@ const MODEL: Record<string, string> = { prop: 'plane-prop', jet: 'plane-narrow',
 export function apron(o: ApronLook): Room {
   const s = new Room(o.seed);
   const t = o.planes[0] ?? 'jet';
+  // no aircraft yet: an empty stand that waits for the first one
+  const empty = !o.planes.length;
   const big = t === 'wide' ? 1 : t === 'prop' ? 0.56 : 0.76;
   const W = 62 * big;
   const D = 66 * big;
@@ -52,9 +54,9 @@ export function apron(o: ApronLook): Room {
   n.box(-far, 0.01, D - 4 * k, W + far, 0.03, D - 3.7 * k, yl);
   n.box(-far, 0.01, D + 14 * k, W + far, 0.03, D + 14.3 * k, yl);
   // aircraft, nose to the glass
-  s.prop(MODEL[t] ?? 'plane-narrow', cx, cz, Math.PI, [o.brand, o.ink]);
+  if (!empty) s.prop(MODEL[t] ?? 'plane-narrow', cx, cz, Math.PI, [o.brand, o.ink]);
   const nose = t === 'wide' ? 26 : t === 'prop' ? 11.5 : 18;
-  const doorZ = cz - nose * 0.62;
+  const doorZ = empty ? td + 8.5 * k : cz - nose * 0.62;
   const fr = t === 'wide' ? 2.7 : t === 'prop' ? 1.35 : 1.85;
   const deck = fr + (t === 'prop' ? 0.9 : 1.6);
   if (t === 'prop') {
@@ -89,12 +91,12 @@ export function apron(o: ApronLook): Room {
       }
     });
   };
-  cart(cx + 11 * k, cz + 9 * k, -2.1, 2);
-  cart(cx - 17 * k, cz + 16 * k, 0.7, 1);
+  cart(cx + (empty ? 17 : 11) * k, cz + (empty ? -6 : 9) * k, empty ? 0.2 : -2.1, 2);
+  if (!empty) cart(cx - 17 * k, cz + 16 * k, 0.7, 1);
   // fuel truck under the wing
-  s.prop('truck', cx + 13.5 * k, cz - 5 * k, 2.7, [0xf2f4f4, o.brand], { scale: 1.15 });
+  if (!empty) s.prop('truck', cx + 13.5 * k, cz - 5 * k, 2.7, [0xf2f4f4, o.brand], { scale: 1.15 });
   // conveyor at the hold
-  b.at(cx + fr + 3.2, 0, cz - nose * 0.3, -HALF, () => {
+  if (!empty) b.at(cx + fr + 3.2, 0, cz - nose * 0.3, -HALF, () => {
     b.box(-0.6, 0.3, -2.4, 0.6, 0.8, 1.2, mat(0xf2c033));
     b.beam([0, 0.7, -2.4], [0, deck - fr * 0.55, 2.9], 0.9, mat(0x3a3f45), 0.16);
     for (const [i, j] of [[-0.6, -1.7], [0.6, -1.7], [-0.6, 0.7], [0.6, 0.7]]) b.box(i - 0.14, 0, j - 0.3, i + 0.14, 0.55, j + 0.3, mat(0x26282b));
@@ -109,10 +111,15 @@ export function apron(o: ApronLook): Room {
   }
   const g = 1.25;
   const crew = (x: number, z: number, yaw: number, pose: number) => s.figure(x, z, yaw, { role: 'work', brand: 0xe7702c, pose, scale: g });
-  crew(cx, td + 4.6 * k, 0, 4);
-  crew(cx + fr + 3.4, cz - nose * 0.3 + 1.6, 0, 2);
-  crew(cx + 11 * k, cz - 2 * k, 0.6, 6);
-  crew(cx - 7 * k, cz + 5 * k, 2.2, 0);
+  if (empty) {
+    crew(cx - 0.9, td + 8 * k, 0.5, 6);
+    crew(cx + 1.1, td + 8.4 * k, -0.4, 0);
+  } else {
+    crew(cx, td + 4.6 * k, 0, 4);
+    crew(cx + fr + 3.4, cz - nose * 0.3 + 1.6, 0, 2);
+    crew(cx + 11 * k, cz - 2 * k, 0.6, 6);
+    crew(cx - 7 * k, cz + 5 * k, 2.2, 0);
+  }
   // people walk to the small aircraft, or along the glass
   const walk: Stop[] = t === 'prop'
     ? [{ x: cx - 11, z: td, go: 0, item: 6 }, { x: cx - fr - 3.4, z: doorZ, go: 7, item: 6 }, { x: cx - fr - 0.3, z: doorZ, y: 1.9, go: 2.6, item: 6 }]

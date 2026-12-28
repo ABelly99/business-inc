@@ -8,7 +8,7 @@ import { lens, pickLens, visit } from '../app/go';
 import { setHaptics } from '../app/haptics';
 import { busy, moments } from '../app/play';
 import * as saves from '../app/saves';
-import { calm, layers, onLayers, playing, settings, top } from '../app/state';
+import { back, calm, layers, onLayers, playing, settings, top } from '../app/state';
 import { Here, Toasts } from './kit/shell';
 import { ROOMS, SHEETS } from './screens/list';
 import { Hud } from './screens/map';
@@ -55,7 +55,7 @@ export function App() {
       unlock();
       if (!playing.value || busy.value) return;
       if (site) visit(site);
-      else if (top()?.k === 'site') history.back();
+      else if (top()?.k === 'site') back();
     };
     const vis = () => {
       if (document.hidden) {
@@ -76,7 +76,7 @@ export function App() {
     };
     // iPhones count a touch only when the finger leaves the glass
     for (const e of ['pointerdown', 'pointerup', 'touchend']) window.addEventListener(e, first, { passive: true });
-    window.addEventListener('keydown', (e) => e.key === 'Escape' && layers.value.length && history.back());
+    window.addEventListener('keydown', (e) => e.key === 'Escape' && back());
     // no zooming or rubber bands of the page itself
     document.addEventListener('gesturestart', (e) => e.preventDefault());
     document.addEventListener('contextmenu', (e) => e.preventDefault());

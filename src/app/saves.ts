@@ -87,13 +87,20 @@ async function del(k: string) {
     // nothing to remove
   }
 }
+let newest = 0;
+const seen = (m: Meta | null) => {
+  newest = Math.max(newest, m?.at ?? 0);
+  return m;
+};
+/** Always later than every copy so far, even after somebody has put the clock of the phone back. */
+const stamp = () => (newest = Math.max(Date.now(), newest + 1));
 export function describe(g: Game, slot: number, copy: 0 | 1): Meta {
   const own = mine(g);
   const c = own.filter((x) => x.units.length).sort((a, b) => b.units.length - a.units.length)[0] ?? own[0] ?? null;
-  return { slot, copy, name: g.you.name, face: g.you.face, week: g.week, worth: worth(g), level: g.you.level, firms: own.length, brand: c ? { color: c.color, glyph: c.glyph } : null, at: Date.now() };
+  return { slot, copy, name: g.you.name, face: g.you.face, week: g.week, worth: worth(g), level: g.you.level, firms: own.length, brand: c ? { color: c.color, glyph: c.glyph } : null, at: stamp() };
 }
 export async function save(g: Game, slot: number): Promise<boolean> {
-  const old = await get<Meta>(`meta${slot}`);
+  const old = seen(await get<Meta>(`meta${slot}`));
   const copy = old?.copy === 0 ? 1 : 0;
   if (!(await put(`${slot}:${copy}`, pack(g)))) return false;
   return put(`meta${slot}`, describe(g, slot, copy));
@@ -115,7 +122,7 @@ export function quick() {
 function quickMeta(slot: number): Meta | null {
   try {
     const m = JSON.parse(localStorage.getItem(QUICK_META) ?? 'null') as Meta | null;
-    return m?.slot === slot ? m : null;
+    return m?.slot === slot ? seen(m) : null;
   } catch {
     return null;
   }
@@ -123,12 +130,12 @@ function quickMeta(slot: number): Meta | null {
 /** What is stored in each of the three places, always the latest copy. */
 export async function metas(): Promise<(Meta | null)[]> {
   return Promise.all([1, 2, 3].map(async (s) => {
-    const [m, q] = [await get<Meta>(`meta${s}`), quickMeta(s)];
+    const [m, q] = [seen(await get<Meta>(`meta${s}`)), quickMeta(s)];
     return q && (!m || q.at > m.at) ? q : m;
   }));
 }
 export async function load(slot: number): Promise<Game | null> {
-  const m = await get<Meta>(`meta${slot}`);
+  const m = seen(await get<Meta>(`meta${slot}`));
   const q = quickMeta(slot);
   if (q && (!m || q.at > m.at)) {
     const g = unpack(localStorage.getItem(QUICK) ?? '');
@@ -189,6 +196,11 @@ export async function flush() {
     again = false;
     void flush();
   }
+}
+/** Wait until the career that is open is written completely, before another one takes its place. */
+export async function settle() {
+  while (busy) await new Promise((ok) => setTimeout(ok, 30));
+  await flush();
 }
 export function soon(ms = 1500) {
   if (!timer) timer = window.setTimeout(flush, ms);

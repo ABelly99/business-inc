@@ -95,6 +95,23 @@ export function SkyMap({ u, onPick, ideas = [] }: { u: UnitOf<'airline'>; onPick
     }
     return [];
   });
+  // the longest range is written beside its circle, where no city is in the way
+  const tag = types[0] ? `Range of the ${PLANE[types[0]].name.replace(' turboprop', '')}` : '';
+  const rim = reach(Math.min(far, FAR * 1.1));
+  const seat = (() => {
+    const half = tag.length * 2.55;
+    for (const k of [0, 15, -15, 30, -30, 45, -45, 165, 195, 150, 210]) {
+      const t = k * D;
+      const x = CX + Math.sin(t) * rim + half * Math.max(-1, Math.min(1, Math.sin(t) * 2));
+      const y = CY + Math.cos(t) * rim + (Math.cos(t) > 0 ? 12 : -5);
+      const b = [x - half, y - 9, x + half, y + 3];
+      if (b[0] < 3 || b[2] > W - 3 || b[1] < 3 || b[3] > HGT - 2) continue;
+      if (boxes.some((q) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1])) continue;
+      if (Object.values(AT).some(([p, q]) => p > b[0] - 5 && p < b[2] + 5 && q > b[1] - 5 && q < b[3] + 5)) continue;
+      return { x, y };
+    }
+    return { x: CX, y: HGT - 4 };
+  })();
   const still = calm();
   return (
     <div class="skymap">
@@ -116,8 +133,8 @@ export function SkyMap({ u, onPick, ideas = [] }: { u: UnitOf<'airline'>; onPick
       >
         <path d={shore} class="land" />
         {[1000, 5000, 10000].map((k) => <circle key={k} cx={CX} cy={CY} r={reach(k)} class="ringline" />)}
-        <circle cx={CX} cy={CY} r={reach(Math.min(far, FAR * 1.1))} class="range" />
-        <text x={CX} y={CY + reach(Math.min(far, FAR)) + 12 > HGT - 3 ? HGT - 4 : CY + reach(far) + 12} text-anchor="middle" class="soft">{types[0] ? `Range of the ${PLANE[types[0]].name.replace(' turboprop', '')}` : ''}</text>
+        <circle cx={CX} cy={CY} r={rim} class="range" />
+        {tag && <text x={seat.x} y={seat.y} text-anchor="middle" class="soft">{tag}</text>}
         {flown.map((id) => <path key={id} id={`fly-${id}`} d={line(id)} class="fly" stroke-width={1.2 + Math.min(2.4, u.cfg.routes[id].n / 14)} />)}
         {!still && flown.slice(0, 14).map((id, i) => {
           const s = 3.5 + KM[id] / 900;

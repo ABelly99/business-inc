@@ -265,7 +265,7 @@ export function SwitchSheet() {
           <H>Shown on the map</H>
           <div class="row" style={{ flexWrap: 'wrap' }}>
             {own.map((c) => (
-              <button type="button" key={c.id} aria-label={`Show ${c.name}`} aria-pressed={c.id === f.id} style={{ borderRadius: '14px', padding: '3px', boxShadow: c.id === f.id ? '0 0 0 2px var(--accent)' : 'none' }} onClick={() => { g.focus = c.id; bump(); sfx('tab'); }}>
+              <button type="button" key={c.id} aria-label={`Show ${c.name}`} aria-pressed={c.id === f.id} style={{ borderRadius: 'var(--r-panel)', padding: '3px', boxShadow: c.id === f.id ? '0 0 0 2px var(--accent)' : 'none' }} onClick={() => { g.focus = c.id; bump(); sfx('tab'); }}>
                 <Logo c={c} s={40} />
               </button>
             ))}

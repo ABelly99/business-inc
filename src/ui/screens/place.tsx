@@ -25,7 +25,7 @@ import { Bar, Btn, cx, Delta, Empty, H, Icon, KV, Levels, Logo, Num, Ring, Seg, 
 import { Bars, Parts, Spark } from '../kit/charts';
 import { Face } from '../kit/face';
 import { AmenPick, carsFor, LevelPick, MenuPick, StarPick, StylePick } from '../kit/pickers';
-import { areaName, aUnit, KIND_ICON, Outcome, placeName, Ratings, stageOf, TONE } from '../kit/parts';
+import { areaName, aUnit, Facts, KIND_ICON, Outcome, placeName, Ratings, stageOf, TONE } from '../kit/parts';
 import { Dial } from '../kit/slider';
 import { Room, type TabDef, useHere } from '../kit/shell';
 import { Scene } from '../scene/scene';
@@ -127,11 +127,11 @@ function Home({ g, c, u, hs }: P & { hs: Hint[] }) {
           </div>
           <Spark d={u.hist.slice(-26).map((x) => x.p)} w={128} h={54} />
         </div>
-        <div class="facts" style={{ display: 'grid' }}>
-          <div><dt>{w.vol.replace(/^./, (x) => x.toUpperCase())}</dt><dd><Num v={e.vol} f="int" /></dd></div>
-          <div><dt>{w.avg}</dt><dd>{e.avg < 100 ? cents(e.avg) : money(e.avg)}</dd></div>
-          <div><dt>{w.cap}</dt><dd>{pct(Math.min(1, u.kind === 'coffee' || u.kind === 'taxi' ? e.util : e.util))}</dd></div>
-        </div>
+        <Facts items={[
+          [w.vol.replace(/^./, (x) => x.toUpperCase()), <Num key="vol" v={e.vol} f="int" />],
+          [w.avg, e.avg < 100 ? cents(e.avg) : money(e.avg)],
+          [w.cap, pct(Math.min(1, e.util))],
+        ]} />
         <Hours g={g} c={c} u={u} />
         <H side={<Stars v={score(u)} s={16} />}>What people think</H>
         <div class="panel"><Ratings kind={u.kind} v={u.r4} aim={e.aim} /></div>

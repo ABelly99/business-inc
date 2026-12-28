@@ -80,6 +80,7 @@ export function SettingsRoom() {
     await saves.save(g, free);
     toast(`${g.you.name} is back, in place ${free}`, 'good');
     sfx('good');
+    sheet('slots');
   };
   return (
     <Room tone="r-city" title="Settings">
@@ -102,7 +103,7 @@ export function SettingsRoom() {
           )}
           <Li onClick={() => sheet('slots')}><Icon n="user" s={22} class="gold" /><b class="grow">All careers</b></Li>
           {on && <Li onClick={() => void give()}><Icon n="export" s={22} class="gold" /><span class="grow"><b>Keep a copy</b><span class="t13 dim" style={{ display: 'block' }}>Send this career to yourself as a file</span></span></Li>}
-          <label class="li"><Icon n="download-simple" s={22} class="gold" /><span class="grow"><b>Open a copy</b><span class="t13 dim" style={{ display: 'block' }}>Load a career from a file</span></span><input type="file" accept=".txt,text/plain" class="sr" onChange={(e) => { void take((e.target as HTMLInputElement).files?.[0]); (e.target as HTMLInputElement).value = ''; }} /></label>
+          <label class="li"><Icon n="download-simple" s={22} class="gold" /><span class="grow"><b>Open a copy</b><span class="t13 dim" style={{ display: 'block' }}>Load a career from a file</span></span><Icon n="caret-right" s={16} class="go" /><input type="file" accept=".txt,text/plain" class="sr" onChange={(e) => { void take((e.target as HTMLInputElement).files?.[0]); (e.target as HTMLInputElement).value = ''; }} /></label>
         </div>
         <Install />
         {on && <Btn wide kind="dark" icon="door-open" onClick={() => void leave()}>Back to the title</Btn>}

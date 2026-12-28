@@ -92,11 +92,13 @@ export function setPrice(g: Game, c: Company) {
   const b = c.ext?.beta ?? 1;
   c.price = Math.max(0.05, (fair(g, c) / c.shares) * Math.exp(c.mood + b * g.eco.bull));
 }
+/** Large companies grow slower: at three times its old size a company keeps half of its pace. */
+export const pace = (c: Company) => Math.min(1, ((FIRM[c.id]?.e ?? c.ext!.e) / c.ext!.e) ** 0.63);
 export function marketWeek(g: Game) {
   for (const c of live(g)) {
     if (c.ext) {
       const x = c.ext;
-      x.e = Math.max(2e5, x.e * (1 + x.g / 52 + (g.eco.conf - 1) * 0.004 * x.beta + gauss(g) * x.vol * 0.35));
+      x.e = Math.max(2e5, x.e * (1 + (x.g * (x.g > 0 ? pace(c) : 1)) / 52 + (g.eco.conf - 1) * 0.004 * x.beta + gauss(g) * x.vol * 0.35));
     }
     if (c.listed !== null) {
       const v = c.ext?.vol ?? 0.019;

@@ -10,6 +10,7 @@
   --brass-300: #ffdd8f;
   --brass-400: #f4c25b;
   --brass-500: #e3a93c;
+  --brass-600: #96661a;
   --brass-700: #8d611a;
   --mint-400: #63d797;
   --mint-700: #1f6b45;
@@ -20,8 +21,8 @@
 
   /* 2. roles */
   --text: var(--ivory-50);
-  --text-2: rgb(247 241 229 / 0.74);
-  --text-3: rgb(247 241 229 / 0.58);
+  --text-2: rgb(247 241 229 / 0.78);
+  --text-3: rgb(247 241 229 / 0.63);
   --on-light: #1c1a17;
   --good: var(--mint-400);
   --bad: var(--coral-400);
@@ -30,6 +31,20 @@
   --brass: var(--brass-400);
   --brass-ink: #2b1d05;
   --danger: var(--coral-600);
+
+  /* light and shadow */
+  --cast-1: rgb(0 0 0 / 0.28);
+  --cast-2: rgb(0 0 0 / 0.35);
+  --cast-3: rgb(0 0 0 / 0.42);
+  --cast-4: rgb(0 0 0 / 0.74);
+  --shine: rgb(255 255 255 / 0.3);
+  --shine-2: rgb(255 255 255 / 0.16);
+  --stripe: rgb(255 246 226 / 0.026);
+  --ray: rgb(255 246 226 / 0.05);
+  /* behind text that stands on the city */
+  --shade: rgb(10 10 14 / 0.8);
+  --shade-2: rgb(10 10 14 / 0.52);
+  --shade-3: rgb(10 10 14 / 0.08);
 
   --glass: rgb(25 24 29 / 0.9);
   --glass-2: rgb(25 24 29 / 0.72);
@@ -52,12 +67,33 @@
   --paper-2: #e6dcc6;
   --paper-ink: #211d18;
   --paper-ink-2: #5d5549;
+  --paper-red: #b03427;
+  --pen: #1f3a7a;
+  --paper-well: rgb(33 29 24 / 0.13);
+  --paper-edge: #b9ab8d;
+
+  /* walls behind the pictures of the five styles */
+  --style-corner: #8a4a2f;
+  --style-loft: #6b6f76;
+  --style-green: #4f7a45;
+  --style-express: #cfd8dc;
+  --style-grand: #8c6a2a;
+
+  /* outside the game: behind the page, behind the city, the frame on a large screen */
+  --page: #0d0d10;
+  --sea: #14202b;
+  --desk: #17161a radial-gradient(circle at 50% 30%, #2d2b33, #131217 70%);
+  --bezel: #0a0a0c;
+  --bezel-2: #46434e;
 
   --r-chip: 4px;
   --r-btn: 8px;
   --r-panel: 12px;
   --r-sheet: 18px;
+  --r-pill: 99px;
+  --r-frame: 44px;
 
+  --t-10: 0.65625rem;
   --t-11: 0.6875rem;
   --t-12: 0.75rem;
   --t-13: 0.8125rem;
@@ -68,6 +104,7 @@
   --t-24: 1.5rem;
   --t-30: 1.875rem;
   --t-40: 2.5rem;
+  --t-66: 4.1rem;
   --font: 'BI Grotesk', system-ui, sans-serif;
   --news: 'News', Georgia, serif;
 
@@ -96,7 +133,7 @@
 .r-hotel { --room: #46222f; --room-deep: #2d141e; --room-high: #613243; --accent: #efc38b; --accent-ink: #311909; }
 .r-taxi { --room: #2c2f37; --room-deep: #1b1d23; --room-high: #40444f; --accent: #ffcb3d; --accent-ink: #2a1f02; }
 .r-airline { --room: #1f3658; --room-deep: #13233c; --room-high: #2f4d79; --accent: #8fd0fb; --accent-ink: #062239; }
-.r-hq { --room: #1f4349; --room-deep: #122b30; --room-high: #2f5d65; --accent: #8edccb; --accent-ink: #04271f; }
+.r-hq { --room: #1f4349; --room-deep: #122b30; --room-high: #2b565e; --accent: #8edccb; --accent-ink: #04271f; }
 .r-bank { --room: #1f4133; --room-deep: #12291f; --room-high: #2f5a48; --accent: #e8cf85; --accent-ink: #2b2004; }
 .r-market { --room: #1c3a36; --room-deep: #102522; --room-high: #2b524c; --accent: #e8cf85; --accent-ink: #2b2004; }
 .r-home { --room: #232126; --room-deep: #141317; --room-high: #37343b; --accent: #f0c062; --accent-ink: #2b1d05; }

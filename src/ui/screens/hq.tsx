@@ -307,7 +307,7 @@ function Team({ g, c }: P) {
           }
           return (
             <Li key={r} go={false}>
-              <button type="button" class="grow" aria-label={`${ROLES[r].name}: ${p.name}`} onClick={() => sheet('exec', c.id, r)}><Seat p={p} title={ROLES[r].name} /></button>
+              <button type="button" class="grow" onClick={() => sheet('exec', c.id, r)}><Seat p={p} title={ROLES[r].name} /></button>
               <Switch on={!!c.hq.free[r]} label={`${p.name} decides alone`} onFlip={(v) => run(() => setFree(c, r, v), null)} />
             </Li>
           );

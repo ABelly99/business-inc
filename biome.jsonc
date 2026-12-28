@@ -10,7 +10,9 @@
       "preset": "recommended",
       "a11y": {
         // our pickers are buttons with role="radio" inside a radiogroup
-        "useSemanticElements": "off"
+        "useSemanticElements": "off",
+        // the page of a room scrolls, so the keyboard has to reach it
+        "noNoninteractiveTabindex": "off"
       },
       "style": {
         // lookups by an id that was read from the same state one line earlier

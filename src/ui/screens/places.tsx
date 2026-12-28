@@ -19,7 +19,7 @@ export function PlaceRow({ g, c, u, plain }: { g: Game; c: Company; u: Unit; pla
   const p = u.last?.profit ?? 0;
   const why = bad ? hints(g, c, u)[0]?.t : null;
   return (
-    <Li go={false} onClick={() => room('place', u.id)} label={`${placeName(u)}, ${money(p)} last week${bad ? ', needs you' : ''}`}>
+    <Li go={false} onClick={() => room('place', u.id)}>
       {plain ? <Icon n={KIND_ICON[u.kind]} s={26} class={bad ? 'bad' : 'gold'} /> : <Logo c={c} s={40} />}
       <span class="grow">
         <b class="cut" style={{ display: 'block' }}>{placeName(u)}</b>

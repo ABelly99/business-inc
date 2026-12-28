@@ -11,7 +11,7 @@ import { around, costSum, drift, evalUnit, floor } from './eval';
 import { eventWeek, overdue } from './events';
 import { checkGoals, gainXp, GOAL, titleOf } from './goals';
 import { addCompany, newCompany } from './make';
-import { checkControl, fair, groupPerk, hqRun, marketWeek, payDividend, sellPrivate, sig, spare, trade } from './market';
+import { checkControl, fair, groupPerk, hqRun, marketWeek, pace, payDividend, sellPrivate, sig, spare, trade } from './market';
 import { live, mine, MARKET, stake, YOU, yours } from './own';
 import { fullName, personWeek, refreshPools } from './people';
 import { chance, clamp, gauss, pick, ri, rr } from './rng';
@@ -25,6 +25,14 @@ const KINDS: Industry[] = ['coffee', 'hotel', 'taxi', 'airline'];
 const MARGIN: Record<string, number> = { tech: 0.24, energy: 0.12, bank: 0.3, retail: 0.055, media: 0.09, food: 0.11, property: 0.35, motor: 0.06, aero: 0.09, health: 0.08, leisure: 0.12, holding: 0.4 };
 /** How well one place carries the name of a company through the city. An airline has one for every city it flies to. */
 const SIGNS = { coffee: 1, hotel: 2, taxi: 1.8, airline: 1 };
+/** What the calendar does to a business, said in the week in which it begins (week of the year). */
+const SEASONS: Record<number, [Industry[], string]> = {
+  0: [['hotel', 'airline'], 'The holidays are over: rooms and seats are emptier until mid-February'],
+  17: [['coffee'], 'It gets warm: cold brew and smoothies sell better until autumn'],
+  21: [['hotel', 'airline'], 'Summer visitors are coming: more demand for rooms and flights'],
+  40: [['coffee'], 'The evenings get cold: hot chocolate and tea are back'],
+  45: [['hotel', 'airline'], 'The holiday season starts: rooms and seats fill up until New Year'],
+};
 const push = (a: number[], v: number, n: number) => {
   a.push(sig(v));
   if (a.length > n) a.shift();
@@ -229,7 +237,7 @@ function quarter(g: Game, c: Company) {
     const idle = c.books.cash - x.e * 0.35;
     if (idle > 0) {
       book.buy(c, 'fixed', idle * 0.6);
-      x.e += idle * 0.6 * 0.065;
+      x.e += idle * 0.6 * 0.05 * pace(c);
     }
     return;
   }
@@ -438,6 +446,9 @@ export function nextWeek(g: Game): WeekReport {
   const notes: WeekReport['notes'] = [];
   const fresh = g.inbox.filter((m) => !letters.has(m.id));
   for (const m of fresh) if (!m.by) notes.push({ t: m.title, tone: m.tone ?? 'info', go: `mail:${m.id}` });
+  const season = SEASONS[g.week % 52];
+  const touched = season && own.flatMap((c) => c.units).find((u) => season[0].includes(u.kind) && u.build <= 0);
+  if (touched) notes.push({ t: season[1], tone: 'info', go: `unit:${touched.id}:offer` });
   for (const c of own) {
     for (const u of c.units) {
       if (u.build <= 0 && u.opened === g.week) notes.push({ t: `${SITE[u.site].name} is open`, tone: 'good', go: `unit:${u.id}` });

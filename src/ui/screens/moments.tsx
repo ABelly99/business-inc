@@ -1,5 +1,7 @@
 /** Full-screen moments: something was opened, reached, printed or joined. */
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { city } from '../../app/city';
+import { lens, pickLens } from '../../app/go';
 import { buzz } from '../../app/haptics';
 import { type Moment, moments, nextMoment, unitOf, wins } from '../../app/play';
 import { back, calm, run, useGame } from '../../app/state';
@@ -120,7 +122,10 @@ function Ribbon({ id }: { id: string }) {
     setTimeout(nextMoment, calm() ? 700 : 2500);
   };
   useEffect(() => {
-    if (!x) nextMoment();
+    if (!x) return nextMoment();
+    // only the new sign shows on the map while the ribbon is up
+    city?.setFilter((p) => p.site === x.u.site);
+    return () => pickLens(lens.value);
   }, []);
   if (!x) return null;
   const site = SITE[x.u.site];

@@ -21,6 +21,8 @@ export const onDirty = (f: () => void) => {
 };
 export function setGame(g: Game | null) {
   game = g;
+  // a screen that is still sliding away has nothing left to show
+  if (!g) layers.value = [];
   playing.value = !!g;
   tick.value++;
 }
@@ -66,8 +68,17 @@ export interface Layer extends Place {
 }
 export const layers = signal<Layer[]>([]);
 let n = 0;
-let guard = false;
-let skip = 0;
+/**
+ * One entry of our own in the history of the browser. The back gesture takes that entry first, which closes a screen instead
+ * of leaving the game. We only ever add it and never go back ourselves: a step back and a new screen at the same moment
+ * would otherwise lead out of the page.
+ */
+let fenced = typeof history !== 'undefined' && history.state?.bi === 1;
+const fence = () => {
+  if (fenced) return;
+  history.pushState({ bi: 1 }, '');
+  fenced = true;
+};
 export const top = () => {
   const l = layers.value.filter((x) => !x.out);
   return l[l.length - 1] as Layer | undefined;
@@ -82,10 +93,7 @@ function open(kind: Layer['kind'], p: Place, sound: Sfx) {
   if (t && t.kind === kind && t.k === p.k && t.id === p.id && !p.tab) return;
   layers.value = [...layers.value, { ...p, key: ++n, kind }];
   sfx(sound);
-  if (!guard) {
-    history.pushState({ bi: 1 }, '');
-    guard = true;
-  }
+  fence();
   changed();
 }
 export const room = (k: string, id?: string, tab?: string, arg?: string) => open('room', { k, id, tab, arg }, 'open');
@@ -95,11 +103,6 @@ function drop(key: number) {
   changed();
   setTimeout(() => {
     layers.value = layers.value.filter((l) => l.key !== key);
-    if (!layers.value.length && guard) {
-      guard = false;
-      skip++;
-      history.back();
-    }
   }, 230);
 }
 /** Close the topmost screen. */
@@ -124,20 +127,13 @@ export function setTab(key: number, tab: string) {
   layers.value = layers.value.map((l) => (l.key === key ? { ...l, tab } : l));
 }
 if (typeof window !== 'undefined') {
-  // the back gesture of the phone closes one screen instead of leaving the game
-  window.addEventListener('popstate', () => {
-    if (skip > 0) {
-      skip--;
-      return;
-    }
-    guard = false;
-    const t = top();
-    if (!t) return;
-    drop(t.key);
-    if (layers.value.some((l) => !l.out)) {
-      history.pushState({ bi: 1 }, '');
-      guard = true;
-    }
+  window.addEventListener('popstate', (e) => {
+    fenced = e.state?.bi === 1;
+    if (fenced) return;
+    if (top()) {
+      back();
+      fence();
+    } else if (playing.value) toast('Go back once more to leave the game');
   });
 }
 

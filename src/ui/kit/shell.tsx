@@ -51,7 +51,7 @@ export function Room({ tone, title, sub, left, tabs, children, head, foot, over 
         <IconBtn n="x" label="Close" onClick={back} />
       </header>
       {head}
-      <div class="bd" ref={body}>{children}</div>
+      <div class="bd" ref={body} tabIndex={0}>{children}</div>
       {foot && <div class="ft">{foot}</div>}
       {tabs && (
         <div class="tabs" role="tablist" aria-label={title}>
@@ -154,7 +154,7 @@ export function Sheet({ tone, title, sub, left, children, foot, clear, label, on
             {!firm && <IconBtn n="x" label="Close" onClick={onClose} />}
           </header>
         )}
-        <div class="bd">{children}</div>
+        <div class="bd" tabIndex={0}>{children}</div>
         {foot && <div class="ft">{foot}</div>}
       </div>
     </div>
