@@ -109,7 +109,7 @@ export function WeekSheet() {
       {goals.map((q) => (
         <button type="button" class="row" style={{ gap: '10px', width: '100%' }} key={q.id} onClick={() => { back(); room('career'); }}>
           <Icon n={q.icon} s={22} class="gold" />
-          <span class="grow"><span class="row between t13"><b>{q.name}</b><span class="dim num">{Math.round(q.at(g) * 100)} %</span></span><span style={{ display: 'block', marginTop: '4px' }}><Bar v={q.at(g)} thin /></span></span>
+          <span class="grow"><span class="row between t13"><b>{q.name}</b><span class="dim num">{Math.round(q.at(g) * 100)} %</span></span><span style={{ display: 'block', marginTop: '4px' }}><Bar v={q.at(g)} thin /></span></span>
         </button>
       ))}
     </Sheet>

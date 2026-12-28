@@ -47,7 +47,7 @@ const CITY = [
   ['Subway runs on time for a whole day', 'Officials are investigating.'],
   ['The best bench in the city', 'Our readers voted. It is by the reservoir, and it is taken.'],
   ['Lost trombone finds its owner', 'It had been sitting in a locker at Penn Station since spring.'],
-  ['Elevator small talk reaches a new low', 'A study of nine towers finds that 81 % of it is about the elevator.'],
+  ['Elevator small talk reaches a new low', 'A study of nine towers finds that 81 % of it is about the elevator.'],
   ['Man returns library book after 61 years', '“It was good,” he says.'],
   ['Hot-dog stand celebrates its fiftieth birthday', 'The recipe is secret. The owner says that this is for the best.'],
   ['Rooftop bees make four hundred pounds of honey', 'It tastes of linden, clover and a little bit of taxi.'],
@@ -79,7 +79,7 @@ export function paper(g: Game): boolean {
     const [up, down] = [s[0], s[s.length - 1]];
     items.push({
       sec: 'market', w: g.week, co: up.id, t: move(up) > 0.04 ? `${up.name} climbs ${pct(move(up))}` : `A quiet month on the exchange`,
-      b: `${up.name} (${SECTOR_NAMES[up.sector]}) led the exchange over four weeks, ${down.name} came last with ${pct(move(down))}. The bank rate stands at ${(g.eco.rate * 100).toFixed(1)} %, the economy: ${PHASE_NAMES[g.eco.phase].toLowerCase()}.`,
+      b: `${up.name} (${SECTOR_NAMES[up.sector]}) led the exchange over four weeks, ${down.name} came last with ${pct(move(down))}. The bank rate stands at ${(g.eco.rate * 100).toFixed(1)} %, the economy: ${PHASE_NAMES[g.eco.phase].toLowerCase()}.`,
     });
   }
   if (!items.some((i) => i.sec === 'people')) {

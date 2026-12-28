@@ -97,7 +97,15 @@ export function Line({ d, h = 150, name, fmt = money, label, tone, mark, ends }:
   const pts = d.map((v, k) => [x(k), y(v), k] as const).filter(([, , k]) => k % step === 0 || k === n - 1);
   const path = pts.map(([a, b], k) => `${k ? 'L' : 'M'}${a.toFixed(1)} ${b.toFixed(1)}`).join('');
   const s = i ?? n - 1;
-  const rows = [0.2, 0.5, 0.8].map((k) => lo + (hi - lo) * k);
+  // each number of the scale stands on the side where the line leaves room for it
+  const busy = (v: number, from: number, to: number) => pts.some(([a, b], k) => {
+    const [c, e] = pts[k + 1] ?? [a, b];
+    return c >= from && a <= to && Math.max(b, e) > y(v) - 18 && Math.min(b, e) < y(v) + 2;
+  });
+  const rows = [0.2, 0.5, 0.8].map((k) => {
+    const v = lo + (hi - lo) * k;
+    return { v, right: busy(v, 0, 52) && !busy(v, W - 58, W) };
+  });
   return (
     <div class="chart" ref={el} {...on(2, R)}>
       {i !== null && <Tip x={x(i)}>{fmt(d[i])} <span style={{ opacity: 0.65 }}>{name(i)}</span></Tip>}
@@ -108,12 +116,7 @@ export function Line({ d, h = 150, name, fmt = money, label, tone, mark, ends }:
             <stop offset="1" stop-color={col} stop-opacity="0" />
           </linearGradient>
         </defs>
-        {rows.map((v) => (
-          <g key={v}>
-            <line class="grid" x1="0" x2={W} y1={y(v)} y2={y(v)} />
-            <text x="1" y={y(v) - 4}>{fmt(v)}</text>
-          </g>
-        ))}
+        {rows.map(({ v }) => <line class="grid" key={v} x1="0" x2={W} y1={y(v)} y2={y(v)} />)}
         <path d={`${path}L${x(n - 1)} ${h - 18}L2 ${h - 18}Z`} fill={`url(#${id})`} />
         {mark && (
           <g>
@@ -122,6 +125,7 @@ export function Line({ d, h = 150, name, fmt = money, label, tone, mark, ends }:
           </g>
         )}
         <path d={path} fill="none" stroke={col} stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+        {rows.map(({ v, right }) => <text class="halo" key={v} x={right ? W - 1 : 1} text-anchor={right ? 'end' : 'start'} y={y(v) - 4}>{fmt(v)}</text>)}
         {i !== null && <line x1={x(s)} x2={x(s)} y1="4" y2={h - 18} stroke="var(--text-3)" stroke-width="1" />}
         <circle cx={x(s)} cy={y(d[s])} r="5" fill={col} stroke="var(--room)" stroke-width="2" />
         {ends && <><text x="1" y={h - 3}>{ends[0]}</text><text x={W} y={h - 3} text-anchor="end">{ends[1]}</text></>}
@@ -142,6 +146,8 @@ export function Bars({ d, h = 130, name, fmt = money, label, short, keep = false
   const y = (v: number) => 14 + (h - 16 - foot) * (1 - (v - low) / (hi - low));
   const cell = W / Math.max(n, 6);
   const bw = Math.min(24, cell - 3);
+  // the scale stands where no column is in the way
+  const side = cell * n < W * 0.8 ? { x: W - 1, 'text-anchor': 'end' as const } : { x: 1 };
   const bar = (v: number, k: number) => {
     const x0 = cell * k + (cell - bw) / 2;
     const a = y(0);
@@ -155,8 +161,8 @@ export function Bars({ d, h = 130, name, fmt = money, label, short, keep = false
       {i !== null && <Tip x={cell * (i + 0.5)}>{fmt(d[i])} <span style={{ opacity: 0.65 }}>{name(i)}</span></Tip>}
       <svg viewBox={`0 0 ${W} ${h}`} role="img" aria-label={`${label}, latest ${fmt(d[n - 1])}`}>
         <line class="grid" x1="0" x2={W} y1={y(hi)} y2={y(hi)} />
-        <text x="1" y={y(hi) - 4}>{fmt(hi)}</text>
-        {low < 0 && <><line class="grid" x1="0" x2={W} y1={y(low)} y2={y(low)} /><text x="1" y={y(low) - 3}>{fmt(low)}</text></>}
+        <text {...side} y={y(hi) - 4}>{fmt(hi)}</text>
+        {low < 0 && <><line class="grid" x1="0" x2={W} y1={y(low)} y2={y(low)} /><text {...side} y={y(low) - 4}>{fmt(low)}</text></>}
         {d.map((v, k) => (
           <path key={k} d={bar(v, k)} fill={v < 0 ? 'var(--bad)' : 'var(--accent)'} opacity={i === null ? (k === n - 1 || keep ? 1 : 0.55) : i === k ? 1 : 0.4} />
         ))}
@@ -185,7 +191,7 @@ export function Parts({ d, fmt = money, total }: { d: Part[]; fmt?: (v: number) 
   const sum = all.reduce((t, p) => t + p.v, 0) || 1;
   return (
     <div class="stack">
-      <div class="parts" role="img" aria-label={all.map((p) => `${p.name} ${Math.round((p.v / sum) * 100)} %`).join(', ')}>
+      <div class="parts" role="img" aria-label={all.map((p) => `${p.name} ${Math.round((p.v / sum) * 100)} %`).join(', ')}>
         {all.map((p) => <span key={p.name} style={{ flex: `${Math.max(p.v / sum, 0.008)} 0 0`, background: p.col }} />)}
       </div>
       <div>
@@ -207,7 +213,7 @@ export function Ranked({ d, fmt = money, of }: { d: { name: Kids; v: number; key
     <div class="stack">
       {d.filter((x) => x.v > 0).sort((a, b) => b.v - a.v).map((x) => (
         <div key={x.key}>
-          <div class="row between t14"><span class="dim">{x.name}</span><span class="w6 num">{fmt(x.v)}{of ? <span class="dim3"> {Math.round((x.v / of) * 100)} %</span> : null}</span></div>
+          <div class="row between t14"><span class="dim">{x.name}</span><span class="w6 num">{fmt(x.v)}{of ? <span class="dim3"> {Math.round((x.v / of) * 100)} %</span> : null}</span></div>
           <div style={{ height: '8px', marginTop: '4px', width: `${Math.max(1.5, (x.v / max) * 100)}%`, background: 'var(--accent)', borderRadius: '0 4px 4px 0' }} />
         </div>
       ))}
@@ -222,7 +228,7 @@ export function Donut({ d, s = 128, children }: { d: Part[]; s?: number; childre
   let at = 0;
   return (
     <div style={{ position: 'relative', width: `${s}px`, height: `${s}px`, flex: 'none', display: 'grid', placeItems: 'center' }}>
-      <svg width={s} height={s} style={{ position: 'absolute', transform: 'rotate(-90deg)' }} role="img" aria-label={d.map((p) => `${p.name} ${Math.round((p.v / sum) * 100)} %`).join(', ')}>
+      <svg width={s} height={s} style={{ position: 'absolute', transform: 'rotate(-90deg)' }} role="img" aria-label={d.map((p) => `${p.name} ${Math.round((p.v / sum) * 100)} %`).join(', ')}>
         {d.map((p, i) => {
           const len = (Math.max(0, p.v) / sum) * l;
           const gap = d.filter((q) => q.v > 0).length > 1 ? 2 : 0;

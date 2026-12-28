@@ -334,7 +334,7 @@ function TaxiOffer({ g, c, u }: P<UnitOf<'taxi'>>) {
   return (
     <>
       <div class="panel stack">
-        <Dial name="Fare" value={`${Math.round(u.cfg.fare * 100)} %`} label="Fare" text={`${Math.round(u.cfg.fare * 100)} percent of the usual fare`} v={u.cfg.fare} min={0.6} max={1.8} step={0.02} marks={[1]} onInput={turn(u, 'fare')} note={e ? `Average ride: ${cents(e.avg)}` : undefined} />
+        <Dial name="Fare" value={`${Math.round(u.cfg.fare * 100)} %`} label="Fare" text={`${Math.round(u.cfg.fare * 100)} percent of the usual fare`} v={u.cfg.fare} min={0.6} max={1.8} step={0.02} marks={[1]} onInput={turn(u, 'fare')} note={e ? `Average ride: ${cents(e.avg)}` : undefined} />
         <Dial name="Drivers keep" value={pct(u.cfg.split)} label="Share of the fare for drivers" v={u.cfg.split} min={0.3} max={0.6} step={0.01} marks={[0.42]} onInput={turn(u, 'split')} note={e?.mem ? `${money(e.mem)} per shift. Below $170 the good ones leave.` : 'A fair share fills every shift'} />
         <div class="row between"><span><b class="t14">Higher fares in the rain</b><span class="t13 dim" style={{ display: 'block' }}>More money, more grumbling</span></span><Switch on={u.cfg.surge} label="Higher fares in bad weather" onFlip={(v) => run(() => setSurge(u, v), null)} /></div>
       </div>

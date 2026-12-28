@@ -326,13 +326,13 @@ export interface Floor {
   gives: [string, string, string];
 }
 export const FLOORS: Floor[] = [
-  { id: 'finance', name: 'Finance', icon: 'chart-donut', note: 'Where the money is counted.', cost: [40e3, 160e3, 600e3], run: [1500, 3800, 9000], gives: ['Better loans and a finance chief', 'Interest on spare cash, 6 % less tax', 'Cheapest credit in the city'] },
+  { id: 'finance', name: 'Finance', icon: 'chart-donut', note: 'Where the money is counted.', cost: [40e3, 160e3, 600e3], run: [1500, 3800, 9000], gives: ['Better loans and a finance chief', 'Interest on spare cash, 6 % less tax', 'Cheapest credit in the city'] },
   { id: 'people', name: 'People', icon: 'users-three', note: 'Hiring, training, staying.', cost: [35e3, 140e3, 480e3], run: [1300, 3400, 8000], gives: ['Better candidates, training for all staff', 'Skills rise twice as fast', 'Almost nobody quits'] },
-  { id: 'marketing', name: 'Marketing', icon: 'megaphone', note: 'The name on everything.', cost: [45e3, 190e3, 700e3], run: [1500, 4000, 10e3], gives: ['City-wide campaigns', 'Campaigns work 30 % better', 'A brand people know by its colour'] },
-  { id: 'lab', name: 'Product lab', icon: 'lightbulb', note: 'New ideas, tested on staff first.', cost: [60e3, 240e3, 900e3], run: [1800, 4600, 12e3], gives: ['Develop new products', 'Projects finish 30 % faster', 'Unlocks the biggest ideas'] },
-  { id: 'ops', name: 'Operations', icon: 'gear-six', note: 'Buying well, running smoothly.', cost: [50e3, 210e3, 800e3], run: [1700, 4400, 11e3], gives: ['Goods cost 4 % less', 'Goods cost 8 % less, slower wear', 'Goods cost 12 % less'] },
+  { id: 'marketing', name: 'Marketing', icon: 'megaphone', note: 'The name on everything.', cost: [45e3, 190e3, 700e3], run: [1500, 4000, 10e3], gives: ['City-wide campaigns', 'Campaigns work 30 % better', 'A brand people know by its colour'] },
+  { id: 'lab', name: 'Product lab', icon: 'lightbulb', note: 'New ideas, tested on staff first.', cost: [60e3, 240e3, 900e3], run: [1800, 4600, 12e3], gives: ['Develop new products', 'Projects finish 30 % faster', 'Unlocks the biggest ideas'] },
+  { id: 'ops', name: 'Operations', icon: 'gear-six', note: 'Buying well, running smoothly.', cost: [50e3, 210e3, 800e3], run: [1700, 4400, 11e3], gives: ['Goods cost 4 % less', 'Goods cost 8 % less, slower wear', 'Goods cost 12 % less'] },
   { id: 'exec', name: 'Executive floor', icon: 'crown-simple', note: 'The room with the view.', cost: [120e3, 420e3, 1.5e6], run: [2600, 6200, 15e3], gives: ['Hire executives, prepare a listing', 'Better executives apply', 'Star executives apply'] },
-  { id: 'deals', name: 'Deal room', icon: 'handshake', note: 'Buying what you cannot build.', cost: [150e3, 520e3, 1.8e6], run: [2800, 7000, 17e3], gives: ['The company itself can make takeover offers', 'Owners ask for 6 % less', 'Owners ask for 12 % less'] },
+  { id: 'deals', name: 'Deal room', icon: 'handshake', note: 'Buying what you cannot build.', cost: [150e3, 520e3, 1.8e6], run: [2800, 7000, 17e3], gives: ['The company itself can make takeover offers', 'Owners ask for 6 % less', 'Owners ask for 12 % less'] },
 ];
 export const FLOOR = Object.fromEntries(FLOORS.map((f) => [f.id, f]));
 export interface Campaign {
@@ -361,26 +361,26 @@ export interface Lab {
 }
 export const LABS: Lab[] = [
   { id: 'matcha', ind: 'coffee', name: 'Matcha bar', cost: 24e3, weeks: 5, floor: 1, note: 'New drink that students love', icon: 'leaf' },
-  { id: 'app', ind: 'coffee', name: 'Order-ahead app', cost: 60e3, weeks: 9, floor: 1, note: 'Queues move 12 % faster', icon: 'hand-tap' },
+  { id: 'app', ind: 'coffee', name: 'Order-ahead app', cost: 60e3, weeks: 9, floor: 1, note: 'Queues move 12 % faster', icon: 'hand-tap' },
   { id: 'brunch', ind: 'coffee', name: 'Brunch kitchen', cost: 48e3, weeks: 7, floor: 1, note: 'New dish with a big bill', icon: 'chef-hat' },
   { id: 'pour', ind: 'coffee', name: 'Single-origin bar', cost: 42e3, weeks: 7, floor: 1, note: 'New drink for people who care', icon: 'drop' },
-  { id: 'roast', ind: 'coffee', name: 'Own roastery', cost: 180e3, weeks: 14, floor: 2, note: 'Product +0.4 stars, beans 10 % cheaper', icon: 'flame' },
+  { id: 'roast', ind: 'coffee', name: 'Own roastery', cost: 180e3, weeks: 14, floor: 2, note: 'Product +0.4 stars, beans 10 % cheaper', icon: 'flame' },
   { id: 'recipe', ind: 'coffee', name: 'Signature recipes', cost: 420e3, weeks: 18, floor: 3, note: 'Product +0.5 stars', icon: 'star' },
   { id: 'direct', ind: 'hotel', name: 'Own booking site', cost: 70e3, weeks: 8, floor: 1, note: 'Commission falls by a third', icon: 'globe' },
   { id: 'sleep', ind: 'hotel', name: 'Better beds', cost: 90e3, weeks: 9, floor: 1, note: 'Rooms +0.4 stars', icon: 'bed' },
-  { id: 'checkin', ind: 'hotel', name: 'Phone check-in', cost: 110e3, weeks: 10, floor: 1, note: 'Needs 10 % fewer staff', icon: 'key-return' },
+  { id: 'checkin', ind: 'hotel', name: 'Phone check-in', cost: 110e3, weeks: 10, floor: 1, note: 'Needs 10 % fewer staff', icon: 'key-return' },
   { id: 'club', ind: 'hotel', name: 'Jazz club concept', cost: 80e3, weeks: 8, floor: 1, note: 'New amenity that earns at night', icon: 'music-notes' },
   { id: 'energy', ind: 'hotel', name: 'Green buildings', cost: 260e3, weeks: 14, floor: 2, note: 'Running costs fall by a quarter', icon: 'plant' },
-  { id: 'yield', ind: 'hotel', name: 'Rate engine', cost: 480e3, weeks: 18, floor: 3, note: 'Rooms earn 6 % more', icon: 'chart-line-up' },
-  { id: 'dispatch', ind: 'taxi', name: 'Smart dispatch', cost: 65e3, weeks: 8, floor: 1, note: 'Every car makes 10 % more trips', icon: 'path' },
-  { id: 'ride', ind: 'taxi', name: 'Ride app', cost: 95e3, weeks: 10, floor: 1, note: 'Riders +10 %', icon: 'hand-tap' },
-  { id: 'charge', ind: 'taxi', name: 'Fast chargers', cost: 120e3, weeks: 10, floor: 1, note: 'Electric cars make 12 % more trips', icon: 'charging-station' },
+  { id: 'yield', ind: 'hotel', name: 'Rate engine', cost: 480e3, weeks: 18, floor: 3, note: 'Rooms earn 6 % more', icon: 'chart-line-up' },
+  { id: 'dispatch', ind: 'taxi', name: 'Smart dispatch', cost: 65e3, weeks: 8, floor: 1, note: 'Every car makes 10 % more trips', icon: 'path' },
+  { id: 'ride', ind: 'taxi', name: 'Ride app', cost: 95e3, weeks: 10, floor: 1, note: 'Riders +10 %', icon: 'hand-tap' },
+  { id: 'charge', ind: 'taxi', name: 'Fast chargers', cost: 120e3, weeks: 10, floor: 1, note: 'Electric cars make 12 % more trips', icon: 'charging-station' },
   { id: 'ads', ind: 'taxi', name: 'Rooftop screens', cost: 90e3, weeks: 8, floor: 2, note: 'Each car earns $85 a week from ads', icon: 'sun-horizon' },
   { id: 'robo', ind: 'taxi', name: 'Driverless permit', cost: 1.4e6, weeks: 26, floor: 3, note: 'Buy driverless pods', icon: 'robot' },
-  { id: 'turn', ind: 'airline', name: 'Faster turnarounds', cost: 280e3, weeks: 9, floor: 1, note: 'Each aircraft flies 8 % more', icon: 'timer' },
+  { id: 'turn', ind: 'airline', name: 'Faster turnarounds', cost: 280e3, weeks: 9, floor: 1, note: 'Each aircraft flies 8 % more', icon: 'timer' },
   { id: 'wifi', ind: 'airline', name: 'Free wifi', cost: 420e3, weeks: 10, floor: 1, note: 'Cabin +0.4 stars', icon: 'wifi-high' },
-  { id: 'slim', ind: 'airline', name: 'Slimmer seats', cost: 600e3, weeks: 12, floor: 2, note: '6 % more seats', icon: 'armchair' },
-  { id: 'wing', ind: 'airline', name: 'New wing tips', cost: 900e3, weeks: 14, floor: 2, note: '6 % less fuel', icon: 'airplane' },
-  { id: 'alliance', ind: 'airline', name: 'Airline alliance', cost: 3e6, weeks: 20, floor: 3, note: 'Demand +12 % on every route', icon: 'globe-hemisphere-west' },
+  { id: 'slim', ind: 'airline', name: 'Slimmer seats', cost: 600e3, weeks: 12, floor: 2, note: '6 % more seats', icon: 'armchair' },
+  { id: 'wing', ind: 'airline', name: 'New wing tips', cost: 900e3, weeks: 14, floor: 2, note: '6 % less fuel', icon: 'airplane' },
+  { id: 'alliance', ind: 'airline', name: 'Airline alliance', cost: 3e6, weeks: 20, floor: 3, note: 'Demand +12 % on every route', icon: 'globe-hemisphere-west' },
 ];
 export const LAB = Object.fromEntries(LABS.map((l) => [l.id, l]));

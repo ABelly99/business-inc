@@ -195,7 +195,7 @@ function Plan({ c, site, kind, cos, setCo }: { c: Company; site: string; kind: I
             </div>
             <p class="t13 dim">Every car needs a city licence for {money(g.eco.permit)}. Licences can be sold again.</p>
             <div class="panel">
-              <Dial name="Fare" value={`${Math.round(u.cfg.fare * 100)} % of the usual`} label="Fare" v={u.cfg.fare} min={0.7} max={1.7} step={0.02} marks={[1]} onInput={(v) => change((n) => { if (n.kind === 'taxi') n.cfg.fare = v; })} note={`About ${money(18 * u.cfg.fare)} for a ride through Midtown. Rides in better cars cost more.`} />
+              <Dial name="Fare" value={`${Math.round(u.cfg.fare * 100)} % of the usual`} label="Fare" v={u.cfg.fare} min={0.7} max={1.7} step={0.02} marks={[1]} onInput={(v) => change((n) => { if (n.kind === 'taxi') n.cfg.fare = v; })} note={`About ${money(18 * u.cfg.fare)} for a ride through Midtown. Rides in better cars cost more.`} />
             </div>
           </>
         )}

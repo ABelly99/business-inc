@@ -112,7 +112,7 @@ export interface SegResult {
 }
 export interface Driver {
   label: string;
-  /** effect on demand, 0.1 = +10 % */
+  /** effect on demand, 0.1 = +10 % */
   v: number;
 }
 export interface Costs {

@@ -276,3 +276,117 @@
 .scene { background: repeating-linear-gradient(90deg, var(--room-deep) 0 26px, color-mix(in oklab, var(--room-deep), var(--room-high) 26%) 26px 52px); }
 .tipup { position: absolute; z-index: 2; transform: translate(-50%, 0); font-weight: 800; font-size: var(--t-15); font-variant-numeric: tabular-nums; color: var(--mint-300, var(--good)); text-shadow: 0 1px 3px rgb(0 0 0 / 0.7); animation: tipup 1.4s cubic-bezier(0.2, 0.7, 0.4, 1) forwards; pointer-events: none; }
 @keyframes tipup { from { opacity: 0; transform: translate(-50%, 6px) scale(0.7); } 18% { opacity: 1; transform: translate(-50%, -8px) scale(1.06); } 70% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -46px); } }
+
+/* ---------- companies and owners ---------- */
+.crowd { display: grid; place-items: center; flex: none; border-radius: 50%; background: var(--raise-2); color: var(--text-2); }
+.swatch { flex: none; width: 10px; height: 10px; margin-right: -4px; border-radius: 2px; }
+.payers { display: flex; gap: 8px; overflow-x: auto; margin: 0 -14px; padding: 2px 14px 4px; scrollbar-width: none; scroll-padding: 14px; }
+.payers::-webkit-scrollbar { display: none; }
+.payer { flex: none; display: flex; align-items: center; gap: 9px; max-width: 190px; min-height: 52px; padding: 8px 13px 8px 9px; border-radius: var(--r-panel); background: var(--well); box-shadow: inset 0 0 0 1px var(--line-soft); font-size: var(--t-14); transition: background 0.15s, box-shadow 0.15s; }
+.payer > :last-child { min-width: 0; }
+.payer > span > b, .payer > span > span { display: block; }
+.payer[aria-checked='true'] { background: var(--raise-2); box-shadow: inset 0 0 0 2px var(--accent); }
+.payer.no { opacity: 0.62; }
+.stmt { width: 100%; border-collapse: collapse; font-size: var(--t-14); font-variant-numeric: tabular-nums; }
+.stmt th { padding: 0 0 6px 12px; text-align: right; font-size: var(--t-12); font-weight: 600; color: var(--text-3); white-space: nowrap; }
+.stmt td { padding: 5px 0 5px 12px; text-align: right; font-weight: 600; white-space: nowrap; }
+.stmt td:first-child { padding-left: 0; text-align: left; font-weight: 450; color: var(--text-2); white-space: normal; }
+.stmt .sum td { border-top: 1px solid var(--line); font-weight: 750; padding-block: 7px; }
+.stmt .sum td:first-child { color: var(--text); }
+.stmt .sub td { color: var(--text-3); font-size: var(--t-13); }
+.stmt .sub td:first-child { padding-left: 12px; }
+
+/* ---------- head office: the lift ---------- */
+.lift { display: grid; grid-template-columns: repeat(8, 1fr); padding: 10px 7px 8px; background: linear-gradient(var(--room-high), color-mix(in oklab, var(--room-high), var(--room) 70%)); box-shadow: inset 0 1px 0 var(--line), 0 1px 0 var(--line-soft); }
+.lift button { display: grid; justify-items: center; gap: 6px; }
+.lift .key { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--room-deep); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--line), 0 2px 0 rgb(0 0 0 / 0.34); transition: transform 0.09s, box-shadow 0.16s, background 0.16s, color 0.16s; }
+.lift button:active .key { transform: translateY(2px); box-shadow: inset 0 0 0 1.5px var(--line); }
+.lift .none .key { color: var(--text-3); background: none; }
+.lift [aria-checked='true'] .key { background: var(--brass); color: var(--brass-ink); box-shadow: 0 0 0 3px color-mix(in oklab, var(--brass), transparent 66%), 0 2px 0 var(--brass-700); }
+.lamps { display: flex; gap: 3px; height: 5px; }
+.lamps i { width: 5px; height: 5px; border-radius: 50%; background: var(--raise-2); }
+.lamps i.on { background: var(--good); }
+.tiers { display: grid; }
+.tiers li { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; position: relative; color: var(--text-2); }
+.tiers li + li { box-shadow: 0 -1px 0 var(--line-soft); }
+.tiers .lamp { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; font-size: var(--t-13); font-weight: 750; box-shadow: inset 0 0 0 1.5px var(--line); }
+.tiers .on { color: var(--text); }
+.tiers .on .lamp { background: var(--good); color: var(--room-deep); box-shadow: none; }
+.tiers .soon .lamp { box-shadow: inset 0 0 0 2px var(--gold); color: var(--gold); }
+.tiers .right { flex: none; }
+.tiers .right > * { display: block; }
+.need { display: grid; justify-items: center; gap: 7px; padding: 22px 20px 20px; text-align: center; }
+.need .btn { margin-top: 6px; }
+.seat { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--raise); color: var(--gold); }
+.idea { display: flex; align-items: center; gap: 12px; }
+.idea.shut .seat { color: var(--text-3); }
+.quick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin-top: 4px; }
+.quick button { min-height: 36px; text-align: center; border-radius: var(--r-btn); background: var(--raise); font-size: var(--t-14); font-weight: 700; }
+.quick button:active { background: var(--raise-2); }
+.quick button.on { background: var(--raise-2); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.quick button:disabled { opacity: 0.4; }
+.tape { overflow: hidden; padding: 8px 0; background: var(--room-deep); box-shadow: 0 1px 0 var(--line-soft); font-size: var(--t-13); font-variant-numeric: tabular-nums; }
+.tape > div { display: flex; width: max-content; animation: tape 60s linear infinite; }
+.tape > div > span { display: flex; }
+.tape > div > span > span { margin-right: 22px; color: var(--text-2); white-space: nowrap; }
+.tape b { color: var(--text); }
+.tape i { font-style: normal; font-weight: 650; }
+@keyframes tape { to { transform: translateX(-50%); } }
+.checks { display: grid; gap: 7px; }
+.checks li { display: flex; align-items: center; gap: 10px; font-size: var(--t-14); }
+.checks .lamp { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line); }
+.checks .ok .lamp { background: var(--good); color: var(--room-deep); box-shadow: none; }
+
+/* ---------- the family tree of companies ---------- */
+.node { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 52px; padding: 7px 12px 7px 8px; border-radius: var(--r-btn); background: var(--well); }
+button.node:active { background: var(--well-2); }
+.node .grow > *, .node .right > * { display: block; }
+.node .right { flex: none; }
+.node.root { padding: 10px 14px 10px 10px; border-radius: var(--r-panel); background: var(--raise); box-shadow: inset 0 0 0 1px var(--line); }
+.tree { display: grid; gap: 8px; padding: 8px 0 0 25px; }
+.tree .tree { padding-left: 18px; }
+.tree li { position: relative; }
+.tree li::before, .tree li::after { content: ''; position: absolute; left: -12px; border: 0 dashed var(--text-3); }
+.tree li::before { top: -8px; bottom: 0; border-left-width: 1.5px; }
+.tree li:last-child::before { bottom: auto; height: 27px; border-bottom-left-radius: 7px; border-bottom-width: 1.5px; width: 12px; }
+.tree li:not(:last-child)::after { top: 26px; width: 12px; border-top-width: 1.5px; }
+.tree li.own::before, .tree li.own::after { border-style: solid; border-color: var(--accent); border-width: 0; }
+.tree li.own::before { border-left-width: 2.5px; }
+.tree li.own:last-child::before { border-bottom-width: 2.5px; }
+.tree li.own:not(:last-child)::after { border-top-width: 2.5px; }
+.legend .ln { width: 20px; height: 0; border-top: 1.5px dashed var(--text-3); border-radius: 0; vertical-align: 4px; }
+.legend .ln.own { border-top: 2.5px solid var(--accent); }
+.rank { position: relative; }
+.rank + .rank::before { content: ''; position: absolute; z-index: 1; top: 0; left: 12px; right: 12px; height: 1px; background: var(--line-soft); }
+.rank .nr { flex: none; width: 24px; text-align: right; color: var(--text-3); font-size: var(--t-14); }
+.rank > .nr { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); }
+.rank > .nr + .li { padding-left: 46px; }
+.rank.me { background: color-mix(in oklab, var(--accent), transparent 86%); }
+.rank.me .nr { color: var(--accent); }
+.rank .li:disabled { opacity: 1; }
+
+/* ---------- private life and career ---------- */
+.card.house { padding: 12px 0; width: 146px; gap: 3px; }
+.card.house > .t13 { padding: 4px 10px 0; }
+.thing { display: grid; gap: 2px; align-content: start; padding: 0 12px 12px; border-radius: var(--r-panel); background: var(--well); box-shadow: inset 0 0 0 1px var(--line-soft); line-height: 1.2; transition: transform 0.1s; }
+.thing:active { transform: scale(0.97); }
+.thing .art { height: 112px; margin: 0 -12px 8px; background: center 60% / 124px no-repeat; }
+.thing.own { background: var(--raise); }
+.thing b { font-size: var(--t-14); }
+.showcase { height: 230px; margin: 0 -14px; background: center / 230px no-repeat, radial-gradient(circle at 50% 62%, var(--room-high), transparent 64%); }
+.showcase.wide { background: center / cover no-repeat; }
+.gift { display: block; width: 100%; border-radius: var(--r-panel); overflow: hidden; background: var(--well); box-shadow: inset 0 0 0 1px var(--line-soft); transition: transform 0.1s; }
+.gift:active { transform: scale(0.985); }
+.gift .art { display: block; height: 150px; background: center / cover no-repeat var(--room-high); }
+.gift .cap { display: flex; align-items: center; gap: 12px; padding: 11px 14px 13px; }
+.gift .cap .grow > * { display: block; }
+.ticketrow { display: flex; align-items: center; gap: 13px; padding: 10px 14px 11px 10px; background: var(--ivory-50); color: var(--on-light); border-radius: 5px; box-shadow: 0 2px 8px rgb(0 0 0 / 0.26); mask: radial-gradient(circle 6px at 0 50%, transparent 5.5px, #000 6px) left / 51% 100% no-repeat, radial-gradient(circle 6px at 100% 50%, transparent 5.5px, #000 6px) right / 51% 100% no-repeat; }
+.ticketrow .grow > * { display: block; }
+.ticketrow .t12, .ticketrow .t13 { color: #6a5f50; }
+.ticketrow .stub { flex: none; width: 50px; height: 50px; margin-left: 4px; display: grid; place-items: center; border-radius: 5px; background: var(--brass-400); color: var(--brass-ink); }
+.ticketrow .meter { height: 6px; margin-top: 7px; border-radius: 3px; background: rgb(0 0 0 / 0.12); overflow: hidden; }
+.ticketrow .meter i { display: block; height: 100%; border-radius: 3px; background: var(--brass-500); }
+.ticketrow .pts { flex: none; font-weight: 800; color: var(--brass-700); }
+.stamps { display: flex; flex-wrap: wrap; gap: 6px; }
+.stamps span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 7px; border-radius: var(--r-chip); background: var(--raise); font-size: var(--t-13); font-weight: 600; }
+.stamps svg { color: var(--gold); }

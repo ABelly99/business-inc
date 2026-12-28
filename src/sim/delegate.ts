@@ -346,12 +346,13 @@ export function staffWork(g: Game, c: Company) {
     c.payout = clamp({ growth: 0.1, balanced: 0.3, profit: 0.6 }[stance], 0, 0.9);
   }
 }
+export const labWeeks = (g: Game, c: Company, l: { weeks: number }) => Math.max(2, Math.round(l.weeks * (floor(c, 'lab') >= 2 ? 0.7 : 1) * (groupPerk(g, c, 'tech') ? 0.7 : 1)));
 export function startLab(g: Game, c: Company, id: string): string | null {
   const l = LABS.find((x) => x.id === id);
   if (!l || c.hq.lab) return 'The lab is busy';
   if (l.cost > c.books.cash) return 'Not enough cash';
   book.expense(c, 'hq', l.cost);
-  const w = Math.max(2, Math.round(l.weeks * (floor(c, 'lab') >= 2 ? 0.7 : 1) * (groupPerk(g, c, 'tech') ? 0.7 : 1)));
+  const w = labWeeks(g, c, l);
   c.hq.lab = { id, left: w, total: w };
   return null;
 }

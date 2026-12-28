@@ -6,7 +6,7 @@ import { calm } from '../../app/state';
 import { type Sfx, sfx } from '../../audio/sound';
 import { inkOn } from '../../city/atlas';
 import { GLYPHS, type Glyph } from '../../data/glyphs';
-import { money, pct } from '../../sim/say';
+import { cents, money, pct } from '../../sim/say';
 
 export type Kids = ComponentChildren;
 export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(' ');
@@ -73,8 +73,8 @@ export function IconBtn({ n, label, onClick, dot, bare, s = 22, id }: { n: Glyph
   );
 }
 
-type Fmt = 'money' | 'full' | 'int' | 'pct';
-const show = (v: number, f: Fmt) => (f === 'money' ? money(v) : f === 'full' ? money(v, true) : f === 'pct' ? pct(v) : Math.round(v).toLocaleString('en-US'));
+type Fmt = 'money' | 'full' | 'int' | 'pct' | 'cents';
+const show = (v: number, f: Fmt) => (f === 'money' ? money(v) : f === 'cents' ? cents(v) : f === 'full' ? money(v, true) : f === 'pct' ? pct(v) : Math.round(v).toLocaleString('en-US'));
 /** A number that counts to its new value. `from` lets it start somewhere else the first time. */
 export function Num({ v, f = 'money', from, ms = 620, tick, class: k, delay = 0 }: { v: number; f?: Fmt; from?: number; ms?: number; tick?: boolean; class?: string; delay?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -109,7 +109,7 @@ export function Num({ v, f = 'money', from, ms = 620, tick, class: k, delay = 0 
 }
 export function Delta({ v, f = 'money', flip, zero = 'no change' }: { v: number; f?: Fmt; flip?: boolean; zero?: string }) {
   const s = show(Math.abs(v), f);
-  if (!Number.isFinite(v) || /^[−-]?\$?0( %)?$/.test(s)) return <span class="dim3">{zero}</span>;
+  if (!Number.isFinite(v) || /^[−-]?\$?0(\s%)?$/.test(s)) return <span class="dim3">{zero}</span>;
   const good = flip ? v < 0 : v > 0;
   return (
     <span class={cx('num', good ? 'good' : 'bad')} style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
@@ -229,7 +229,7 @@ export function Levels({ v, onPick, label }: { v: number; onPick: (l: 0 | 1 | 2 
             onPick(l);
           }}
         >
-          <i />
+          {l ? <i /> : <span>Off</span>}
         </button>
       ))}
     </div>

@@ -11,7 +11,7 @@ export interface Trait {
   stay: number;
 }
 export const TRAITS: Record<string, Trait> = {
-  thrifty: { name: 'Penny-wise', note: 'Goods cost 4 % less', fx: { goods: 0.04 }, stay: 0 },
+  thrifty: { name: 'Penny-wise', note: 'Goods cost 4 % less', fx: { goods: 0.04 }, stay: 0 },
   host: { name: 'Born host', note: 'Better service', fx: { service: 0.35 }, stay: 0 },
   exact: { name: 'Perfectionist', note: 'Better product', fx: { product: 0.35 }, stay: -0.05 },
   loud: { name: 'Talks to everyone', note: 'More people know the place', fx: { aw: 0.07 }, stay: 0 },

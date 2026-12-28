@@ -12,7 +12,7 @@ import type { Weather } from '../../sim/types';
 import { city, type Lens, lens as setLens, troubled } from '../../app/city';
 import { buzz } from '../../app/haptics';
 import { busy, focusOf, moments, myUnits, playWeek, rush, rushWeeks } from '../../app/play';
-import { back, bump, layers, room, sheet, useGame } from '../../app/state';
+import { back, bump, layers, room, sheet, toMap, useGame } from '../../app/state';
 import { signal } from '@preact/signals';
 import { Bar, Btn, cx, Delta, H, Icon, Li, Logo, Num, Ring } from '../kit/base';
 import { Face } from '../kit/face';
@@ -22,6 +22,12 @@ import { Line } from '../kit/charts';
 const SKY: Record<Weather, Glyph> = { clear: 'sun', cloud: 'cloud-sun', rain: 'cloud-rain', snow: 'cloud-snow' };
 const SKY_NAME: Record<Weather, string> = { clear: 'Clear', cloud: 'Cloudy', rain: 'Rain', snow: 'Snow' };
 export const lens = signal<Lens>('all');
+/** Back to the map, showing only one kind of address. */
+export function look(l: Lens) {
+  toMap();
+  lens.value = l;
+  setLens(l);
+}
 
 export function Hud() {
   const g = useGame();

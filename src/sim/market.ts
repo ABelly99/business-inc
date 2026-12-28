@@ -5,6 +5,7 @@ import { floor } from './eval';
 import { bossOf, live, MARKET, stake, wouldLoop, YOU, yours } from './own';
 import { makePerson } from './people';
 import { clamp, gauss, rnd } from './rng';
+import { money } from './say';
 import type { Company, Game, Sector, Unit } from './types';
 
 // ---------- value ----------
@@ -246,12 +247,15 @@ export interface TenderResult {
   cost: number;
   msg: string;
 }
+/** One of your companies needs a deal room before it can bid for others. You can always bid yourself. */
+export const canBid = (g: Game, who: string) => who === YOU || !yours(g, who) || floor(g.cos[who], 'deals') > 0 || !!g.cos[who].ext;
 /** Offer to every shareholder at once. Only goes through when the buyer ends up with a majority. */
 export function tender(g: Game, hunter: string, id: string, premium: number): TenderResult {
   const c = g.cos[id];
   const none = (msg: string): TenderResult => ({ ok: false, got: 0, share: 0, cost: 0, msg });
   if (!c || c.dead) return none('This company no longer exists');
   if (g.cos[hunter] && wouldLoop(g, hunter, id)) return none('A company cannot buy its own owner');
+  if (!canBid(g, hunter)) return none(`${g.cos[hunter].name} needs a deal room first`);
   const price = perShare(g, c) * (1 + premium);
   const votes = tenderVotes(g, hunter, c, premium).map((v) => (v.id === MARKET ? { ...v, yes: clamp(v.yes + gauss(g) * 0.05, 0, 0.97) } : v));
   const want = votes.reduce((t, v) => t + v.n * v.yes, 0);
@@ -273,7 +277,7 @@ export function tender(g: Game, hunter: string, id: string, premium: number): Te
     setPrice(g, c);
   }
   checkControl(g, c);
-  return { ok: true, got: want, share: stake(c, hunter), cost, msg: `${holderName(g, hunter)} now holds ${Math.round(stake(c, hunter) * 100)} % of ${c.name}.` };
+  return { ok: true, got: want, share: stake(c, hunter), cost, msg: `${holderName(g, hunter)} now holds ${Math.round(stake(c, hunter) * 100)} % of ${c.name}.` };
 }
 export const bidWait = (g: Game, id: string) => Math.max(0, (g.flags[`bid_${id}`] ?? -99) + 6 - g.week);
 
@@ -289,6 +293,7 @@ export function askPrice(g: Game, hunter: string, c: Company, holder: string): n
 export function offerPrivate(g: Game, hunter: string, id: string, holder: string, amt: number): { ok: boolean; msg: string } {
   const c = g.cos[id];
   if (g.cos[hunter] && wouldLoop(g, hunter, id)) return { ok: false, msg: 'A company cannot buy its own owner' };
+  if (!canBid(g, hunter)) return { ok: false, msg: `${g.cos[hunter].name} needs a deal room first` };
   if (amt > purse(g, hunter)) return { ok: false, msg: 'Not enough cash' };
   const ask = askPrice(g, hunter, c, holder);
   const r = amt / ask;
@@ -351,6 +356,35 @@ export function inject(g: Game, who: string, c: Company, x: number): string | nu
   }
   return null;
 }
+/** Move the whole stake from one of your pockets to another. Your own shares can be handed to a company
+ *  of yours without any money: it becomes the parent, and you get new shares if you are not its only owner. */
+export function moveStake(g: Game, id: string, from: string, to: string): string | null {
+  const c = g.cos[id];
+  const n = c?.holders[from] ?? 0;
+  const own = (h: string) => h === YOU || yours(g, h);
+  if (!c || n <= 0 || from === to) return 'Nothing to move';
+  if (!own(from) || !own(to)) return 'You need the majority';
+  if (g.cos[to] && wouldLoop(g, to, id)) return 'A company cannot own its own owner';
+  const v = perShare(g, c) * n;
+  if (from !== YOU || to === YOU) {
+    if (v > purse(g, to)) return 'Not enough cash';
+    transfer(g, c, from, to, n, v / n);
+    return null;
+  }
+  const h = g.cos[to];
+  const only = Object.keys(h.holders).filter((x) => h.holders[x] > 0.5);
+  const fresh = only.length === 1 && only[0] === YOU ? 0 : v / perShare(g, h);
+  // paid with shares: the money goes in and out again in the books
+  book.issue(h, v);
+  book.stakeBuy(h, id, v);
+  g.you.cost[to] = (g.you.cost[to] ?? 0) + (g.you.cost[id] ?? 0);
+  delete g.you.cost[id];
+  delete c.holders[YOU];
+  c.holders[to] = (c.holders[to] ?? 0) + n;
+  h.shares += fresh;
+  h.holders[YOU] = (h.holders[YOU] ?? 0) + fresh;
+  return null;
+}
 /** Money that can leave the company without hurting it. */
 export function spare(c: Company): number {
   const week = Math.max(0, avg(c.wkRev, 6) - avg(c.wkOp, 6));
@@ -383,16 +417,32 @@ export interface IpoPlan {
   /** price compared with the bank's valuation */
   ask: number;
 }
-export function ipoBlock(g: Game, c: Company): string[] {
-  const out: string[] = [];
-  if (c.listed !== null) out.push('Already listed');
-  if (floor(c, 'exec') < 1) out.push('Needs an executive floor');
-  if (!c.hq.exec.cfo) out.push('Needs a finance chief');
-  const q = c.quarters.slice(-3);
-  if (q.length < 3 || q.some((x) => x.f.rev + x.f.extra <= 0 || netQ(x.f) <= 0)) out.push('Needs three quarters in a row with a profit');
-  if (fair(g, c) < 5e6) out.push('Needs a value of at least $5M');
-  return out;
+export interface IpoStep {
+  name: string;
+  /** the same as a sentence, for a button that does not work yet */
+  need: string;
+  ok: boolean;
+  now: string;
 }
+/** What the exchange wants to see before a company may be listed. */
+export function ipoSteps(g: Game, c: Company): IpoStep[] {
+  let run = 0;
+  for (let i = c.quarters.length - 1; i >= 0 && run < 3; i--, run++) {
+    const f = c.quarters[i].f;
+    if (f.rev + f.extra <= 0 || netQ(f) <= 0) break;
+  }
+  const v = fair(g, c);
+  const wait = Math.max(0, (g.flags[`ipo_${c.id}`] ?? -99) + 13 - g.week);
+  const cfo = c.hq.exec.cfo;
+  return [
+    { name: 'An executive floor', need: 'Needs an executive floor', ok: floor(c, 'exec') > 0, now: floor(c, 'exec') > 0 ? 'Built' : 'Missing' },
+    { name: 'A finance chief', need: 'Needs a finance chief', ok: !!cfo, now: cfo?.name ?? 'Nobody yet' },
+    { name: 'Three quarters in a row with a profit', need: 'Needs three quarters in a row with a profit', ok: run >= 3, now: `${run} of 3` },
+    { name: 'A value of $5M', need: 'Needs a value of at least $5M', ok: v >= 5e6, now: money(v) },
+    ...(wait ? [{ name: 'Investors who have calmed down', need: `Investors need ${wait} more weeks to forget the last try`, ok: false, now: `${wait} weeks` }] : []),
+  ];
+}
+export const ipoBlock = (g: Game, c: Company): string[] => (c.listed !== null ? ['Already listed'] : ipoSteps(g, c).filter((x) => !x.ok).map((x) => x.need));
 const netQ = (f: Company['wk']) => f.rev + f.extra - f.goods - f.wages - f.rent - f.promo - f.other - f.hq - f.interest - f.dep - f.tax;
 /** How many buyers per share the bank expects. Above 1 the listing is full. */
 export function ipoDemand(g: Game, c: Company, p: IpoPlan): number {
@@ -478,7 +528,7 @@ export function buyback(g: Game, c: Company, n: number): string | null {
 export function squeeze(g: Game, who: string, c: Company): string | null {
   const m = Object.keys(c.holders).filter((h) => h !== who && c.holders[h] > 0);
   const rest = m.reduce((t, h) => t + c.holders[h], 0);
-  if (stake(c, who) < 0.9) return 'You need 90 % first';
+  if (stake(c, who) < 0.9) return 'You need 90 % first';
   const price = perShare(g, c) * 1.05;
   if (rest * price > purse(g, who)) return 'Not enough cash';
   for (const h of m) transfer(g, c, h, who, c.holders[h], price);

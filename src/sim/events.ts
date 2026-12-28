@@ -105,7 +105,7 @@ export const EVENTS: Ev[] = [
       const u = one(g, undefined, (x) => x.kind === 'coffee' || x.kind === 'hotel');
       if (!u) return null;
       const x = r100(size(u) * 0.09);
-      return { from: 'City health department', role: 'Inspection', face: 31, title: 'An inspector comes on Thursday', body: `The visit at ${where(u)} is announced, which is kind. A deep clean would cost ${money(x)}.`, d: { u: u.id, x }, opts: [{ label: `Deep clean, ${money(x)}`, hint: 'A safe grade' }, { label: 'We are clean enough', hint: `Works more often in tidy places (${Math.round(u.cond * 100)} % condition)` }] };
+      return { from: 'City health department', role: 'Inspection', face: 31, title: 'An inspector comes on Thursday', body: `The visit at ${where(u)} is announced, which is kind. A deep clean would cost ${money(x)}.`, d: { u: u.id, x }, opts: [{ label: `Deep clean, ${money(x)}`, hint: 'A safe grade' }, { label: 'We are clean enough', hint: `Works more often in tidy places (${Math.round(u.cond * 100)} % condition)` }] };
     },
     pick: guard((g, { c, u }, i, d) => {
       if (!i) {
@@ -278,7 +278,7 @@ export const EVENTS: Ev[] = [
     make: (g) => {
       const u = one(g, 'taxi', (x) => x.kind === 'taxi' && (x.cfg.split < 0.42 || x.staff.morale < 0.55));
       if (!u || u.kind !== 'taxi') return null;
-      return { from: 'Your drivers', role: where(u), face: 72, title: 'We would like to talk about the split', body: `“${Math.round(u.cfg.split * 100)} % of the fare does not pay the rent. Give us four points more, or the cars stay in the yard on Friday.”`, d: { u: u.id }, opts: [{ label: 'Agree to four points', hint: 'Dearer every week, happy drivers' }, { label: `One-off bonus of ${money(carsOf(u) * 420)}`, hint: 'Peace for now' }, { label: 'Let them strike', hint: 'A lost week, maybe two' }], tone: 'bad' };
+      return { from: 'Your drivers', role: where(u), face: 72, title: 'We would like to talk about the split', body: `“${Math.round(u.cfg.split * 100)} % of the fare does not pay the rent. Give us four points more, or the cars stay in the yard on Friday.”`, d: { u: u.id }, opts: [{ label: 'Agree to four points', hint: 'Dearer every week, happy drivers' }, { label: `One-off bonus of ${money(carsOf(u) * 420)}`, hint: 'Peace for now' }, { label: 'Let them strike', hint: 'A lost week, maybe two' }], tone: 'bad' };
     },
     pick: guard((g, { c, u }, i) => {
       if (u.kind !== 'taxi') return gone;
@@ -411,7 +411,7 @@ export const EVENTS: Ev[] = [
       const c = mine(g).find((x) => (x.sector === 'airline' || x.sector === 'taxi') && x.units.some((u) => u.build <= 0));
       if (!c) return null;
       const w = avg(c.wkRev, 4) * 0.2;
-      return { from: 'Hudson Commercial Bank', role: 'Commodities desk', face: 25, title: 'Tankers are queueing', body: `Fuel stands at ${Math.round(g.eco.fuel * 100)} % of normal and our people expect more. You could buy ahead.`, d: { c: c.id, x: r100(w * 1.2) }, opts: [{ label: `Buy ahead for ${money(r100(w * 1.2))}`, hint: 'Energy 9 % cheaper for 20 weeks' }, { label: 'Buy as we go' }] };
+      return { from: 'Hudson Commercial Bank', role: 'Commodities desk', face: 25, title: 'Tankers are queueing', body: `Fuel stands at ${Math.round(g.eco.fuel * 100)} % of normal and our people expect more. You could buy ahead.`, d: { c: c.id, x: r100(w * 1.2) }, opts: [{ label: `Buy ahead for ${money(r100(w * 1.2))}`, hint: 'Energy 9 % cheaper for 20 weeks' }, { label: 'Buy as we go' }] };
     },
     pick: (g, d, i) => {
       const c = coOf(g, d);
@@ -467,7 +467,7 @@ export const EVENTS: Ev[] = [
       const u = one(g, undefined, (x) => (x.kind === 'coffee' || x.kind === 'taxi') && x.hist.length > 20);
       if (!u) return null;
       const x = r100(u.rent * 9);
-      return { from: fullName(g), role: `Landlord, ${where(u)}`, face: ri(g, 0, 1e6), title: 'My roof needs money', body: `“Pay me ${money(x)} today and your rent falls by 12 % for good. My brother says I am too kind.”`, d: { u: u.id, x }, opts: [{ label: `Pay ${money(x)}`, hint: `Saves ${money(u.rent * 0.12)} every week` }, { label: 'Keep the lease as it is' }] };
+      return { from: fullName(g), role: `Landlord, ${where(u)}`, face: ri(g, 0, 1e6), title: 'My roof needs money', body: `“Pay me ${money(x)} today and your rent falls by 12 % for good. My brother says I am too kind.”`, d: { u: u.id, x }, opts: [{ label: `Pay ${money(x)}`, hint: `Saves ${money(u.rent * 0.12)} every week` }, { label: 'Keep the lease as it is' }] };
     },
     pick: guard((g, { c, u }, i, d) => {
       void g;
@@ -650,7 +650,7 @@ export const EVENTS: Ev[] = [
       if (!c || c.units.filter((u) => u.build <= 0).length < 2) return null;
       const x = r100(avg(c.wk.goods ? [c.wk.goods] : c.units.map((u) => u.last?.cost.goods ?? 0), 99) * c.units.length * 1.1);
       if (x < 1500) return null;
-      return { from: 'Wholesaler', role: 'Hunts Point market', face: 57, title: 'My warehouse is too full', body: 'Pay up front for a pile of stock and I cut your prices until spring. Or summer. I have a lot of stock.', d: { c: c.id, x }, opts: [{ label: `Buy the pile, ${money(x)}`, hint: 'Goods 8 % cheaper for 18 weeks' }, { label: 'No room for it' }] };
+      return { from: 'Wholesaler', role: 'Hunts Point market', face: 57, title: 'My warehouse is too full', body: 'Pay up front for a pile of stock and I cut your prices until spring. Or summer. I have a lot of stock.', d: { c: c.id, x }, opts: [{ label: `Buy the pile, ${money(x)}`, hint: 'Goods 8 % cheaper for 18 weeks' }, { label: 'No room for it' }] };
     },
     pick: (g, d, i) => {
       const c = coOf(g, d);
@@ -711,7 +711,7 @@ export const EVENTS: Ev[] = [
       const p = pick(g, Object.values(g.people));
       const own = live(g).filter((c) => (c.holders[p.id] ?? 0) > 0)[0];
       if (!own) return null;
-      return { from: p.name, role: `Owns ${Math.round(stake(own, p.id) * 100)} % of ${own.name}`, face: p.face, title: 'Lunch?', body: `“I read about you in the Ledger. ${p.line.replace(/\.$/, '')}, they say about me. Let us compare notes.”`, d: { p: p.id }, opts: [{ label: 'Go and listen', hint: 'Costs an hour, warms the owner up' }, { label: 'Send your regrets' }] };
+      return { from: p.name, role: `Owns ${Math.round(stake(own, p.id) * 100)} % of ${own.name}`, face: p.face, title: 'Lunch?', body: `“I read about you in the Ledger. ${p.line.replace(/\.$/, '')}, they say about me. Let us compare notes.”`, d: { p: p.id }, opts: [{ label: 'Go and listen', hint: 'Costs an hour, warms the owner up' }, { label: 'Send your regrets' }] };
     },
     pick: (g, d, i) => {
       const p = g.people[d.p as string];
@@ -805,7 +805,7 @@ export const EVENTS: Ev[] = [
       const h = pick(g, b);
       const p = perShare(g, c) * rr(g, 1.28, 1.6);
       const n = c.holders[YOU] ?? 0;
-      return { from: h.name, role: 'Takeover offer', face: g.people[bossOf(g, h.id) ?? '']?.face ?? 44, title: `${h.name} wants ${c.name}`, body: `They offer ${money(p, true)} per share, ${Math.round((p / perShare(g, c) - 1) * 100)} % above the market. Your own shares would bring ${money(n * p)}.`, d: { c: c.id, b: h.id, p: Math.round(p * 100) / 100 }, opts: [{ label: `Sell your shares for ${money(n * p)}`, hint: 'The company leaves your hands' }, { label: 'Fight it', hint: 'Costs the company lawyers, holds if you own enough' }] };
+      return { from: h.name, role: 'Takeover offer', face: g.people[bossOf(g, h.id) ?? '']?.face ?? 44, title: `${h.name} wants ${c.name}`, body: `They offer ${money(p, true)} per share, ${Math.round((p / perShare(g, c) - 1) * 100)} % above the market. Your own shares would bring ${money(n * p)}.`, d: { c: c.id, b: h.id, p: Math.round(p * 100) / 100 }, opts: [{ label: `Sell your shares for ${money(n * p)}`, hint: 'The company leaves your hands' }, { label: 'Fight it', hint: 'Costs the company lawyers, holds if you own enough' }] };
     },
     pick: (g, d, i) => {
       const c = coOf(g, d);
@@ -900,7 +900,7 @@ export const EVENTS: Ev[] = [
       if (!c) return gone;
       if (!i) {
         const x = emergency(g, c);
-        return `The bank lends ${money(x)} at ${((g.eco.rate + 0.12) * 100).toFixed(1)} %. Expensive, but the lights stay on.`;
+        return `The bank lends ${money(x)} at ${((g.eco.rate + 0.12) * 100).toFixed(1)} %. Expensive, but the lights stay on.`;
       }
       if (i === 1) {
         const x = Math.min(g.you.cash, Math.round(Math.max(0, -c.books.cash) * 1.5 + 5000));

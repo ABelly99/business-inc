@@ -13,7 +13,7 @@ import { Dial } from '../kit/slider';
 import { Room } from '../kit/shell';
 
 export const alone = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
-const level = (v: number) => (v === 0 ? 'Off' : `${Math.round(v * 100)} %`);
+const level = (v: number) => (v === 0 ? 'Off' : `${Math.round(v * 100)} %`);
 /** How to put the game on the home screen, for phones that show it in a browser. */
 export function Install() {
   if (alone()) return null;

@@ -59,7 +59,7 @@ export const GOALS: Goal[] = [
   G('two', 'next', 'circles-three-plus', 'Run two kinds of business', 'They send customers to each other', 200, (g) => upTo(kinds(g).size, 2)),
   G('exec', 'next', 'users-four', 'Hire an executive', 'Somebody who thinks about the whole company', 180, (g) => (mine(g).some((c) => Object.keys(c.hq.exec).length) ? 1 : mine(g).some((c) => floor(c, 'exec')) ? 0.6 : 0.2), (g) => mine(g).some((c) => c.hq.site)),
   G('mil', 'next', 'sketch-logo', 'Be worth a million', 'On paper is fine', 200, (g) => logTo(worth(g), 5e4, 1e6)),
-  G('ten%', 'next', 'chart-pie-slice', 'Own 10 % of somebody else’s company', 'Buy shares until the owners notice', 220, (g) => upTo(Math.max(0, ...live(g).filter((c) => !c.log.some((l) => l.t === 'Founded by you')).map((c) => stake(c, YOU))), 0.1), (g) => g.week > 15),
+  G('ten%', 'next', 'chart-pie-slice', 'Own 10 % of somebody else’s company', 'Buy shares until the owners notice', 220, (g) => upTo(Math.max(0, ...live(g).filter((c) => !c.log.some((l) => l.t === 'Founded by you')).map((c) => stake(c, YOU))), 0.1), (g) => g.week > 15),
   G('tree', 'next', 'tree-structure', 'Let one company own another', 'You own the top, the top owns the rest', 240, (g) => (mine(g).some((c) => mine(g).some((d) => (d.holders[c.id] ?? 0) > d.shares * 0.5)) ? 1 : mine(g).length > 1 ? 0.5 : 0.1)),
   G('home', 'next', 'house-line', 'Move out of the studio', 'Goodbye, view of the wall', 180, (g) => (g.you.homes.length > 1 ? 1 : upTo(g.you.cash, 440e3) * 0.9)),
   G('three%', 'next', 'circles-three-plus', 'Run three kinds of business', '', 260, (g) => upTo(kinds(g).size, 3), (g) => kinds(g).size >= 2),

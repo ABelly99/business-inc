@@ -75,7 +75,7 @@ export function SiteSheet({ id = '' }: { id?: string }) {
       foot={<Btn size="big" wide icon="key" disabled={!free} onClick={() => room('open', id)}>{free ? `Plan a ${aUnit(kind)}` : `Reserved until ${dateOf(g.flags[`keep_${id}`]).short}`}</Btn>}
     >
       {star && <p class="panel tight goodish row t14"><Icon n="star" s={18} class="gold" />Ruth marked this address for you.</p>}
-      {deal(g, id) && <p class="panel tight goodish row t14"><Icon n="handshake" s={18} class="good" />Quick deal: 20 % less rent until {dateOf(g.flags[`deal_${id}`]).long}.</p>}
+      {deal(g, id) && <p class="panel tight goodish row t14"><Icon n="handshake" s={18} class="good" />Quick deal: 20 % less rent until {dateOf(g.flags[`deal_${id}`]).long}.</p>}
       <Facts items={facts} />
       <p class="dim t14">{a.blurb}</p>
       <AreaTraits site={id} />

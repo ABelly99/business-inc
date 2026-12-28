@@ -13,7 +13,7 @@ export function money(n: number, full = false): string {
   if (a < 999.5e6) return f(a / 1e6, 'M');
   return f(a / 1e9, 'B');
 }
-export const pct = (n: number, d = 0) => `${n < 0 ? '−' : ''}${Math.abs(n * 100).toFixed(d)} %`;
+export const pct = (n: number, d = 0) => `${n < 0 ? '−' : ''}${Math.abs(n * 100).toFixed(d)} %`;
 
 type Draft = Partial<Msg> & { title: string; body: string };
 const STAFFERS = ['Assistant', 'Front desk', 'Accounts', 'City hall', 'Hudson Commercial Bank'];
@@ -32,6 +32,11 @@ export function news(g: Game, sec: Headline['sec'], t: string, b: string, o: { c
   if (g.news.length > 48) g.news.pop();
 }
 export const someone = (g: Game) => ({ from: pick(g, STAFFERS), face: ri(g, 0, 1e6) });
+/** The letter has been opened. */
+export function readLetter(g: Game, id: string) {
+  const m = g.inbox.find((x) => x.id === id);
+  if (m) m.read = true;
+}
 /** Letters that still wait for an answer. */
 export const waiting = (g: Game) => g.inbox.filter((m) => m.opts && !m.done);
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];

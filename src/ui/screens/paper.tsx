@@ -4,7 +4,7 @@ import { city } from '../../app/city';
 import { back, useGame } from '../../app/state';
 import { sfx } from '../../audio/sound';
 import { SECTOR_NAMES } from '../../sim/data/world';
-import { dateOf, money, pct } from '../../sim/say';
+import { dateOf, cents, money, pct } from '../../sim/say';
 import type { Game, Headline } from '../../sim/types';
 import { cx, Empty, Icon } from '../kit/base';
 import { Room } from '../kit/shell';
@@ -93,7 +93,7 @@ function Quotes({ g }: { g: Game }) {
       <div>
         {l.map((c) => {
           const m = c.px[c.px.length - 1] / c.px[Math.max(0, c.px.length - 5)] - 1;
-          return <span key={c.id}><span>{c.name}</span><span>{money(c.price, true)}</span><span>{m >= 0 ? '+' : ''}{pct(m, 1)}</span></span>;
+          return <span key={c.id}><span>{c.name}</span><span>{cents(c.price)}</span><span>{m >= 0 ? '+' : ''}{pct(m, 1)}</span></span>;
         })}
       </div>
     </section>

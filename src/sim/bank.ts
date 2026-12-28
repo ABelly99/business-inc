@@ -17,7 +17,7 @@ export interface LoanKind {
 export const LOANS: LoanKind[] = [
   { id: 'work', name: 'Working capital', weeks: 52, spread: 0.03, note: 'One year. For a tight month or new stock.' },
   { id: 'grow', name: 'Expansion loan', weeks: 156, spread: 0.022, note: 'Three years. For the next locations.' },
-  { id: 'prop', name: 'Property loan', weeks: 520, spread: 0.012, note: 'Ten years. Up to 70 % of your land and hotels.' },
+  { id: 'prop', name: 'Property loan', weeks: 520, spread: 0.012, note: 'Ten years. Up to 70 % of your land and hotels.' },
 ];
 export function rateOf(g: Game, c: Company, k: LoanKind): number {
   const load = c.books.loans / Math.max(1, c.books.fixed + c.books.land + c.books.permits + Math.max(0, c.books.cash));

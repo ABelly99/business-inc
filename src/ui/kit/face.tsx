@@ -54,6 +54,11 @@ function lookOf(face: number, wear?: Wear): Look {
     ear: !masc && r() < 0.45, back: from(BACK, r()),
   };
 }
+/** Skin and hair of a face, for the small figure in the rooms. */
+export const tints = (face: number) => {
+  const l = lookOf(face);
+  return { skin: l.skin, hair: l.tint };
+};
 const shade = (c: number, k: number) => {
   const f = (s: number) => Math.max(0, Math.min(255, Math.round(((c >> s) & 255) * k)));
   return hex((f(16) << 16) | (f(8) << 8) | f(0));

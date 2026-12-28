@@ -413,7 +413,7 @@ export const ACTS: Act[] = [
   { id: 'shift', icon: 'hand-tap', name: { coffee: 'Work the counter', hotel: 'Stand at the front desk', taxi: 'Drive a shift', airline: 'Help at the gate' }, note: 'An extra pair of hands and better service this week' },
   { id: 'talk', icon: 'megaphone', name: { coffee: 'Hand out samples', hotel: 'Invite the neighbours', taxi: 'Give out your card', airline: 'Visit travel agents' }, note: 'More people know the place' },
   { id: 'train', icon: 'graduation-cap', name: { coffee: 'Train the team', hotel: 'Train the team', taxi: 'Train the drivers', airline: 'Train the crew' }, note: 'Skills and mood go up for good' },
-  { id: 'haggle', icon: 'handshake', name: { coffee: 'Haggle with suppliers', hotel: 'Haggle with the laundry', taxi: 'Haggle over fuel', airline: 'Haggle over catering' }, note: 'Goods cost 6 % less for some weeks' },
+  { id: 'haggle', icon: 'handshake', name: { coffee: 'Haggle with suppliers', hotel: 'Haggle with the laundry', taxi: 'Haggle over fuel', airline: 'Haggle over catering' }, note: 'Goods cost 6 % less for some weeks' },
   { id: 'tidy', icon: 'broom', name: { coffee: 'Paint and polish', hotel: 'Inspect every room', taxi: 'Wash the fleet', airline: 'Inspect the cabins' }, note: 'Better condition without a builder' },
 ];
 export function act(g: Game, u: Unit, id: string): Res {
@@ -458,7 +458,7 @@ export function meet(g: Game, what: 'press' | 'scout' | 'owner' | 'bank', c: Com
   const s = pick(g, can);
   g.flags[`deal_${s.id}`] = g.week + 5;
   g.flags[`eyes_${s.area}`] = g.week + 26;
-  return `The landlord of ${s.name} wants a quick deal: rent 20 % lower if you sign within five weeks. You also noted what the rivals nearby earn.`;
+  return `The landlord of ${s.name} wants a quick deal: rent 20 % lower if you sign within five weeks. You also noted what the rivals nearby earn.`;
 }
 
 // ---------- head office ----------

@@ -5,7 +5,7 @@ import { back, bump, now, room, useGame } from '../../app/state';
 import { buzz } from '../../app/haptics';
 import { sfx } from '../../audio/sound';
 import { answer } from '../../sim/events';
-import { dateOf } from '../../sim/say';
+import { dateOf, readLetter } from '../../sim/say';
 import type { Msg } from '../../sim/types';
 import { Btn, cx, Empty, Icon } from '../kit/base';
 import { Face } from '../kit/face';
@@ -43,7 +43,7 @@ export function LetterRoom({ id = '' }: { id?: string }) {
   const m = g.inbox.find((x) => x.id === id);
   useEffect(() => {
     if (m && !m.read && !open(m)) {
-      m.read = true;
+      readLetter(now(), id);
       bump();
     }
   }, [id]);

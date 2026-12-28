@@ -29,6 +29,7 @@
 .panel.badish { background: color-mix(in oklab, var(--coral-400), transparent 84%); }
 .panel.goodish { background: color-mix(in oklab, var(--mint-400), transparent 86%); }
 button.panel { display: block; width: 100%; transition: transform 0.09s, background 0.12s; }
+button.panel.row { display: flex; }
 button.panel:active { transform: scale(0.98); background: var(--well-2); }
 .h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 4px 2px 0; font-size: var(--t-14); font-weight: 750; color: var(--text); }
 .h small { font-size: var(--t-12); font-weight: 600; color: var(--text-3); }
@@ -52,13 +53,14 @@ button.li:active { background: var(--raise); }
 .seg button { min-height: 36px; padding: 4px 6px; border-radius: 6px; font-size: var(--t-13); font-weight: 650; text-align: center; color: var(--text-2); line-height: 1.12; transition: background 0.15s, color 0.15s; }
 .seg button[aria-checked='true'], .seg button[aria-selected='true'] { background: var(--room-high); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / 0.35), inset 0 1px 0 var(--line); }
 .seg.accent button[aria-checked='true'] { background: var(--accent); color: var(--accent-ink); }
-.lvl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-.lvl button { height: 40px; display: grid; align-content: end; padding-bottom: 6px; }
-.lvl button i { display: block; height: 8px; border-radius: 2px; background: var(--raise-2); transition: background 0.16s, height 0.2s var(--spring); }
-.lvl button.on i { background: var(--accent); height: 16px; }
-.lvl button.on:nth-child(3) i { height: 22px; }
-.lvl button.on:nth-child(4) i { height: 28px; }
-.lvl button:first-child i { height: 4px; }
+.lvl { display: grid; grid-template-columns: 1.15fr 1fr 1fr 1fr; gap: 4px; }
+.lvl button { height: 42px; display: grid; align-content: end; padding-bottom: 7px; }
+.lvl button i { display: block; height: 9px; border-radius: 2px; background: var(--raise-2); transition: background 0.16s; }
+.lvl button:nth-child(3) i { height: 17px; }
+.lvl button:nth-child(4) i { height: 26px; }
+.lvl button.on i { background: var(--accent); }
+.lvl button span { font-size: var(--t-12); font-weight: 650; line-height: 1; color: var(--text-3); text-align: center; }
+.lvl button.on span { color: var(--text); }
 
 /* ---------- slider ---------- */
 .sl { position: relative; height: 48px; touch-action: pan-y; cursor: pointer; border-radius: var(--r-btn); }
@@ -155,6 +157,7 @@ button.li:active { background: var(--raise); }
 .chart { position: relative; touch-action: pan-y; }
 .chart svg { width: 100%; overflow: visible; }
 .chart text { fill: var(--text-3); font-size: 11px; font-weight: 550; font-variant-numeric: tabular-nums; }
+.chart .halo { fill: var(--text-2); paint-order: stroke; stroke: var(--room); stroke-width: 3px; stroke-linejoin: round; }
 .chart .grid { stroke: var(--line-soft); stroke-width: 1; }
 .chart .zero { stroke: var(--line); stroke-width: 1; }
 .tip { position: absolute; z-index: 2; top: -4px; padding: 5px 9px; border-radius: 6px; background: var(--ivory-50); color: var(--on-light); font-size: var(--t-12); font-weight: 650; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; box-shadow: 0 3px 10px rgb(0 0 0 / 0.35); }

@@ -83,8 +83,8 @@ export interface ProjectDef {
   z: number;
 }
 export const PROJECTS: ProjectDef[] = [
-  { id: 'court', name: 'Basketball courts', price: 150e3, note: 'Four hoops and new lights on 135th Street.', gives: 'Harlem is 10 % busier for good', lift: { harlem: 0.1 }, area: 'harlem', x: 250, z: -522 },
-  { id: 'garden', name: 'Community garden', price: 400e3, note: 'Tomatoes where the parking lot was.', gives: 'The Lower East Side is 10 % busier for good', lift: { les: 0.1, evillage: 0.04 }, area: 'les', x: 250, z: 372 },
+  { id: 'court', name: 'Basketball courts', price: 150e3, note: 'Four hoops and new lights on 135th Street.', gives: 'Harlem is 10 % busier for good', lift: { harlem: 0.1 }, area: 'harlem', x: 250, z: -522 },
+  { id: 'garden', name: 'Community garden', price: 400e3, note: 'Tomatoes where the parking lot was.', gives: 'The Lower East Side is 10 % busier for good', lift: { les: 0.1, evillage: 0.04 }, area: 'les', x: 250, z: 372 },
   { id: 'music', name: 'Bandstand in the park', price: 1.2e6, note: 'Free concerts every Sunday.', gives: 'Both sides of the park are busier for good', lift: { uws: 0.08, ues: 0.05 }, area: 'uws', x: 148, z: -330 },
   { id: 'library', name: 'Reading rooms', price: 3.5e6, note: 'Six libraries stay open until ten.', gives: 'The Village and Harlem are busier for good', lift: { village: 0.08, evillage: 0.06, harlem: 0.05 }, area: 'village', x: 182, z: 276 },
   { id: 'ferry', name: 'Free harbour ferry', price: 12e6, note: 'A boat every fifteen minutes.', gives: 'Downtown and Brooklyn are busier for good', lift: { fidi: 0.09, dumbo: 0.09, willy: 0.07, lic: 0.05 }, area: 'fidi', x: 330, z: 586 },
@@ -107,16 +107,16 @@ export const PERKS: PerkDef[] = [
   { id: 'stamina', name: 'Early riser', note: 'Look after four locations yourself instead of two', tier: 1, icon: 'sun-horizon' },
   { id: 'time', name: 'Tidy calendar', note: 'One more free hour block every week', tier: 1, icon: 'calendar-blank' },
   { id: 'haggle', name: 'Haggler', note: 'Suppliers stay cheap for twice as long', tier: 1, icon: 'handshake' },
-  { id: 'builder', name: 'Handy friends', note: 'Interiors and buildings cost 12 % less', tier: 1, icon: 'hammer' },
+  { id: 'builder', name: 'Handy friends', note: 'Interiors and buildings cost 12 % less', tier: 1, icon: 'hammer' },
   { id: 'fast', name: 'Night shift builders', note: 'New locations open a third sooner', tier: 1, icon: 'timer' },
   { id: 'mentor', name: 'Good teacher', note: 'Your staff learn faster', tier: 1, icon: 'graduation-cap' },
   { id: 'numbers', name: 'Head for numbers', note: 'You see the fair value of every share', tier: 1, icon: 'calculator' },
   { id: 'nose', name: 'Nose for talent', note: 'You see the skills of applicants without an interview', tier: 1, icon: 'magnifying-glass' },
   { id: 'word', name: 'Word of mouth', note: 'New places are known from day one', tier: 1, icon: 'megaphone' },
-  { id: 'lease', name: 'Friend of landlords', note: 'New rents are 10 % lower', tier: 2, icon: 'key-return' },
+  { id: 'lease', name: 'Friend of landlords', note: 'New rents are 10 % lower', tier: 2, icon: 'key-return' },
   { id: 'banker', name: 'Banker’s trust', note: 'Borrow a third more', tier: 2, icon: 'bank' },
-  { id: 'cheap', name: 'Cheap money', note: 'Interest is 1 % lower', tier: 2, icon: 'percent' },
-  { id: 'charm', name: 'Charming', note: 'Owners ask for 8 % less', tier: 2, icon: 'smiley' },
+  { id: 'cheap', name: 'Cheap money', note: 'Interest is 1 % lower', tier: 2, icon: 'percent' },
+  { id: 'charm', name: 'Charming', note: 'Owners ask for 8 % less', tier: 2, icon: 'smiley' },
   { id: 'broker', name: 'Quiet broker', note: 'Large orders move prices half as much', tier: 2, icon: 'chart-line-up' },
   { id: 'loyal', name: 'People stay', note: 'Managers get restless much later', tier: 2, icon: 'heart' },
   { id: 'brand', name: 'Showman', note: 'Your companies become known faster', tier: 2, icon: 'star' },
@@ -126,9 +126,9 @@ export const PERKS: PerkDef[] = [
   { id: 'scout', name: 'Eyes everywhere', note: 'You see the numbers of every rival location', tier: 2, icon: 'eye' },
   { id: 'raider', name: 'Feared bidder', note: 'Shareholders accept a smaller premium', tier: 3, icon: 'sword' },
   { id: 'merge', name: 'Smooth merger', note: 'Mergers cost half and nobody forgets the name', tier: 3, icon: 'arrows-merge' },
-  { id: 'ipo', name: 'Star of the roadshow', note: 'Investors pay 12 % more when you list', tier: 3, icon: 'bell-ringing' },
+  { id: 'ipo', name: 'Star of the roadshow', note: 'Investors pay 12 % more when you list', tier: 3, icon: 'bell-ringing' },
   { id: 'boardroom', name: 'Master of the board', note: 'Boards accept most of your proposals', tier: 3, icon: 'users-three' },
   { id: 'delegate', name: 'Trust your people', note: 'Executives and managers decide a little better', tier: 3, icon: 'crown-simple' },
-  { id: 'dividend', name: 'Rentier', note: 'Your dividends are 10 % higher', tier: 3, icon: 'coins' },
+  { id: 'dividend', name: 'Rentier', note: 'Your dividends are 10 % higher', tier: 3, icon: 'coins' },
 ];
 export const PERK = Object.fromEntries(PERKS.map((p) => [p.id, p]));

@@ -25,7 +25,7 @@ export function visit(site: string) {
     layers.value = layers.value.filter((l) => l.key !== t.key);
   }
   sfx('pop');
-  if (s.kind === 'bank') return dive(site, () => room('bank', site));
+  if (s.kind === 'bank') return dive(site, () => room('bank', site, site === 'bank2' ? 'private' : 'loans'));
   if (s.kind === 'exchange') return dive(site, () => room('market'));
   if (s.kind === 'ibank') return dive(site, () => room('deals'));
   if (s.kind === 'airport') {

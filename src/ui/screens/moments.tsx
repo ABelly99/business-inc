@@ -7,7 +7,7 @@ import { sfx } from '../../audio/sound';
 import { AREAS, SITE } from '../../city/grid';
 import { choosePerk, GOAL, levelXp, perksDue, titleOf } from '../../sim/goals';
 import { PERK } from '../../sim/data/life';
-import { money, pct } from '../../sim/say';
+import { cents, pct } from '../../sim/say';
 import { Btn, cx, hex, Icon, Logo, Num, Ring } from '../kit/base';
 import { Confetti } from '../kit/confetti';
 import { Face } from '../kit/face';
@@ -164,10 +164,10 @@ function Bell({ m }: { m: Extract<Moment, { k: 'bell' }> }) {
         <h2 class="t24 w8">{done ? `${c.tick} is trading` : `${c.name} goes public`}</h2>
         <button type="button" class="bell" ref={el} onClick={ring} aria-label="Ring the bell"><Icon n="bell" s={170} /></button>
         {done ? (
-          <div class="center"><div class="t40 w8 num"><Num v={c.price} from={first} f="full" ms={1500} tick /></div><p class={cx('t17 w7', m.pop >= 0 ? 'good' : 'bad')}>{m.pop >= 0 ? '+' : ''}{pct(m.pop, 1)} on the first day</p></div>
+          <div class="center"><div class="t40 w8 num"><Num v={c.price} from={first} f="cents" ms={1500} tick /></div><p class={cx('t17 w7', m.pop >= 0 ? 'good' : 'bad')}>{m.pop >= 0 ? '+' : ''}{pct(m.pop, 1)} on the first day</p></div>
         ) : <p class="t15 dim">{['Ring it three times', 'Again', 'Once more, louder'][n]}</p>}
       </div>
-      <div class="ft">{done ? <Btn wide size="big" onClick={nextMoment}>Shake some hands</Btn> : <span class="t13 dim3 center" style={{ display: 'block' }}>{c.holders ? `Priced at ${money(first, true)} a share` : ''}</span>}</div>
+      <div class="ft">{done ? <Btn wide size="big" onClick={nextMoment}>Shake some hands</Btn> : <span class="t13 dim3 center" style={{ display: 'block' }}>{c.holders ? `Priced at ${cents(first)} a share` : ''}</span>}</div>
     </div>
   );
 }
