@@ -23,6 +23,7 @@ After that it opens without browser bars and works offline. On an iPhone the ico
 - **From the counter to the board room.** At first you set every price. Then you hire managers, then executives, then somebody who runs the whole company for you.
 - **32 other companies**, 25 of them on the exchange. Twelve compete with you in the city, run by people with a temper and a memory.
 - **Your own life:** a salary, a private portfolio, homes, things worth showing, gifts to the city.
+- **A year in review** every New Year's Eve, with fireworks over the snowy city, your best address and one promise for the next year that you sign yourself.
 - **111 goals in any order**, 27 things to learn, and Ruth, who ran a diner for forty years and tells you what to do next.
 
 No ads, no accounts, no timers, no rewards for logging in.

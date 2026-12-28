@@ -22,6 +22,7 @@ import { SettingsRoom } from './settings';
 import { SiteSheet } from './site';
 import { NewGameRoom, SlotsSheet } from './title';
 import { WeekSheet } from './week';
+import { VowSheet } from './year';
 
 type Screen = ComponentType<{ id?: string; arg?: string }>;
 export const ROOMS: Record<string, Screen> = {
@@ -29,5 +30,5 @@ export const ROOMS: Record<string, Screen> = {
 };
 export const SHEETS: Record<string, Screen> = {
   lens: LensSheet, menu: MenuSheet, switch: SwitchSheet, economy: EconomySheet, slots: SlotsSheet, site: SiteSheet, found: FoundSheet, brand: BrandSheet, ask: AskSheet, hire: HireSheet, cars: CarsSheet, route: RouteSheet,
-  plane: PlaneSheet, week: WeekSheet, perk: PerkSheet, move: MoveSheet, exec: ExecSheet, loan: LoanSheet, repay: RepaySheet, cash: CashSheet, shares: SharesSheet, tycoon: TycoonSheet, trade: TradeSheet, bid: BidSheet, offer: OfferSheet, propose: ProposeSheet, part: PartSheet, under: UnderSheet, merge: MergeSheet, ipo: IpoSheet, item: ItemSheet, gift: GiftSheet,
+  plane: PlaneSheet, week: WeekSheet, vow: VowSheet, perk: PerkSheet, move: MoveSheet, exec: ExecSheet, loan: LoanSheet, repay: RepaySheet, cash: CashSheet, shares: SharesSheet, tycoon: TycoonSheet, trade: TradeSheet, bid: BidSheet, offer: OfferSheet, propose: ProposeSheet, part: PartSheet, under: UnderSheet, merge: MergeSheet, ipo: IpoSheet, item: ItemSheet, gift: GiftSheet,
 };

@@ -5,11 +5,13 @@ import { whereTo } from '../../sim/coach';
 import { GOAL, goalBoard, GOALS, levelXp, perksDue, titleOf } from '../../sim/goals';
 import { PERK } from '../../sim/data/life';
 import { WORDS } from '../../sim/data/offers';
-import { money, people, weeks } from '../../sim/say';
+import { dateOf, money, people, weeks } from '../../sim/say';
 import type { Industry } from '../../sim/types';
-import { Btn, H, Icon, KV, Ring } from '../kit/base';
+import { vowNow } from '../../sim/year';
+import { Btn, H, Icon, KV, Li, Ring } from '../kit/base';
 import { Face } from '../kit/face';
 import { Room } from '../kit/shell';
+import { replay, VowRow } from './year';
 
 const TIER = { now: 'Now', next: 'Next', dream: 'One day' };
 export function CareerRoom() {
@@ -33,6 +35,17 @@ export function CareerRoom() {
           </div>
         </div>
         {due > 0 && <Btn wide size="big" icon="star" onClick={() => sheet('perk')}>{due > 1 ? `${due} new abilities to choose` : 'Choose a new ability'}</Btn>}
+        {(g.vow || g.vows) && (
+          <>
+            <H>Your promise for {dateOf(g.week).year}</H>
+            {g.vows ? <Btn wide icon="signature" onClick={() => sheet('vow')}>Choose a promise</Btn> : g.vow && (
+              <div class="panel stack g2">
+                <VowRow />
+                <span class="t13 dim">{vowNow(g, g.vow)}{!g.vow.kept && `. It brings ${g.vow.xp} points.`}</span>
+              </div>
+            )}
+          </>
+        )}
         <H side={`${done.length} of ${GOALS.length} reached`}>Goals</H>
         <div class="stack">
           {list.map((q) => (
@@ -53,6 +66,19 @@ export function CareerRoom() {
           <>
             <H>What you have learned</H>
             <div class="list">{g.you.perks.map((id) => PERK[id] && <div class="li" key={id}><Icon n={PERK[id].icon} s={26} class="gold" /><span class="grow"><b>{PERK[id].name}</b><span class="t13 dim" style={{ display: 'block' }}>{PERK[id].note}</span></span></div>)}</div>
+          </>
+        )}
+        {g.years.length > 0 && (
+          <>
+            <H>Your years</H>
+            <div class="list">
+              {g.years.map((y, i) => (
+                <Li key={y.y} label={`Look back at ${y.y}`} onClick={() => replay(i)}>
+                  <b class="t17 num">{y.y}</b>
+                  <span class="grow t13 dim">Worth {money(y.worth[y.worth.length - 1])} at the end{y.vow && (y.vow.kept ? ', promise kept' : ', promise not kept')}</span>
+                </Li>
+              )).reverse()}
+            </div>
           </>
         )}
         <H>In numbers</H>

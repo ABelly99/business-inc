@@ -13,6 +13,7 @@ import { choosePerk } from '../src/sim/goals';
 import * as M from '../src/sim/market';
 import { live, mine, YOU, yours } from '../src/sim/own';
 import type { Game, Industry, Lvl, Role } from '../src/sim/types';
+import { pledge } from '../src/sim/year';
 
 /** Assets must always equal debts plus equity, and every number must be a number. */
 export function audit(g: Game): string | null {
@@ -156,6 +157,7 @@ export function monkey(g: Game, d: ReturnType<typeof dice>, log: (t: string) => 
   if (d.yes(0.2)) act('meet', () => A.meet(g, d.pick(['press', 'scout', 'owner', 'bank'] as const), own[0] ?? null, d.pick(Object.keys(g.people))));
   for (const m of g.inbox) if (m.opts && !m.done && d.yes(0.6)) act(`answer ${m.ev}`, () => answer(g, m.id, Math.floor(d.r() * m.opts!.length)));
   while (g.you.offer?.length) choosePerk(g, d.pick(g.you.offer));
+  if (g.vows && d.yes(0.5)) act('promise', () => pledge(g, d.pick([...g.vows!.map((v) => v.k), null])));
 }
 
 /** Plays for some years and stops at the first broken number. `rich` refills the wallet, so that the big deals are tried as well. */

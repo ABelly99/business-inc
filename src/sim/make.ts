@@ -3,7 +3,7 @@ import type { Glyph } from '../data/glyphs';
 import { books0, flow0 } from './core';
 import type { Company, Eco, Game, Sector, Stats, You } from './types';
 
-export const VERSION = 1;
+export const VERSION = 2;
 export interface Seed {
   id: string;
   name: string;
@@ -29,7 +29,7 @@ export const you0 = (name: string, face: number, start: string, cash: number): Y
 export function emptyGame(seed: number, you: You): Game {
   return {
     v: VERSION, rng: seed | 0, seed, week: 0, you, cos: {}, order: [], people: {}, eco: eco0(), weather: 'clear', nextWeather: 'snow', pool: [], heads: [], poolWeek: 0, inbox: [], news: [],
-    papers: [], goals: [], tut: 0, stats: stats0(), report: null, buzz: {}, projects: [], uid: 1, flags: {}, focus: '',
+    papers: [], goals: [], years: [], since: { w: 0, worth: 0, rank: 0, goals: 0, opened: 0, hires: 0, bought: 0, letters: 0, served: stats0().served, earned: 0 }, vow: null, vows: null, tut: 0, stats: stats0(), report: null, buzz: {}, projects: [], uid: 1, flags: {}, focus: '',
   };
 }
 export const addCompany = (g: Game, c: Company) => {

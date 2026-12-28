@@ -1,6 +1,7 @@
 /** Turning a game into text and back, with a checksum and upgrades from older versions. */
 import { VERSION } from './make';
 import type { Game } from './types';
+import { startYear } from './year';
 
 const hash = (s: string) => {
   let h = 0x811c9dc5;
@@ -8,7 +9,15 @@ const hash = (s: string) => {
   return (h >>> 0).toString(36);
 };
 /** Each entry turns version n into n + 1. */
-const UPGRADES: Record<number, (g: Game) => void> = {};
+const UPGRADES: Record<number, (g: Game) => void> = {
+  // the years are written down from now on, the current one from today
+  1: (g) => {
+    g.years = [];
+    g.vow = null;
+    g.vows = null;
+    startYear(g);
+  },
+};
 
 export function pack(g: Game): string {
   // long fractions only make saves bigger

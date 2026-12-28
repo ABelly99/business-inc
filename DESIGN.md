@@ -78,6 +78,13 @@ The first plan for a place fits the street (menu, interior, team) and is cut to 
 ## Goals
 111 goals, reached in any order. The board shows three for now, three for the coming years and two dreams, and one of them stays in view on the map. What you already have counts from the start. Goals reached in the same week come up one after the other. With each new level you choose one of three things to learn, and every second one brings a new title.
 
+## The year in review
+After every 52nd week the clock turns to New Year's Eve: snow, lit windows, fireworks. Up to five pages lie over the living city: the year and your wealth, your best address in the first light, the numbers with a picture for the large ones, what became of last year's promise, and three promises for the next year. The rules are in `sim/year.ts`, the pages in `ui/screens/year.tsx`.
+- One promise is about size, one about quality, one about something new. Each has a number the game can check. A bot that ignores them keeps about half, so a player who tries can keep every one.
+- Points arrive in the week it comes true. A promise that is not kept costs nothing and only stays in the book. Promising nothing is fine.
+- The offers wait eight weeks in the career room. Past years can be watched again there.
+- What was offered depends on the career and the year, not on the dice of the game.
+
 ## The weekly report
 It names the reason, not only the sum: the weather for the whole city, then for every place what changed most, in words (`why.ts`). Managers say what they changed. Anything that needs the player comes first.
 

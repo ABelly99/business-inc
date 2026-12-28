@@ -97,6 +97,11 @@ export class CityView {
   onMove: () => void = () => {};
   /** fixed time of day, or null to let the day drift */
   hold: number | null = null;
+  /** another weather than that of the week, for special evenings */
+  sky: WorldLook['weather'] | null = null;
+  /** snow on roofs and streets, on its way to what the weather brings; below zero before the first picture */
+  private white = -1;
+  private clock: { a: number; b: number; t: number; d: number; free: boolean } | null = null;
   private raf = 0;
   private last = 0;
   private time = 0;
@@ -340,12 +345,23 @@ export class CityView {
   overlook(sites: string[], top: number, bottom: number) {
     const at = sites.map((id) => SITE[id]).filter(Boolean);
     if (!at.length) return;
-    const us = at.map((s) => (s.x - s.z) * C45);
-    const vs = at.map((s) => (s.x + s.z) * KY - this.topOf(s.id) * COS30);
-    const [u0, u1, v0, v1] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
     const c = this.cam;
-    const room = c.h - top - bottom;
-    const zoom = clamp(Math.min((c.w - 96) / (u1 - u0 + 1), (room - PIN_H - 24) / (v1 - v0 + 1)), this.minZoom() * 1.03, at.length > 1 ? 3 : 4.2);
+    const lo = this.minZoom() * 1.03;
+    const W = c.w - 96;
+    const H = c.h - top - bottom - PIN_H - 24;
+    let p = at.map((s) => [(s.x - s.z) * C45, (s.x + s.z) * KY - this.topOf(s.id) * COS30]);
+    const box = () => [Math.min(...p.map((q) => q[0])), Math.max(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[1]))];
+    let [u0, u1, v0, v1] = box();
+    if ((u1 - u0) * lo > W || (v1 - v0) * lo > H) {
+      // they stand too far apart for one picture: show the part of the city with most of them
+      const all = p;
+      for (const [a, b] of all) {
+        const near = all.filter(([u, v]) => Math.abs(u - a) * lo < W / 2 && Math.abs(v - b) * lo < H / 2);
+        if (p === all || near.length > p.length) p = near;
+      }
+      [u0, u1, v0, v1] = box();
+    }
+    const zoom = clamp(Math.min(W / (u1 - u0 + 1), H / (v1 - v0 + 1)), lo, at.length > 1 ? 3 : 4.2);
     const u = (u0 + u1) / 2 / C45;
     // the pins stand above their places, so the middle moves down a little
     const v = ((v0 + v1) / 2 - PIN_H / 2 / zoom + (bottom - top) / 2 / zoom) / KY;
@@ -612,6 +628,12 @@ export class CityView {
   newDay() {
     this.dayT = DAY_START;
   }
+  /** Turns the clock to another time of day, always forwards. Null leads to the next morning, and from there the day runs by itself. */
+  light(to: number | null, d = 1.8) {
+    const a = this.hold ?? this.dayT;
+    this.dayT = DAY_START;
+    this.clock = { a, b: a + (((((to ?? DAY_START) - a) % 1) + 1) % 1), t: 0, d: this.reduced ? 0.01 : Math.max(0.01, d), free: to === null };
+  }
   /** Buildings grow out of the ground, nearest first. */
   intro() {
     if (this.reduced) return;
@@ -698,7 +720,18 @@ export class CityView {
     c.oy = (c.oy ?? 0) + (this.oyT - (c.oy ?? 0)) * Math.min(1, dt * 9);
     if (Math.abs(this.oyT - c.oy) < 0.3) c.oy = this.oyT;
 
+    const snow = this.lying();
+    this.white += (snow - this.white) * (this.white < 0 ? 1 : Math.min(1, dt * 1.7));
     // time of day
+    if (this.clock) {
+      const w = this.clock;
+      w.t = Math.min(1, w.t + dt / w.d);
+      this.hold = w.a + (w.b - w.a) * ease(w.t);
+      if (w.t >= 1) {
+        if (w.free) this.hold = null;
+        this.clock = null;
+      }
+    }
     if (this.weekFx) {
       const w = this.weekFx;
       w.t = Math.min(1, w.t + dt / w.d);
@@ -945,7 +978,7 @@ export class CityView {
       for (const l of this.data.lamps) if (this.visible(l.x, l.z)) P.add(l.x, l.y + 0.1, l.z, 11, 0xffcf87, 0.26 * night, 3, 0.55);
     }
     // weather
-    const w = this.look?.weather;
+    const w = this.sky ?? this.look?.weather;
     if (w === 'snow' || w === 'rain') {
       const c = this.cam;
       const N = w === 'snow' ? 170 : 150;
@@ -989,6 +1022,11 @@ export class CityView {
     this.draw();
     return out;
   }
+  private lying() {
+    const wx = this.sky ?? this.look?.weather;
+    const w = (this.look?.week ?? 24) % 52;
+    return wx === 'snow' ? 0.9 : (w < 7 || w > 50) && wx !== 'rain' ? 0.24 : 0;
+  }
   private bare = false;
   draw() {
     const R = this.r;
@@ -996,13 +1034,12 @@ export class CityView {
     if (R.lost) return;
     const look = this.look;
     const wk = look?.week ?? 24;
-    const wx = look?.weather ?? 'clear';
-    const month = wk % 52;
+    const wx = this.sky ?? look?.weather ?? 'clear';
     const env = makeEnv({
       t: this.hold ?? this.dayT,
       week: wk,
       wet: wx === 'rain' ? 0.75 : 0,
-      snow: wx === 'snow' ? 0.9 : (month < 7 || month > 50) && wx !== 'rain' ? 0.24 : 0,
+      snow: this.white < 0 ? this.lying() : this.white,
       cloud: wx === 'clear' ? 0.13 : 0.24,
     });
     if (this.atlas.version !== this.atlasV) {

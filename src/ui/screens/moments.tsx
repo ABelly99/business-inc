@@ -16,6 +16,7 @@ import { Face } from '../kit/face';
 import { Sheet } from '../kit/shell';
 import { inkOn } from '../../city/atlas';
 import { Paper } from './paper';
+import { Kept, YearEnd } from './year';
 
 export function Moments() {
   const m = moments.value[0];
@@ -26,6 +27,8 @@ export function Moments() {
   if (m.k === 'ribbon') return <Ribbon key={key} id={m.unit} />;
   if (m.k === 'bell') return <Bell key={key} m={m} />;
   if (m.k === 'merge') return <Merged key={key} m={m} />;
+  if (m.k === 'kept') return <Kept key={key} v={m.v} />;
+  if (m.k === 'year') return <YearEnd key={key} n={m.n} />;
   return <Won key={key} title={m.title} text={m.text} />;
 }
 const useLater = (f: () => void, ms: number) => {

@@ -10,7 +10,7 @@ import { campCost, invest, logCo, renovateCost, rivalWeek, say, staffWork, wearW
 import { cityWeek, ecoWeek, fundWeek, PHASE_NAMES, weatherFor } from './economy';
 import { around, costSum, crowd, drift, evalUnit, floor } from './eval';
 import { eventWeek, overdue } from './events';
-import { checkGoals, gainXp, GOAL, pickAim, titleOf } from './goals';
+import { gainXp, GOAL, pickAim, titleOf } from './goals';
 import { addCompany, newCompany } from './make';
 import { checkControl, fair, groupPerk, hqRun, marketWeek, pace, payDividend, sellPrivate, sig, spare, trade } from './market';
 import { live, mine, MARKET, stake, YOU, yours } from './own';
@@ -22,6 +22,7 @@ import { headlines, paper } from './news';
 import { comeFree, strong } from './streets';
 import type { Company, Game, Industry, Person, Unit, UnitEval, WeekReport } from './types';
 import { because, skyLine } from './why';
+import { reached, yearWeek } from './year';
 
 export const TAX = 0.24;
 const KINDS: Industry[] = ['coffee', 'hotel', 'taxi', 'airline'];
@@ -439,7 +440,8 @@ export function nextWeek(g: Game): WeekReport {
   if (net > g.stats.bestWeek) g.stats.bestWeek = net;
   if (net > 0) gainXp(g, 2 + Math.max(0, Math.log10(net) - 2));
   const lvl = g.you.level;
-  const goals = checkGoals(g);
+  g.since.earned += net;
+  const goals = reached(g);
   pickAim(g);
   patience(g);
   const now = worth(g);
@@ -449,6 +451,7 @@ export function nextWeek(g: Game): WeekReport {
   g.you.rank = rank;
   g.you.bestRank = g.you.bestRank ? Math.min(g.you.bestRank, rank) : rank;
   g.you.incomePrev = { ...g.you.income };
+  yearWeek(g);
 
   headlines(g, own, was, now);
   const isPaper = paper(g);

@@ -26,7 +26,7 @@ const expect = (ok, what) => {
 /** What is wrong with the screen on top? Runs in the page. */
 const inspect = () => {
   const out = [];
-  const top = [...document.querySelectorAll('.room, .sheet')].pop();
+  const top = [...document.querySelectorAll('.room, .sheet, .moment')].pop();
   if (!top) return ['nothing opened'];
   const label = (e) => `${e.tagName.toLowerCase()}${e.className?.baseVal ?? e.className ? `.${String(e.className?.baseVal ?? e.className).trim().split(/\s+/)[0]}` : ''} "${(e.getAttribute('aria-label') ?? e.textContent ?? '').trim().slice(0, 28)}"`;
   for (const e of [top, ...top.querySelectorAll('*')]) {
@@ -126,7 +126,7 @@ async function screens(part, of) {
     await p.wait(420);
     for (const f of await p.page.evaluate(inspect)) bad.push(`${s.name}: ${f}`);
     const report = await p.page.evaluate(async () => {
-      const r = await window.axe.run([...document.querySelectorAll('.room, .sheet')].pop(), { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'] });
+      const r = await window.axe.run([...document.querySelectorAll('.room, .sheet, .moment')].pop(), { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'] });
       return r.violations.map((v) => [v.id, v.help, v.nodes.map((n) => `${n.html.slice(0, 90)} ${n.any[0]?.message?.slice(0, 130) ?? ''}`)]);
     });
     for (const [id, help, nodes] of report) {

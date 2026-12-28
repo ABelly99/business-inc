@@ -430,6 +430,63 @@ export interface Stats {
   hires: number;
   served: Record<Industry, number>;
 }
+/** What you can promise yourself for a year. */
+export type VowKind = 'open' | 'worth' | 'best' | 'stars' | 'lazy' | 'debt' | 'goals' | 'known' | 'kind' | 'buy' | 'rank' | 'slices' | 'gift' | 'ipo';
+export interface Vow {
+  k: VowKind;
+  /** the number at the beginning and the number that it should become */
+  from: number;
+  goal: number;
+  xp: number;
+  /** the week in which it came true */
+  kept?: number;
+  /** how far it came, once the year is over */
+  got?: number;
+}
+/** The counters on the first day of a year, so that its last day can tell the difference. */
+export interface Since {
+  w: number;
+  worth: number;
+  rank: number;
+  goals: number;
+  opened: number;
+  hires: number;
+  bought: number;
+  letters: number;
+  served: Record<Industry, number>;
+  /** profit of all your companies since then */
+  earned: number;
+}
+export interface YearPlace {
+  site: string;
+  co: string;
+  color: number;
+  glyph: Glyph;
+  kind: Industry;
+  profit: number;
+  score: number;
+  boss?: { name: string; face: number };
+}
+/** A year that is over. */
+export interface Year {
+  y: number;
+  /** what you were worth, from the first to the last week in equal steps */
+  worth: number[];
+  rank: [number, number];
+  /** profit of all your companies together */
+  earned: number;
+  /** your places, best first: the top three and the one at the bottom */
+  places: YearPlace[];
+  /** how many places had a result */
+  of: number;
+  served: Partial<Record<Industry, number>>;
+  opened: number;
+  hires: number;
+  bought: number;
+  letters: number;
+  goals: number;
+  vow?: Vow;
+}
 export interface Game {
   v: number;
   rng: number;
@@ -449,6 +506,13 @@ export interface Game {
   news: Headline[];
   papers: { w: number; items: Headline[] }[];
   goals: string[];
+  /** finished years, oldest first */
+  years: Year[];
+  since: Since;
+  /** what you promised yourself for this year */
+  vow: Vow | null;
+  /** three promises to choose from when a year begins */
+  vows: Vow[] | null;
   tut: number;
   stats: Stats;
   report: WeekReport | null;

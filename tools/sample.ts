@@ -12,6 +12,7 @@ import { live, YOU, yours } from '../src/sim/own';
 import { makePerson } from '../src/sim/people';
 import type { Company, Game, Industry } from '../src/sim/types';
 import { nextWeek } from '../src/sim/week';
+import { closeYear } from '../src/sim/year';
 
 const must = <T>(x: T | string | null): T => {
   if (typeof x === 'string') throw new Error(x);
@@ -60,13 +61,17 @@ export function sample(seed = 77): Game {
   // a building site and a fresh report
   places(g, a, 'coffee', 'premium');
   nextWeek(g);
+  // and a year that is over, with a promise that was kept
+  g.vow = { k: 'open', from: 0, goal: 9, xp: 400, kept: g.week };
+  closeYear(g);
   g.tut = 0;
   return g;
 }
 
 export interface Stop {
   name: string;
-  kind: 'room' | 'sheet';
+  /** a moment is the review of the year, `x` says how many pages to turn */
+  kind: 'room' | 'sheet' | 'moment';
   k: string;
   id?: string;
   /** the tab of a room, the second argument of a sheet */
@@ -106,14 +111,14 @@ export function stops(g: Game): Stop[] {
   for (const k of ['empire', 'career', 'places', 'inbox', 'papers', 'settings', 'new']) room(k);
   const letter = g.inbox.find((m) => m.opts?.length && m.done == null) ?? g.inbox[g.inbox.length - 1];
   if (letter) room('letter', letter.id);
-  for (const k of ['week', 'lens', 'menu', 'switch', 'economy', 'slots', 'found', 'perk']) sheet(k);
+  for (const [i, n] of ['eve', 'best', 'sums', 'result', 'vow'].entries()) list.push({ name: `year-${n}`, kind: 'moment', k: 'year', x: String(i) });
+  list.push({ name: 'kept', kind: 'moment', k: 'kept' });
+  for (const k of ['week', 'vow', 'lens', 'menu', 'switch', 'economy', 'slots', 'found', 'perk']) sheet(k);
   for (const k of ['hotel', 'taxi', 'airline', 'holding']) {
     sheet('found', k);
     list[list.length - 1].name = `sheet-found-${k}`;
   }
   sheet('site', free('coffee'));
-  sheet('site', a.units[0].site);
-  list[list.length - 1].name += '-own';
   sheet('site', rival.units[0].site);
   list[list.length - 1].name += '-rival';
   sheet('brand', a.id);

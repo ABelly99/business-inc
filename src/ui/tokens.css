@@ -113,6 +113,8 @@
   --t-30: 1.875rem;
   --t-40: 2.5rem;
   --t-66: 4.1rem;
+  /* the number of a year, from edge to edge */
+  --t-150: min(9.4rem, 38vw);
   --font: 'BI Grotesk', system-ui, sans-serif;
   --news: 'News', Georgia, serif;
 

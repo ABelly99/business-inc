@@ -18,6 +18,7 @@ import { refreshPools } from './people';
 import { clamp, gauss, ri, rr } from './rng';
 import { mail, news } from './say';
 import type { Company, Game, UnitOf } from './types';
+import { startYear } from './year';
 
 export interface NewGame {
   name: string;
@@ -204,5 +205,6 @@ export function newGame(o: NewGame, step: (p: number) => void = () => {}): Game 
   news(g, 'business', 'Who will feed, drive and house this city?', 'New York starts the year with more visitors than beds, and more cabs than patience.');
   g.papers = [{ w: 0, items: [...g.news] }];
   skipReached(g);
+  startYear(g);
   return g;
 }

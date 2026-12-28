@@ -2,7 +2,7 @@
 import { useMemo } from 'preact/hooks';
 import { follow } from '../../app/go';
 import { myUnits, unitOf } from '../../app/play';
-import { back, calm, room, useGame } from '../../app/state';
+import { back, calm, room, sheet, useGame } from '../../app/state';
 import { SITE } from '../../city/grid';
 import { goalBoard } from '../../sim/goals';
 import { dateOf, money, waiting, weeks } from '../../sim/say';
@@ -14,6 +14,7 @@ import { Sheet } from '../kit/shell';
 import { stageOf } from '../kit/parts';
 import { Word } from './coach';
 import { NextWeek, SKY } from './map';
+import { VowRow } from './year';
 
 export function WeekSheet() {
   const g = useGame();
@@ -152,6 +153,14 @@ export function WeekSheet() {
           <Icon n="caret-right" s={14} />
         </button>
       )}
+      {g.vows && (
+        <button type="button" class="panel tight row" style={{ display: 'flex' }} onClick={() => sheet('vow')}>
+          <Icon n="signature" s={20} class="gold" />
+          <span class="grow t14 w6">What will you promise for {d.year}?</span>
+          <Icon n="caret-right" s={14} class="dim3" />
+        </button>
+      )}
+      <VowRow onClick={() => { back(); room('career'); }} />
       {goals.map((q) => (
         <button type="button" class="row" style={{ gap: '10px', width: '100%' }} key={q.id} onClick={() => { back(); room('career'); }}>
           <Icon n={q.icon} s={22} class="gold" />

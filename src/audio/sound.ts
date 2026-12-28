@@ -1,6 +1,6 @@
 /** Every sound is made on the spot: no files to load, nothing borrowed. */
 export type Sfx =
-  | 'tap' | 'key' | 'tick' | 'open' | 'close' | 'sheet' | 'tab' | 'no' | 'good' | 'bad' | 'coin' | 'cash' | 'sign' | 'build' | 'level' | 'paper' | 'bell' | 'week' | 'pop' | 'star' | 'whoosh' | 'count' | 'mail';
+  | 'tap' | 'key' | 'tick' | 'open' | 'close' | 'sheet' | 'tab' | 'no' | 'good' | 'bad' | 'coin' | 'cash' | 'sign' | 'build' | 'level' | 'paper' | 'bell' | 'week' | 'pop' | 'star' | 'whoosh' | 'count' | 'mail' | 'boom';
 
 let ctx: AudioContext | null = null;
 let out: GainNode;
@@ -251,6 +251,12 @@ export function sfx(name: Sfx, x = 0) {
         bell(note(74), t, 1.5, 0.17, 0.6);
         bell(note(81.2), t, 1.1, 0.08, 0.6);
       }
+      break;
+    case 'boom':
+      // far away over the water: a thump, then the crackle
+      tone({ f: 104 - x * 26, to: 40, d: 0.5, v: 0.42, a: 0.004, wet: 0.5 });
+      hiss({ d: 0.4, v: 0.46, f: 900 - x * 260, to: 170, q: 0.4, type: 'lowpass', a: 0.003 });
+      for (let i = 0; i < 7; i++) hiss({ t: 0.26 + i * 0.05 + ((i * 7 + x * 5) % 3) * 0.02, d: 0.02, v: 0.08, f: 3600 + i * 520, q: 3 });
       break;
     case 'week': {
       // sunset, night, morning: one breath

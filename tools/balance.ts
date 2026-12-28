@@ -17,6 +17,7 @@ import { inject } from '../src/sim/market';
 import { money } from '../src/sim/say';
 import { homePrice, worth } from '../src/sim/wealth';
 import { nextWeek } from '../src/sim/week';
+import { pledge, vowText } from '../src/sim/year';
 import type { Company, Game, Industry, UnitOf } from '../src/sim/types';
 
 declare const process: { argv: string[] };
@@ -52,6 +53,8 @@ function play(seed: number) {
   const reached = new Map<string, number>();
   for (let w = 0; w < YEARS * 52; w++) {
     nextWeek(g);
+    // a promise every year, sometimes for size, sometimes for quality, sometimes for something new
+    if (g.vows) pledge(g, g.vows[(g.years.length + seed) % g.vows.length].k);
     for (const c of live(g)) {
       const b = c.books;
       const gap = assets(b) - b.loans - b.tax - b.paid - b.kept;
@@ -147,6 +150,8 @@ function play(seed: number) {
   else console.log(rows.filter((_, i) => i % 2 === 1).join('\n'));
   console.log(`  ${marks.join(' | ')}`);
   console.log(`  goals per year: ${Array.from({ length: YEARS }, (_, y) => [...reached.values()].filter((w) => Math.floor((w - 1) / 52) === y).length).join(' ')}`);
+  const vows = g.years.flatMap((y) => y.vow ?? []);
+  console.log(`  promises: ${vows.filter((v) => v.kept).length} of ${vows.length} kept: ${vows.map((v) => `${vowText(v)} ${v.kept ? 'yes' : 'no'}`).join(', ')}`);
   console.log(`  never reached: ${GOALS.filter((q) => !g.goals.includes(q.id)).map((q) => `${q.id} ${Math.round(q.at(g) * 100)}`).join(', ')}`);
   console.log(`  free: shops ${freeSites(g, 'coffee').length}/${SITES.filter((s) => s.kind === 'shop').length}, lots ${freeSites(g, 'hotel').length}, garages ${freeSites(g, 'taxi').length}`);
   if (say) {

@@ -72,10 +72,22 @@ async function phone(browser, url, { dpr = 1, calm = false, height = 852 } = {})
       run(`
         state.closeSheets();
         state.toMap();
-        await new Promise((r) => setTimeout(r, 250));
+        // before the pause, so that the last moment is really gone and the next one starts on its first page
         play.wins.value = [];
         play.moments.value = [];
-        if (x.kind === 'room') state.room(x.k, x.id, x.x);
+        await new Promise((r) => setTimeout(r, 250));
+        if (x.kind === 'moment') {
+          const y = state.now().years;
+          play.cheer(x.k === 'kept' ? { k: 'kept', v: y[0].vow } : { k: 'year', n: y.length - 1 });
+          for (let i = 0; i < Number(x.x ?? 0); i++) {
+            const page = () => document.querySelectorAll('.year .steps .on').length;
+            for (let t = 0; page() !== i + 1; t++) {
+              if (t > 100) throw new Error('page ' + (i + 1) + ' of the year did not open');
+              await new Promise((r) => setTimeout(r, 60));
+            }
+            document.querySelector('.year .ft .btn').click();
+          }
+        } else if (x.kind === 'room') state.room(x.k, x.id, x.x);
         else state.sheet(x.k, x.id, x.x);
       `, s),
   };

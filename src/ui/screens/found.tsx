@@ -46,7 +46,8 @@ export function FoundSheet({ id }: { id?: string }) {
   const max = purseOf(g, who);
   const [x, setX] = useState(0);
   const from = kind === 'holding' ? 0 : FROM[kind];
-  const usual = kind === 'holding' ? Math.max(5000, Math.min(50e3, Math.round((max * 0.2) / 1000) * 1000)) : Math.max(Math.round((max * 0.7) / 1000) * 1000, from * 1.2);
+  // enough for some places, but nobody needs a cab company with thirty million in the drawer
+  const usual = kind === 'holding' ? Math.max(5000, Math.min(50e3, Math.round((max * 0.2) / 1000) * 1000)) : Math.max(Math.min(Math.round((max * 0.7) / 1000) * 1000, from * 8), from * 1.2);
   const v = Math.min(x || usual, max);
   const can = useMemo(() => (kind === 'holding' ? null : reach(g, kind, v)), [g.week, kind, Math.round(v / 5000)]);
   // so much that a first place can be paid and the owner keeps something for its own week

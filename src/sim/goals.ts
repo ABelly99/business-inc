@@ -71,7 +71,7 @@ function turf(g: Game): number[] {
   return [...by.values()].filter((x) => x.n > 1 && x.me > 0).map((x) => x.me / Math.max(1, ...x.them.values())).sort((a, b) => b - a);
 }
 /** Slices of companies that you do not control: how many, and what they are worth. */
-const slices = (g: Game) => live(g).filter((c) => (c.holders[YOU] ?? 0) > 0 && !yours(g, c.id)).map((c) => (c.holders[YOU] ?? 0) * c.price);
+export const slices = (g: Game) => live(g).filter((c) => (c.holders[YOU] ?? 0) > 0 && !yours(g, c.id)).map((c) => (c.holders[YOU] ?? 0) * c.price);
 const rooms = (g: Game) => Math.max(0, ...mine(g).map((c) => Object.values(c.hq.floors).filter((l) => l > 0).length));
 const loans = (g: Game) => mine(g).flatMap((c) => c.loans);
 const G = (id: string, tier: Tier, icon: Glyph, name: string, note: string, xp: number, at: Goal['at'], when?: Goal['when']): Goal => ({ id, tier, name, note, xp, icon, at, when });

@@ -26,6 +26,11 @@ async function album(part, of) {
     if (i % of !== part) continue;
     await p.open(s);
     await p.wait(900);
+    // the review of a year lies over the city, so that one is drawn
+    if (s.k === 'year') {
+      await p.run('for (let i = 0; i < 60; i++) map.city.update(0.05); map.city.draw();');
+      await p.wait(1700);
+    }
     await save(s.name);
     n++;
   }

@@ -8,9 +8,8 @@ import { landOf } from '../../sim/core';
 import { HOME } from '../../sim/data/life';
 import { WORDS } from '../../sim/data/offers';
 import { crowd, menuSlots, score } from '../../sim/eval';
-import { live, mine } from '../../sim/own';
+import { bossOf, live, mine, yours } from '../../sim/own';
 import { holderName } from '../../sim/market';
-import { bossOf } from '../../sim/own';
 import { avg } from '../../sim/core';
 import { dateOf, money } from '../../sim/say';
 import type { Game, Industry } from '../../sim/types';
@@ -134,7 +133,7 @@ function Airport() {
         {air.map((c) => (
           <Li key={c.id} onClick={() => room('company', c.id)}>
             <Logo c={c} s={36} />
-            <span class="grow"><b class="cut" style={{ display: 'block' }}>{c.name}</b><span class="t13 dim">{c.units[0]?.kind === 'airline' ? `${c.units[0].cfg.planes.length} aircraft, ${Object.keys(c.units[0].cfg.routes).length} cities` : ''}</span></span>
+            <span class="grow"><b class="cut" style={{ display: 'block' }}>{c.name}</b><span class="t13 dim">{c.units[0]?.kind === 'airline' ? `${c.units[0].cfg.planes.length} aircraft, ${Object.keys(c.units[0].cfg.routes).length} cities` : yours(g, c.id) ? 'Yours, still without an aircraft' : 'No aircraft at the moment'}</span></span>
           </Li>
         ))}
       </div>

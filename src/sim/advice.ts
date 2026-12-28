@@ -147,7 +147,7 @@ export function hints(g: Game, c: Company, u: Unit): Hint[] {
     if (bad.length) add(3.1, 'bad', 'offer', `${bad.length === 1 ? 'One route loses' : `${bad.length} routes lose`} money.`, 'Weak routes');
     if (service < 2.7) add(2.5, 'bad', 'team', 'Too many late flights. Ground crew or care would help.', 'Late flights');
   }
-  if (u.aw < 0.42) add(2.7 - u.aw, 'info', 'promo', `Only ${inTen(u.aw)} people in ${area} know this place.`);
+  if (u.aw < 0.42) add(2.7 - u.aw, 'info', 'promo', u.kind === 'airline' ? `Only ${inTen(u.aw)} New Yorkers know ${c.name}.` : `Only ${inTen(u.aw)} people in ${area} know this place.`);
   if (u.cond < 0.62) add(2.9, 'bad', 'home', 'Everything looks worn. A renovation would help every rating.', 'Worn out');
   if (u.staff.morale < 0.4) {
     if (helps(pay(0.05), pay(0.1), hands(1))) add(3, 'bad', 'team', 'The team is unhappy. Better pay or a calmer week would help.', 'Unhappy team');
