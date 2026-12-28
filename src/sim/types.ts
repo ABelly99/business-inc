@@ -411,11 +411,13 @@ export interface You {
 export interface WeekReport {
   w: number;
   co: { id: string; rev: number; net: number; revWas: number; netWas: number; cash: number }[];
-  units: { co: string; unit: string; site: string; profit: number; was: number; rev: number }[];
+  units: { co: string; unit: string; site: string; profit: number; was: number; rev: number; /** main reason of the change */ why?: string }[];
   you: { pay: number; div: number; worth: number; was: number };
   notes: { t: string; tone: 'good' | 'bad' | 'info'; go?: string }[];
   goals: string[];
   paper: boolean;
+  /** what the weather did, when it did something */
+  sky?: string;
 }
 export interface Stats {
   opened: number;

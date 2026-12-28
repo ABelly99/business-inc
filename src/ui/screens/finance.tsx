@@ -219,7 +219,7 @@ export function RepaySheet({ id = '', arg = '' }: { id?: string; arg?: string })
   return (
     <Sheet
       tone="r-bank" title={l.name} sub={`${pct(l.rate, 1)} a year, ${weeks(l.weeks)} left`} left={<Logo c={c} s={44} />}
-      foot={<Btn size="big" wide icon="check-circle" disabled={v < 1} onClick={() => { if (run(() => repay(c, l.id, v), 'cash') && v >= l.left - 1) { back(); toast(`${l.name} paid back`, 'good'); } else if (v < 1) back(); }}>{v < 1 ? 'No cash to spare' : `Pay back ${money(v)}`}</Btn>}
+      foot={<Btn size="big" wide icon="check-circle" disabled={v < 1} onClick={() => { if (run((gg) => repay(gg, c, l.id, v), 'cash') && v >= l.left - 1) { back(); toast(`${l.name} paid back`, 'good'); } else if (v < 1) back(); }}>{v < 1 ? 'No cash to spare' : `Pay back ${money(v)}`}</Btn>}
     >
       <Facts items={[['Still open', money(l.left)], ['Interest a week', money((l.left * l.rate) / 52)], ['Cash', money(c.books.cash)]]} />
       {max > 0 && <div class="panel"><Dial name="Pay back now" value={money(v)} label="Pay back now" v={v} min={0} max={max} step={Math.max(1, Math.round(max / 200))} onInput={setX} text={money(v, true)} note={v >= l.left - 1 ? 'That is all of it.' : `${money(l.left - v)} would stay open.`} /></div>}
@@ -332,7 +332,7 @@ function Counter({ g, c, own, onPick }: P & { own: Company[]; onPick: (id: strin
               <Li key={k.id} onClick={() => sheet('loan', c.id, k.id)}>
                 <Icon n={k.id === 'work' ? 'coins' : k.id === 'grow' ? 'storefront' : 'buildings'} s={26} class={x >= 1000 ? 'gold' : 'dim3'} />
                 <span class="grow"><b>{k.name}</b><span class="t13 dim" style={{ display: 'block' }}>{k.note}</span></span>
-                <span class="right" style={{ flex: 'none' }}><b class="num">{x >= 1000 ? money(x) : 'None'}</b><span class="t12 dim num" style={{ display: 'block' }}>{pct(rateOf(g, c, k), 1)}</span></span>
+                <span class="right" style={{ flex: 'none' }}><b class="num">{x >= 1000 ? money(x) : k.id === 'prop' && !c.books.land ? 'Needs land' : 'Not now'}</b><span class="t12 dim num" style={{ display: 'block' }}>{pct(rateOf(g, c, k), 1)}</span></span>
               </Li>
             );
           })}

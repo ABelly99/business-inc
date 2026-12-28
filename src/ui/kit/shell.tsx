@@ -109,7 +109,7 @@ export function Sheet({ tone, title, sub, left, children, foot, clear, label, on
     d.current = null;
     if (!s || !el.current) return;
     const dy = e.clientY - s.y;
-    const v = dy / Math.max(1, performance.now() - s.t);
+    const v = dy / Math.max(1, e.timeStamp - s.t);
     el.current.style.transition = 'transform .22s var(--glide)';
     if (!firm && (dy > 110 || (v > 0.55 && dy > 24))) {
       el.current.style.transform = 'translateY(105%)';
@@ -126,7 +126,7 @@ export function Sheet({ tone, title, sub, left, children, foot, clear, label, on
         <div
           class="grab"
           onPointerDown={(e) => {
-            d.current = { y: e.clientY, t: performance.now(), id: e.pointerId };
+            d.current = { y: e.clientY, t: e.timeStamp, id: e.pointerId };
             (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
           }}
           onPointerMove={move}
@@ -138,7 +138,7 @@ export function Sheet({ tone, title, sub, left, children, foot, clear, label, on
             class="sh"
             onPointerDown={(e) => {
               if ((e.target as HTMLElement).closest('button')) return;
-              d.current = { y: e.clientY, t: performance.now(), id: e.pointerId };
+              d.current = { y: e.clientY, t: e.timeStamp, id: e.pointerId };
               (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
             }}
             onPointerMove={move}

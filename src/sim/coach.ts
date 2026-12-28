@@ -24,6 +24,11 @@ export interface Lesson {
 }
 const had = (g: Game, id: string) => !!g.flags[`les_${id}`];
 const places = (g: Game): { c: Company; u: Unit }[] => mine(g).flatMap((c) => c.units.map((u) => ({ c, u })));
+/** The place that the tour is about: the first open one that you run yourself. */
+const shown = (g: Game) => {
+  const open = places(g).filter(({ u }) => u.build <= 0);
+  return (open.find(({ u }) => !u.mgr) ?? open[0])?.u;
+};
 const marks = (g: Game) => Object.keys(g.flags).filter((k) => k.startsWith('mark_')).map((k) => k.slice(5));
 
 /** The next step of the first weeks. Null when the tour is over or switched off. */
@@ -41,9 +46,8 @@ export function lesson(g: Game): Lesson | null {
       },
     };
   }
-  const open = all.filter(({ u }) => u.build <= 0);
-  if (!open.length) return { id: 'wait', say: { map: { t: 'Now it is up to the builders. Let the weeks pass until the doors open.', point: 'next' }, place: { t: 'Dust, noise, and somebody drilled into a pipe. It is going well.' } } };
-  const { u } = open[0];
+  const u = shown(g);
+  if (!u) return { id: 'wait', say: { map: { t: 'Now it is up to the builders. Let the weeks pass until the doors open.', point: 'next' }, place: { t: 'Dust, noise, and somebody drilled into a pipe. It is going well.' } } };
   const site = u.site;
   if (!had(g, 'in')) return { id: 'in', say: { map: { t: 'That is your place. Tap the sign and walk in.', sites: [site] } } };
   if (!had(g, 'act')) {
@@ -55,7 +59,8 @@ export function lesson(g: Game): Lesson | null {
       },
     };
   }
-  if (!had(g, 'price')) {
+  // a manager sets the prices already
+  if (!had(g, 'price') && !u.mgr) {
     return {
       id: 'price',
       say: {
@@ -105,6 +110,7 @@ interface TipDef {
 }
 const main = (g: Game) => mine(g).filter((c) => c.units.length && !c.ext).sort((a, b) => b.units.length - a.units.length)[0];
 const kinds = (g: Game) => new Set(places(g).map((x) => x.u.kind)).size;
+const purseMax = (g: Game) => Math.max(g.you.cash, ...mine(g).map((c) => c.books.cash));
 const TIPS: TipDef[] = [
   { id: 'pay', t: 'Your own account is nearly empty, and your landlord does not take coffee. Pay yourself something, the company can carry it.', ok: 'Set a salary', when: (g) => {
     const c = main(g);
@@ -128,7 +134,11 @@ const TIPS: TipDef[] = [
     const c = main(g);
     return c && c.units.length >= 3 && !c.hq.site && c.books.cash > 60e3 && 'lens:office';
   } },
-  { id: 'kind', t: 'Coffee is a fine start. But the people who drink it also need a ride and a bed. Found a second kind of company.', ok: 'Found a company', when: (g) => kinds(g) === 1 && places(g).length >= 3 && Math.max(g.you.cash, ...mine(g).map((c) => c.books.cash)) > 420e3 && 'found:' },
+  { id: 'kind', t: 'Coffee is a fine start. But the people who drink it also need a ride and a bed. Found a second kind of company.', ok: 'Found a company', when: (g) => !g.flags.tip_kind2 && kinds(g) === 1 && places(g).length >= 3 && purseMax(g) > 340e3 && 'found:' },
+  { id: 'kind2', t: 'The good corners for coffee are getting rare. Your company is strong enough to borrow for something new: cabs, or a small hotel. Their guests drink coffee too.', ok: 'Found a company', when: (g) => {
+    const c = main(g);
+    return !g.flags.tip_kind && c?.sector === 'coffee' && kinds(g) === 1 && places(g).length >= 6 && purseMax(g) > 180e3 && c.books.cash + creditLeft(g, c) > 420e3 && 'found:';
+  } },
   { id: 'exec', t: 'Now you have a floor with a good carpet. Fill it. An executive looks after one subject in every location.', ok: 'Executive floor', when: (g) => {
     const c = mine(g).find((x) => floor(x, 'exec') > 0 && !Object.keys(x.hq.exec).length);
     return c && `hq:${c.id}`;
@@ -165,7 +175,7 @@ export function tip(g: Game): Tip | null {
 export function word(g: Game): Tip | null {
   const l = lesson(g);
   if (!l) return tip(g);
-  const u = places(g).find((x) => x.u.build <= 0)?.u;
+  const u = shown(g);
   if (!u) return null;
   if (l.id === 'in') return { id: '', t: 'Your first place is open, and you have not been inside yet. Shall we?', ok: 'Walk in', go: `unit:${u.id}` };
   if (l.id === 'act') return { id: '', t: 'Guests like to see the owner. Give the place one of your own hours.', ok: 'Go there', go: `unit:${u.id}` };
@@ -206,12 +216,17 @@ export function whereTo(g: Game, id: string): string | null {
   const debt = mine(g).filter((c) => c.books.loans > 0).sort((a, b) => a.books.loans - b.books.loans)[0]?.id;
   const place = best ? `unit:${best}` : 'lens:free';
   const office = desk ? `hq:${desk}` : 'lens:office';
+  const kind = ['coffee', 'hotel', 'taxi'].map((k) => ({ k, n: open.filter(({ u }) => u.kind === k).length })).sort((a, b) => b.n - a.n)[0].k;
   const go: Record<string, string> = {
     found: 'found:', open1: 'lens:free', open2: 'lens:free', run3: 'lens:free', five: 'lens:free', ten: 'lens:free', twenty: 'lens:free', forty: 'lens:free', areas: 'lens:free', allover: 'lens:free', round: place, green: place, three: place, star4: place, known: place, star45: place,
     mgr: bare ? `hire:${bare}` : place, serve: 'room:places', serve2: 'room:places', wk10: 'room:places', wk30: 'room:places', wk100: 'room:places', wk500: 'room:places', wk1m: 'room:places', serve3: 'room:places', happy: 'room:places', stock: 'room:market', div: 'room:market', 'ten%': 'room:market',
     save: 'room:home', own10: 'room:home', half: 'room:home', divs: 'room:market', clean: debt ? `loan:${debt}` : 'room:home', gifts: 'room:home:city', museum: 'room:home:things', name: office, lab: office, three_ceo: 'room:empire', every: 'room:deals', rivals: 'room:deals', lead: 'room:places',
     cabs: cabs ? `unit:${cabs}` : 'found:taxi', marble: inn ? `unit:${inn}` : 'found:hotel', fleet: air ? `unit:${air}` : 'found:airline', ocean: air ? `unit:${air}` : 'found:airline', camp: office, exec: office, boss: office, hq: 'lens:office', gift: 'room:home:city', arena: 'room:home:city', collect: 'room:home:things', home: 'room:home:homes', sky: 'room:home:homes',
     two: 'found:', 'three%': 'found:', four: 'found:', tree: 'room:empire', house: 'room:empire', take: 'room:deals', merge: 'room:deals:merge', ipo: 'room:deals:list', fly: air ? `unit:${air}` : 'found:airline',
+    nice: 'room:home:things', homes3: 'room:home:homes', gain: 'room:market:mine', fund: 'room:market:fund', port5: 'room:market', portm: 'room:market', take3: 'room:deals', mail25: 'room:inbox', mail100: 'room:inbox', decade: 'room:papers', mil3: 'room:home', mil30: 'room:home',
+    black: 'room:places', black52: 'room:places', serve100: 'room:places', serve300: 'room:places', wk20: 'room:places', wk60: 'room:places', wk200: 'room:places', three4: 'room:places', repay: debt ? `loan:${debt}` : 'room:bank', turf: `lens:${kind}`, turf5: `lens:${kind}`,
+    areas4: 'lens:free', seven: 'lens:free', fifteen: 'lens:free', thirty: 'lens:free', mgr3: bare ? `hire:${bare}` : place, floors3: office, floor3: office, execs: office, labs3: office,
+    cabs30: cabs ? `unit:${cabs}` : 'found:taxi', full: inn ? `unit:${inn}` : 'found:hotel', star4h: inn ? `unit:${inn}` : 'found:hotel', beds: inn ? `unit:${inn}` : 'found:hotel', fly3: air ? `unit:${air}` : 'found:airline',
     press: 'co:empire', merrick: 'co:merrick', city: 'lens:coffee', mil: 'room:home', ten_next: 'room:home', hundred: 'room:home', bil: 'room:ranks', tenbil: 'room:ranks', rich10: 'room:ranks', first: 'room:ranks',
   };
   const to = go[id];

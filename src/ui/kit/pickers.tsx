@@ -4,7 +4,8 @@ import type { Glyph } from '../../data/glyphs';
 import { AREAS, SITE } from '../../city/grid';
 import { LEVEL_NAMES } from '../../sim/core';
 import { AMENITIES, CARS, PRODUCTS, STARS, STYLES } from '../../sim/data/offers';
-import { amenSlots, has, menuSlots } from '../../sim/eval';
+import { styleFor } from '../../sim/delegate';
+import { amenSlots, has, inSeason, menuSlots } from '../../sim/eval';
 import { cents, money } from '../../sim/say';
 import type { Company } from '../../sim/types';
 import { sfx } from '../../audio/sound';
@@ -23,9 +24,7 @@ export function Shelf({ children, label }: { children: Kids; label: string }) {
 }
 const FANS = ['office workers', 'visitors', 'neighbours', 'students'];
 export function StylePick({ v, site, onPick }: { v: string; site: string; onPick: (id: string) => void }) {
-  const a = AREAS[SITE[site].area];
-  const mix = [a.office, a.tourist, a.resident * 0.8, a.student * 0.7];
-  const best = STYLES.map((s) => ({ id: s.id, k: s.fit.reduce((t, f, i) => t + f * mix[i], 0) })).sort((x, y) => y.k - x.k)[0].id;
+  const best = styleFor(site);
   return (
     <Shelf label="Style">
       {STYLES.map((s) => {
@@ -52,20 +51,21 @@ export function LevelPick({ v, min = 1, price, onPick }: { v: number; min?: numb
   );
 }
 
-export function MenuPick({ menu, c, site, price, onToggle }: { menu: string[]; c: Company; site: string; price: number; onToggle: (id: string) => void }) {
+export function MenuPick({ menu, c, site, price, week, onToggle }: { menu: string[]; c: Company; site: string; price: number; /** today, for a place that runs. A plan counts on the whole year. */ week?: number; onToggle: (id: string) => void }) {
   const a = AREAS[SITE[site].area];
   const mix = [a.office, a.tourist, a.resident * 0.8, a.student * 0.7];
   const sum = mix.reduce((x, y) => x + y, 0);
   const slots = menuSlots(SITE[site].size);
   const list = PRODUCTS.filter((p) => !p.lab || has(c, p.lab));
-  const pull = (p: (typeof PRODUCTS)[number]) => p.pop.reduce((t, x, i) => t + x * mix[i], 0) / sum;
+  const now = (p: (typeof PRODUCTS)[number]) => (week == null ? 1 : inSeason(p, week));
+  const pull = (p: (typeof PRODUCTS)[number]) => (now(p) * p.pop.reduce((t, x, i) => t + x * mix[i], 0)) / sum;
   return (
     <div class="stack">
       <div class="row between t13 dim"><span>{menu.length} of {slots} places on the counter</span><span class="pips wide">{Array.from({ length: slots }, (_, i) => <i key={i} class={i < menu.length ? 'on' : ''} />)}</span></div>
       <div class="picks">
         {list.map((p) => {
           const on = menu.includes(p.id);
-          const hot = p.kind === 'drink' ? pull(p) > 0.72 : pull(p) > 0.21;
+          const hot = pull(p) > (p.kind === 'drink' ? 0.6 : 0.2);
           return (
             <button type="button" key={p.id} role="switch" aria-checked={on} class="item" onClick={() => onToggle(p.id)}>
               <span class="tick">{on && <Icon n="check" s={14} />}</span>
@@ -74,7 +74,8 @@ export function MenuPick({ menu, c, site, price, onToggle }: { menu: string[]; c
                 <span class="t12 dim" style={{ display: 'block' }}>Earns {cents(p.price * price - p.cost)} each</span>
                 <span class="row" style={{ gap: '4px', marginTop: '4px' }}>
                   {hot && <span class="chip good">Wanted here</span>}
-                  {p.load > 1.8 && <span class="chip warn">Slow</span>}
+                  {now(p) < 0.78 && <span class="chip">Out of season</span>}
+                  {p.load > 1.5 && <span class="chip warn">Slow</span>}
                   {p.kind === 'shop' && <span class="chip">No work</span>}
                 </span>
               </span>

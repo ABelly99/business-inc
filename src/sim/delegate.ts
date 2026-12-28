@@ -112,7 +112,7 @@ export function invest(g: Game, c: Company, u: Unit, money: number): { what: str
       const add = (x: Unit) => {
         if (x.kind !== 'taxi') return;
         x.cfg.fleet[m.id] = (x.cfg.fleet[m.id] ?? 0) + n;
-        x.staff.n = Math.max(x.staff.n, startStaff(c, x));
+        x.staff.n = Math.max(x.staff.n, startStaff(g, c, x));
       };
       consider(`Bought ${n} × ${m.name}`, cost, add, () => add(u), 75);
     }
@@ -157,30 +157,36 @@ const adopt = (u: Air, t: Air) => {
 };
 /** What the airline earns with the aircraft it has, when they are used well. */
 const usedWell = (g: Game, c: Company, u: Air, ar: Around) => Math.max(settled(g, c, u, 5, ar).profit, settled(g, c, refit(g, c, u, u.cfg.planes, 10), 5, ar).profit);
-/** What one more aircraft would bring a week, all costs paid, with the best timetable for it. */
+/** The middle of every season. An aircraft stays for years, so no single week may judge it. */
+const seasons = (g: Game, weeks = [3, 16, 29, 42]): Game[] => weeks.map((w) => ({ ...g, week: g.week - (g.week % 52) + w }));
+/** What one more aircraft would bring a week over the year, all costs paid, with the best timetable for it. */
 export function planeGain(g: Game, c: Company, u: Air, t: string): number {
-  const ar = around(g, c, u);
-  return settled(g, c, refit(g, c, u, [...u.cfg.planes, { id: '', t, own: false, cond: 1 }], 10), 5, ar).profit - usedWell(g, c, u, ar);
+  const fleet = [...u.cfg.planes, { id: '', t, own: false, cond: 1 }];
+  const gains = seasons(g).map((s) => {
+    const ar = around(s, c, u);
+    return settled(s, c, refit(s, c, u, fleet, 10), 5, ar).profit - usedWell(s, c, u, ar);
+  });
+  return avg(gains, gains.length);
 }
 /** One more aircraft, when the timetable with it earns back what it costs in about a year and a half. */
-export function growFleet(g: Game, c: Company, u: Air, money: number, skill = 7): string | null {
-  const ar = around(g, c, u);
-  const base = usedWell(g, c, u, ar);
-  let win: { t: string; plan: Air; more: number; cost: number } | null = null;
+export function growFleet(g: Game, c: Company, u: Air, money: number, skill = 7): { name: string; cost: number } | null {
+  const when = seasons(g, [16, 42]).map((s) => ({ s, ar: around(s, c, u) }));
+  const base = when.map(({ s, ar }) => usedWell(s, c, u, ar));
+  let win: { t: string; planes: Air['cfg']['planes']; more: number; cost: number } | null = null;
   for (const t of ['prop', 'jet', 'long', 'wide']) {
     const cost = PLANE[t].lease * DEPOSIT + TRAINING;
     if (cost > money) continue;
-    const plan = refit(g, c, u, [...u.cfg.planes, { id: uid(g, 'a'), t, own: false, cond: 1 }], skill);
-    const more = settled(g, c, plan, 5, ar).profit - base - cost / 80;
-    if (more > 0 && (!win || more > win.more)) win = { t, plan, more, cost };
+    const planes = [...u.cfg.planes, { id: uid(g, 'a'), t, own: false, cond: 1 }];
+    const more = avg(when.map(({ s, ar }, i) => settled(s, c, refit(s, c, u, planes, skill), 5, ar).profit - base[i]), when.length) - cost / 80;
+    if (more > 0 && (!win || more > win.more)) win = { t, planes, more, cost };
   }
   if (!win) return null;
   book.buy(c, 'deposits', PLANE[win.t].lease * DEPOSIT);
   book.buy(c, 'fixed', TRAINING);
   u.book += TRAINING;
   u.spent += win.cost;
-  adopt(u, win.plan);
-  return PLANE[win.t].name;
+  adopt(u, refit(g, c, u, win.planes, skill));
+  return { name: PLANE[win.t].name, cost: win.cost };
 }
 /** Give back the aircraft that earns least when the airline bleeds. */
 export function shrinkFleet(g: Game, c: Company, u: Air): string | null {
@@ -217,18 +223,22 @@ export function freeSites(g: Game, kind: Industry, all = false) {
   const t = takenSites(g);
   return SITES.filter((s) => s.kind === KIND_SITE[kind] && (kind === 'airline' || !t.has(s.id)) && (all || !letNow(g, s.id)));
 }
+/** The café style that earns most with the people around an address, its price included. */
+export function styleFor(site: string, premium = false): string {
+  const a = AREAS[SITE[site].area];
+  return Object.entries({ express: a.office, loft: a.student * 1.05, green: a.tourist, corner: a.resident * 0.9, grand: a.wealth * 0.8 * (premium ? 1.3 : 0.7) }).sort((x, y) => y[1] - x[1])[0][0];
+}
 /** A sensible first version of a location. */
 export function draft(g: Game, c: Company, site: string, kind: Industry, style: 'premium' | 'cheap' | 'classic'): Unit {
   const s = SITE[site];
   const a = AREAS[s.area];
   if (kind === 'coffee') {
-    const top = Object.entries({ express: a.office, loft: a.student * 1.05, green: a.tourist, corner: a.resident * 0.9, grand: a.wealth * 0.8 * (style === 'premium' ? 1.3 : 0.7) }).sort((x, y) => y[1] - x[1])[0][0];
     const u = makeUnit(g, c.id, site, 'coffee', {
-      menu: style === 'cheap' ? ['filter', 'latte', 'cold', 'pastry', 'bagel'] : ['filter', 'latte', 'cold', 'pastry', 'bagel', 'sandwich'].slice(0, clamp(4 + Math.floor(s.size / 260), 5, 6)),
-      price: style === 'cheap' ? 0.95 : style === 'premium' ? 1.2 : 1.08, beans: style === 'premium' ? 1 : 0, equip: style === 'premium' ? 2 : 1, style: top,
+      menu: style === 'cheap' ? ['filter', 'latte', 'tea', 'pastry', 'bagel'] : ['filter', 'latte', 'tea', 'pastry', 'bagel', 'sandwich'].slice(0, clamp(4 + Math.floor(s.size / 260), 5, 6)),
+      price: style === 'cheap' ? 0.95 : style === 'premium' ? 1.2 : 1.08, beans: style === 'premium' ? 1 : 0, equip: style === 'premium' ? 2 : 1, style: styleFor(site, style === 'premium'),
       level: style === 'premium' ? 3 : 2, hours: a.night > 0.7 ? 2 : 1,
     }, 4);
-    u.staff.n = startStaff(c, u);
+    u.staff.n = startStaff(g, c, u);
     return u;
   }
   if (kind === 'hotel') {
@@ -236,12 +246,12 @@ export function draft(g: Game, c: Company, site: string, kind: Industry, style: 
     const u = makeUnit(g, c.id, site, 'hotel', { rooms: s.size, star, rate: 200, amen: [] }, 5);
     u.cfg.amen = amenPick(u.cfg);
     u.cfg.rate = usualRate(u);
-    u.staff.n = startStaff(c, u);
+    u.staff.n = startStaff(g, c, u);
     return u;
   }
   if (kind === 'taxi') {
     const u = makeUnit(g, c.id, site, 'taxi', { fleet: { [style === 'cheap' ? 'used' : style === 'premium' ? 'ev' : 'hybrid']: Math.min(s.size, 8) }, fare: style === 'cheap' ? 0.95 : 1.08, split: 0.42, surge: style !== 'premium', focus: 'all' }, 2);
-    u.staff.n = startStaff(c, u);
+    u.staff.n = startStaff(g, c, u);
     return u;
   }
   const u = makeUnit(g, c.id, site, 'airline', { gates: 1, lounge: 0, cabin: style === 'cheap' ? 0 : 1, planes: [{ id: uid(g, 'a'), t: 'prop', own: false, cond: 1 }], routes: {} }, 7);
@@ -274,7 +284,7 @@ export function trim(g: Game, c: Company, u: Unit, purse: number): Unit {
       tries.push(y);
     }
   }
-  for (const y of tries) y.staff.n = startStaff(c, y);
+  for (const y of tries) y.staff.n = startStaff(g, c, y);
   const good = tries.filter(fits).map((y) => ({ y, p: prospect(g, c, y, 5).profit })).sort((a, b) => b.p - a.p);
   return good[0]?.y ?? u;
 }
@@ -298,7 +308,7 @@ export function scout(g: Game, c: Company, kind: Industry, money: number, skill:
     if (cost > money && u.kind === 'hotel') {
       u.cfg.rooms = Math.round(u.cfg.rooms * 0.7);
       u.cfg.amen = u.cfg.amen.slice(0, 1);
-      u.staff.n = startStaff(c, u);
+      u.staff.n = startStaff(g, c, u);
       cost = quote(c.ai ? null : g, s.id, kind, u.cfg, g.eco.permit).total;
     }
     if (cost > money) continue;
@@ -385,8 +395,8 @@ export function staffWork(g: Game, c: Company) {
     if (air) {
       const t = air.build <= 0 && money > 2e5 ? growFleet(g, c, air, money) : null;
       if (t) {
-        c.budget -= PLANE.prop.lease * DEPOSIT;
-        logCo(g, c, `Leased another ${t}`, cdo.name);
+        c.budget -= t.cost;
+        logCo(g, c, `Leased another ${t.name}`, cdo.name);
       }
     } else {
       const idea = scout(g, c, c.sector as Industry, money, cdo.sk.numbers, 9);
@@ -433,7 +443,7 @@ function treasurer(g: Game, c: Company, cfo: Person) {
   const dear = [...c.loans].sort((a, b) => b.rate - a.rate)[0];
   const free = spare(c);
   if (dear && free > dear.left * 1.3 && (dear.rate > g.eco.rate + 0.03 || cfo.sk.numbers > 6)) {
-    repay(c, dear.id, dear.left);
+    repay(g, c, dear.id, dear.left);
     logCo(g, c, `Paid back the ${dear.name.toLowerCase()}`, cfo.name);
   }
   if (c.books.cash < 0) {
@@ -465,7 +475,7 @@ export function rivalWeek(g: Game, c: Company, tell: (t: string, b: string, sec:
         if (t) tell(`${c.name} parks a ${t}`, 'The aircraft goes back to its owner. The coffee on board stays.', 'business');
       } else if (income > 20e3 && cash > 2.5e6 && chance(g, p.appetite * g.eco.conf) && u.cfg.planes.length < 14) {
         const t = growFleet(g, c, u, cash * 0.6, q);
-        if (t) tell(`${c.name} adds a ${t}`, `${c.name} grows its fleet at JFK to ${u.cfg.planes.length} aircraft.`, 'business');
+        if (t) tell(`${c.name} adds a ${t.name}`, `${c.name} grows its fleet at JFK to ${u.cfg.planes.length} aircraft.`, 'business');
       }
     }
   } else if ((g.week + hash(c.id)) % 13 === 0 && chance(g, p.appetite * g.eco.conf)) {

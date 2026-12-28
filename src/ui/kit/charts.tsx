@@ -97,14 +97,21 @@ export function Line({ d, h = 150, name, fmt = money, label, tone, mark, ends }:
   const pts = d.map((v, k) => [x(k), y(v), k] as const).filter(([, , k]) => k % step === 0 || k === n - 1);
   const path = pts.map(([a, b], k) => `${k ? 'L' : 'M'}${a.toFixed(1)} ${b.toFixed(1)}`).join('');
   const s = i ?? n - 1;
-  // each number of the scale stands on the side where the line leaves room for it
-  const busy = (v: number, from: number, to: number) => pts.some(([a, b], k) => {
-    const [c, e] = pts[k + 1] ?? [a, b];
-    return c >= from && a <= to && Math.max(b, e) > y(v) - 18 && Math.min(b, e) < y(v) + 2;
-  });
+  // each number of the scale stands where the line leaves most room: left or right, above or below its own rule
+  const busy = (v: number, right: boolean, low: boolean) => {
+    const [from, to] = right ? [W - 58, W] : [0, 52];
+    const [top, end] = low ? [y(v) - 1, y(v) + 17] : [y(v) - 18, y(v) + 2];
+    return pts.reduce((t, [a, b], k) => {
+      const [c, e] = pts[k + 1] ?? [a, b];
+      return t + (c >= from && a <= to && Math.max(b, e) > top && Math.min(b, e) < end ? Math.max(0.5, Math.min(c, to) - Math.max(a, from)) : 0);
+    }, 0);
+  };
+  const spots = [[false, false], [true, false], [false, true], [true, true]] as const;
   const rows = [0.2, 0.5, 0.8].map((k) => {
     const v = lo + (hi - lo) * k;
-    return { v, right: busy(v, 0, 52) && !busy(v, W - 58, W) };
+    const load = spots.map(([right, low]) => busy(v, right, low));
+    const [right, low] = spots[load.indexOf(Math.min(...load))];
+    return { v, right, low };
   });
   return (
     <div class="chart" ref={el} {...on(2, R)}>
@@ -125,7 +132,7 @@ export function Line({ d, h = 150, name, fmt = money, label, tone, mark, ends }:
           </g>
         )}
         <path d={path} fill="none" stroke={col} stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-        {rows.map(({ v, right }) => <text class="halo" key={v} x={right ? W - 1 : 1} text-anchor={right ? 'end' : 'start'} y={y(v) - 4}>{fmt(v)}</text>)}
+        {rows.map(({ v, right, low }) => <text class="halo" key={v} x={right ? W - 1 : 1} text-anchor={right ? 'end' : 'start'} y={y(v) + (low ? 13 : -4)}>{fmt(v)}</text>)}
         {i !== null && <line x1={x(s)} x2={x(s)} y1="4" y2={h - 18} stroke="var(--text-3)" stroke-width="1" />}
         <circle cx={x(s)} cy={y(d[s])} r="5" fill={col} stroke="var(--room)" stroke-width="2" />
         {ends && <><text x="1" y={h - 3}>{ends[0]}</text><text x={W} y={h - 3} text-anchor="end">{ends[1]}</text></>}

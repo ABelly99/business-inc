@@ -169,6 +169,7 @@ function Deals({ g, c }: P) {
       {c.ext && <Steer g={g} c={c} />}
       <H>{c.ext ? 'You are the boss here' : 'Your company'}</H>
       <div class="list">
+        {c.sector === 'holding' && !c.ext && wards(g, c).length > 0 && <Row icon="tree-structure" name="Bring your companies under it" note={g.order.some((id) => (g.cos[id]?.holders[c.id] ?? 0) > 0) ? 'It collects their dividends for the next deal' : 'It owns nothing yet. That is its only job.'} warm onClick={() => sheet('under', c.id, 'take')} />}
         {out > 1000 && <Row icon="hand-arrow-up" name="Pay a special dividend" note={`Up to ${money(out)} can leave the company`} onClick={() => sheet('cash', c.id, 'out')} />}
         {c.listed === null && !c.ext && c.units.length > 0 && <Row icon="bell-ringing" name="Take it public" note="Sell a part of it on the exchange" onClick={() => room('deals', undefined, 'list')} />}
         {c.listed === null && <Row icon="chart-pie-slice" name="Sell a part of it" note="An investor pays cash, a little below the value" onClick={() => sheet('part', c.id)} />}
@@ -490,10 +491,11 @@ export function PartSheet({ id = '' }: { id?: string }) {
   );
 }
 /** Choose which of your companies becomes the parent of this one. */
-export function UnderSheet({ id = '' }: { id?: string }) {
+export function UnderSheet({ id = '', arg }: { id?: string; arg?: string }) {
   const g = useGame();
   const c = g.cos[id];
   if (!c) return null;
+  if (arg === 'take') return <TakeSheet g={g} c={c} />;
   const from = pockets(g, c)[0] ?? YOU;
   const v = stake(c, from) * cap(g, c);
   const list = [...(from !== YOU ? [YOU] : []), ...mine(g).filter((x) => !x.ext && x.id !== from && !wouldLoop(g, x.id, id)).map((x) => x.id)];
@@ -513,6 +515,34 @@ export function UnderSheet({ id = '' }: { id?: string }) {
         })}
         <Li onClick={() => { back(); sheet('found', 'holding'); }}><Icon n="plus" s={26} class="gold" /><span class="grow"><b>Found a holding</b><span class="t13 dim" style={{ display: 'block' }}>A company whose only job is to own others</span></span></Li>
       </div>
+    </Sheet>
+  );
+}
+/** Companies of yours that could belong to this one and do not yet. */
+const wards = (g: Game, c: Company) => mine(g).filter((x) => !x.ext && x.id !== c.id && !wouldLoop(g, c.id, x.id) && (pockets(g, x)[0] ?? YOU) !== c.id);
+/** The same from above: which companies should this one own? */
+function TakeSheet({ g, c }: P) {
+  const list = wards(g, c);
+  return (
+    <Sheet tone="r-market" title={`What should ${c.name} own?`} sub={`${money(purse(g, c.id))} in the account`} left={<Logo c={c} s={46} />}>
+      <p class="t14 dim">You stay in control of all of them, now through {c.name}. Their dividends go to it, and it can pay for the next deal.</p>
+      {list.length > 0 ? (
+        <div class="list">
+          {list.map((x) => {
+            const from = pockets(g, x)[0] ?? YOU;
+            const v = stake(x, from) * cap(g, x);
+            const free = from === YOU;
+            const poor = !free && purse(g, c.id) < v;
+            return (
+              <Li key={x.id} go={!poor} onClick={poor ? undefined : () => { if (run((gg) => moveStake(gg, x.id, from, c.id), 'sign')) toast(`${x.name} now belongs to ${c.name}`, 'good'); }}>
+                <Logo c={x} s={40} />
+                <span class="grow"><b class="cut" style={{ display: 'block' }}>{x.name}</b><span class="t13 dim">{free ? `Your ${share(stake(x, from))}, no money moves` : `${share(stake(x, from))} from ${ownerName(g, from)}, ${poor ? `costs ${money(v)}` : `for ${money(v)}`}`}</span></span>
+              </Li>
+            );
+          })}
+        </div>
+      ) : <p class="panel tight row t14"><Icon n="check-circle" s={20} class="good" /><span class="grow">Everything that you control hangs below it.</span></p>}
+      <Btn wide icon="tree-structure" onClick={() => { back(); room('empire'); }}>See the family tree</Btn>
     </Sheet>
   );
 }

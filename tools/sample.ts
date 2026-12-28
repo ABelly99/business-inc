@@ -55,6 +55,8 @@ export function sample(seed = 77): Game {
     // somebody looks after the first café, the others stay with the owner
     if (i === 12 && g.pool.length) must(hireManager(g, a, a.units[0], g.pool[0].id));
   }
+  // the family gets a head that owns the others one day
+  must(found(g, YOU, { name: 'Quill & Harbor', color: 0x4a3a63, glyph: 'crown' }, 'holding', 6e4));
   // a building site and a fresh report
   places(g, a, 'coffee', 'premium');
   nextWeek(g);
@@ -74,6 +76,7 @@ export interface Stop {
 export function stops(g: Game): Stop[] {
   const own = (s: Industry) => live(g).find((c) => c.sector === s && yours(g, c.id) && c.units.length)!;
   const [a, b, c, d] = (['coffee', 'hotel', 'taxi', 'airline'] as const).map(own);
+  const top = live(g).find((x) => x.sector === 'holding' && !x.ext && yours(g, x.id))!;
   const listed = live(g).filter((x) => x.listed !== null && !yours(g, x.id));
   const held = listed.find((x) => x.holders[YOU] > 0) ?? listed[0];
   const rival = live(g).find((x) => x.ai && x.units.length)!;
@@ -96,7 +99,7 @@ export function stops(g: Game): Stop[] {
   for (const t of ['buy', 'list', 'merge']) room('deals', undefined, t);
   for (const t of ['rich', 'firms']) room('ranks', undefined, t);
   for (const t of ['home', 'homes', 'things', 'city']) room('home', undefined, t);
-  for (const [n, x] of [['own', a.id], ['rival', rival.id], ['listed', held.id]]) {
+  for (const [n, x] of [['own', a.id], ['holding', top.id], ['rival', rival.id], ['listed', held.id]]) {
     room('company', x);
     list[list.length - 1].name = `company-${n}`;
   }
@@ -131,6 +134,7 @@ export function stops(g: Game): Stop[] {
   sheet('propose', held.id);
   sheet('part', a.id);
   sheet('under', a.id);
+  sheet('under', top.id, 'take');
   sheet('merge', a.id, live(g).find((x) => x.sector === 'coffee' && x.ai)?.id);
   sheet('ipo', a.id);
   sheet('item', 'piano');

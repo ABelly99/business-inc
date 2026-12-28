@@ -15,7 +15,8 @@ import { avg } from '../../sim/core';
 import { dateOf, money } from '../../sim/say';
 import type { Game, Industry } from '../../sim/types';
 import { homePrice } from '../../sim/wealth';
-import { Btn, Icon, Li, Logo, Stars } from '../kit/base';
+import { firmFor, glance } from '../../sim/plan';
+import { Btn, cx, Icon, Li, Logo, Stars } from '../kit/base';
 import { AreaTraits, aUnit, Facts, KIND_ICON, neighbours, Ratings, TONE } from '../kit/parts';
 import { Sheet } from '../kit/shell';
 import { lesson } from '../../sim/coach';
@@ -67,6 +68,7 @@ export function SiteSheet({ id = '' }: { id?: string }) {
   if (s.kind === 'office') return <Office id={id} />;
   const kind = KIND[s.kind];
   const near = neighbours(g, id, kind);
+  const look = glance(g, id, kind, firmFor(g, kind));
   const star = (g.flags[`mark_${id}`] ?? 0) > 0 && mine(g).every((c) => c.units.length < 3);
   const facts: [string, string][] = [];
   if (kind === 'hotel') facts.push(['Land', money(landOf(id))], ['Room for', `${s.size} rooms`], ['Travellers a week', people(id)]);
@@ -89,6 +91,10 @@ export function SiteSheet({ id = '' }: { id?: string }) {
       ) : (
         <p class="t13 good row"><Icon n="check" s={16} />No {WORDS[kind].unit} close by. The corner would be yours.</p>
       )}
+      <p class={cx('panel tight row t14', look.mood === 'good' && 'goodish')}>
+        <Icon n={look.mood === 'good' ? 'trend-up' : look.mood === 'info' ? 'arrow-right' : 'trend-down'} s={20} class={look.mood === 'info' ? 'dim3' : look.mood} />
+        <span class="grow">{look.t}</span>
+      </p>
     </Sheet>
   );
 }

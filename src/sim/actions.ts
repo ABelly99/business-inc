@@ -4,9 +4,9 @@ import { flightsOf, freshRoute, replan, startStaff } from './auto';
 import { homeIndex, mortgageLeft } from './bank';
 import { avg, book, closeUnit, DEPOSIT, equipCost, exitValue, openUnit, quote, refitCost, TRAINING, uid } from './core';
 import { HOME, ITEM, PROJECT } from './data/life';
-import { AMENITY, CAR, FLOOR, FOCUS, PLANE, STARS } from './data/offers';
+import { AMENITY, brews, CAR, FLOOR, FOCUS, PLANE, STARS } from './data/offers';
 import { boardCap } from './letters';
-import { airNeed, amenSlots, around, carsOf, floor, GATE_FLIGHTS, GATE_RENT, menuSlots, reaches } from './eval';
+import { airNeed, amenSlots, around, carsOf, floor, GATE_FLIGHTS, GATE_RENT, hotelNeed, menuSlots, reaches } from './eval';
 import { logCo, renovate, renovateCost, say, takenSites } from './delegate';
 import { gainXp } from './goals';
 import { addCompany, newCompany } from './make';
@@ -120,9 +120,11 @@ export function toggleMenu(u: Unit, id: string): Res {
   const m = u.cfg.menu;
   if (m.includes(id)) {
     if (m.length <= 2) return 'Keep at least two things on the menu';
-    u.cfg.menu = m.filter((x) => x !== id);
+    const rest = m.filter((x) => x !== id);
+    if (!brews(rest)) return 'A café without coffee? Keep one of the two';
+    u.cfg.menu = rest;
   } else {
-    if (m.length >= menuSlots(SITE[u.site].size)) return 'The counter is full';
+    if (m.length >= menuSlots(SITE[u.site].size)) return 'The counter is full. Take something off first.';
     u.cfg.menu = [...m, id];
   }
   return null;
@@ -148,7 +150,9 @@ export function restar(c: Company, u: Unit, star: number): Res {
   if (!has(c, x)) return POOR;
   fixed(c, u, x);
   const k = STARS[star].ref / STARS[u.cfg.star].ref;
+  const team = u.staff.n / hotelNeed(c, u);
   u.cfg.star = star;
+  u.staff.n = Math.max(u.staff.n, Math.round(team * hotelNeed(c, u)));
   u.cfg.rate = Math.round((u.cfg.rate * k) / 5) * 5;
   u.cfg.amen = u.cfg.amen.filter((a) => AMENITY[a].star <= star);
   u.cond = 1;
@@ -161,7 +165,9 @@ export function addRooms(c: Company, u: Unit, n: number): Res {
   const x = roomCost(u, n);
   if (!has(c, x)) return POOR;
   fixed(c, u, x);
+  const team = u.staff.n / hotelNeed(c, u);
   u.cfg.rooms += n;
+  u.staff.n = Math.max(u.staff.n, Math.round(team * hotelNeed(c, u)));
   return null;
 }
 export const carCost = (g: Game, c: Company, u: Unit, m: string, n: number) => n * (CAR[m].price * (around(g, c, u).perks.has('cars') ? 0.88 : 1) + g.eco.permit);
@@ -173,7 +179,7 @@ export function buyCars(g: Game, c: Company, u: Unit, m: string, n: number): Res
   book.buy(c, 'permits', n * g.eco.permit);
   fixed(c, u, x - n * g.eco.permit);
   u.cfg.fleet = { ...u.cfg.fleet, [m]: (u.cfg.fleet[m] ?? 0) + n };
-  u.staff.n = Math.max(u.staff.n, startStaff(c, u));
+  u.staff.n = Math.max(u.staff.n, startStaff(g, c, u));
   return null;
 }
 export const carSale = (g: Game, u: Unit, m: string, n: number) => Math.round(n * (CAR[m].price * 0.45 * u.cond + g.eco.permit * 0.96));

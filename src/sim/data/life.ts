@@ -93,7 +93,8 @@ export const PROJECTS: ProjectDef[] = [
 ];
 export const PROJECT = Object.fromEntries(PROJECTS.map((p) => [p.id, p]));
 
-export const TITLES = ['Nobody', 'Founder', 'Shopkeeper', 'Operator', 'Boss', 'Director', 'Mogul', 'Magnate', 'Tycoon', 'Titan', 'Legend'];
+/** A new one every second level. */
+export const TITLES = ['Nobody', 'Founder', 'Shopkeeper', 'Operator', 'Boss', 'Entrepreneur', 'Director', 'President', 'Dealmaker', 'Mogul', 'Magnate', 'Baron', 'Tycoon', 'Titan', 'Legend', 'Landmark'];
 
 export interface PerkDef {
   id: string;

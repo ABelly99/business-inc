@@ -22,7 +22,7 @@ export interface Pin {
   /** brand id, or a stock pin such as 'lease', 'lot', 'bank', 'home', 'crane' */
   icon: string;
   brand?: string;
-  badge?: 'alert' | 'good' | 'build' | 'event' | 'star';
+  badge?: 'alert' | 'good' | 'build' | 'event' | 'star' | 'pays';
   mine?: boolean;
   /** 0 hidden first when zoomed out ... 2 always visible */
   rank: 0 | 1 | 2;
@@ -439,9 +439,10 @@ export class CityView {
       this.fly = null;
       this.idle = 0;
       if (pts.size === 1) {
-        start = { ...p, t: performance.now() };
+        // the time of the touch itself: on a busy phone the page hears of it later
+        start = { ...p, t: e.timeStamp };
         moved = false;
-        hist = [{ ...p, t: performance.now() }];
+        hist = [{ ...p, t: e.timeStamp }];
       } else {
         moved = true;
         const [a, b] = [...pts.values()];
@@ -460,7 +461,7 @@ export class CityView {
           o.y = p.y;
         }
         if (moved) pan(p.x - o.x, p.y - o.y);
-        hist.push({ ...p, t: performance.now() });
+        hist.push({ ...p, t: e.timeStamp });
         if (hist.length > 8) hist.shift();
         if (moved) {
           o.x = p.x;
@@ -487,7 +488,7 @@ export class CityView {
       if (!o) return;
       const p = pos(e);
       pts.delete(e.pointerId);
-      const now = performance.now();
+      const now = e.timeStamp;
       if (pts.size === 1) {
         const q = [...pts.values()][0];
         hist = [{ ...q, t: now }];

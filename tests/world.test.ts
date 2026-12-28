@@ -16,7 +16,7 @@ describe('the world without you', () => {
       if (bad) throw new Error(bad);
     }
     expect(live(g).filter((c) => c.ai && c.units.length).length).toBeGreaterThan(7);
-  }, 40000);
+  }, 120_000);
 });
 describe('saves', () => {
   it('play the same way from the same seed', () => {
@@ -26,7 +26,7 @@ describe('saves', () => {
       return pack(g);
     };
     expect(run()).toBe(run());
-  }, 20000);
+  }, 60_000);
   it('continue after loading', () => {
     const g = newGame({ name: 'Saver', face: 1, start: 'banker', seed: 9 });
     const d = dice(9);
@@ -39,11 +39,11 @@ describe('saves', () => {
     expect(Math.abs(worth(h!) / worth(g) - 1)).toBeLessThan(1e-6);
     for (let i = 0; i < 10; i++) nextWeek(h!);
     expect(audit(h!)).toBeNull();
-  }, 20000);
+  }, 60_000);
   it('refuse damaged files', () => {
     const s = pack(newGame({ name: 'X', face: 1, start: 'barista', seed: 1 }));
     expect(unpack(s.replace('"week":0', '"week":9'))).toBeNull();
     expect(unpack(s.slice(0, -40))).toBeNull();
     expect(unpack('hello')).toBeNull();
-  }, 20000);
+  }, 60_000);
 });

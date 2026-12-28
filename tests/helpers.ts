@@ -129,7 +129,7 @@ export function monkey(g: Game, d: ReturnType<typeof dice>, log: (t: string) => 
     if (d.yes(0.1)) act('budget', () => A.setBudget(c, A.spareOf(c) * d.r()) ?? A.setPayout(c, d.r()) ?? A.setFree(c, d.pick(['coo', 'cfo'] as Role[]), d.yes(0.5)));
     if (d.yes(0.1)) act('salary', () => A.setSalary(c, d.r() * 6000));
     if (d.yes(0.15)) act('borrow', () => { const k = d.pick(LOANS); return borrow(g, c, k, creditLeft(g, c, k) * d.r()); });
-    if (d.yes(0.05) && c.loans.length) act('repay', () => { const l = d.pick(c.loans); return repay(c, l.id, l.left * d.r()); });
+    if (d.yes(0.05) && c.loans.length) act('repay', () => { const l = d.pick(c.loans); return repay(g, c, l.id, l.left * d.r()); });
     if (d.yes(0.1)) act('special', () => A.special(g, c, A.spareOf(c) * d.r()));
     if (d.yes(0.1)) act('inject', () => M.inject(g, YOU, c, g.you.cash * d.r() * 0.5));
     if (d.yes(0.3) && !M.ipoBlock(g, c).length) act('ipo', () => M.ipo(g, c, { fresh: 0.05 + d.r() * 0.3, old: d.r() * 0.3, ask: 0.8 + d.r() * 0.5 }));

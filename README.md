@@ -23,7 +23,7 @@ After that it opens without browser bars and works offline. On an iPhone the ico
 - **From the counter to the board room.** At first you set every price. Then you hire managers, then executives, then somebody who runs the whole company for you.
 - **32 other companies**, 25 of them on the exchange. Twelve compete with you in the city, run by people with a temper and a memory.
 - **Your own life:** a salary, a private portfolio, homes, things worth showing, gifts to the city.
-- **74 goals in any order**, 27 things to learn, and Ruth, who ran a diner for forty years and tells you what to do next.
+- **111 goals in any order**, 27 things to learn, and Ruth, who ran a diner for forty years and tells you what to do next.
 
 No ads, no accounts, no timers, no rewards for logging in.
 
@@ -44,7 +44,7 @@ npm run dev
 |---|---|
 | `npm run dev` | starts the game at http://localhost:5173, also for phones in the same network |
 | `npm run build` | checks the types and writes the published site to `docs/` |
-| `npm test` | rules that must always hold: books balance, ownership adds up, bots survive for years, old saves open |
+| `npm test` | rules that must always hold: books balance, ownership adds up, bots survive for years, old saves open, no option is dead weight, no hint costs money |
 | `npm run lint` | code check, and no colour, font size or radius outside the tokens |
 | `npm run typecheck` | types only |
 | `npm run e2e` | plays the first weeks in a browser and opens 90 screens: nothing cut off, nothing too small to tap, no accessibility problem |

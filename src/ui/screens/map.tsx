@@ -3,13 +3,13 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { sfx } from '../../audio/sound';
 import type { Glyph } from '../../data/glyphs';
 import { PHASE_NAMES, PHASE_NOTES } from '../../sim/economy';
-import { goalBoard, levelXp, titleOf } from '../../sim/goals';
+import { aim, levelXp, titleOf } from '../../sim/goals';
 import { cap } from '../../sim/market';
 import { mine } from '../../sim/own';
 import { dateOf, money, pct, waiting } from '../../sim/say';
 import { worth } from '../../sim/wealth';
 import type { Weather } from '../../sim/types';
-import { city, type Lens, troubled } from '../../app/city';
+import { city, type Lens, promising, troubled } from '../../app/city';
 import { lens, pickLens } from '../../app/go';
 import { buzz } from '../../app/haptics';
 import { busy, focusOf, moments, myUnits, playWeek, rush, rushWeeks } from '../../app/play';
@@ -20,14 +20,14 @@ import { Sheet } from '../kit/shell';
 import { Line } from '../kit/charts';
 import { Coach } from './coach';
 
-const SKY: Record<Weather, Glyph> = { clear: 'sun', cloud: 'cloud-sun', rain: 'cloud-rain', snow: 'cloud-snow' };
+export const SKY: Record<Weather, Glyph> = { clear: 'sun', cloud: 'cloud-sun', rain: 'cloud-rain', snow: 'cloud-snow' };
 const SKY_NAME: Record<Weather, string> = { clear: 'Clear', cloud: 'Cloudy', rain: 'Rain', snow: 'Snow' };
 
 export function Hud() {
   const g = useGame();
   const c = focusOf(g);
   const d = dateOf(g.week);
-  const goal = goalBoard(g)[0];
+  const goal = aim(g);
   const open = layers.value.some((l) => !l.out && l.k !== 'site') || moments.value.length > 0;
   const covered = layers.value.some((l) => !l.out);
   const mail = g.inbox.filter((m) => !m.read || (m.opts && !m.done)).length;
@@ -77,7 +77,7 @@ export function Hud() {
         <div class="low">
           {lens.value !== 'all' && (
             <button type="button" class="tidbit glass" onClick={() => { pickLens('all'); sfx('tab'); }}>
-              {lens.value === 'marked' ? 'Show all addresses' : <>Showing {LENSES.find((l) => l.id === lens.value)?.name.toLowerCase()} <Icon n="x" s={14} /></>}
+              {lens.value === 'marked' ? 'Show all addresses' : <>{LENSES.find((l) => l.id === lens.value)?.name}{['free', 'coffee', 'hotel', 'taxi'].includes(lens.value) && (promising.value > 0 ? <span class="row good" style={{ gap: '4px' }}><Icon n="trend-up" s={16} />pay off</span> : <span class="dim">none promising</span>)} <Icon n="x" s={14} /></>}
             </button>
           )}
           <Coach />

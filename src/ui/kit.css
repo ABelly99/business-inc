@@ -148,6 +148,7 @@ button.li:active { background: var(--raise); }
 /* ---------- short messages ---------- */
 .toasts { position: absolute; z-index: 70; left: 14px; right: 14px; top: calc(var(--top) + 64px); display: grid; gap: 6px; justify-items: center; pointer-events: none; }
 .toasts.low { top: calc(var(--top) + 134px); }
+.ticket + .toasts:not(.low) { top: calc(var(--top) + 88px); }
 .toast { display: flex; align-items: center; gap: 9px; max-width: 100%; padding: 11px 15px 11px 12px; border-radius: var(--r-btn); background: var(--ivory-50); color: var(--on-light); font-size: var(--t-14); font-weight: 650; box-shadow: 0 8px 26px var(--cast-3); animation: toast 0.32s var(--spring); }
 .toast .i-bad { color: var(--coral-600); }
 .toast .i-good { color: var(--mint-700); }

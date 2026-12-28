@@ -232,6 +232,7 @@ export class Atlas {
       });
     badge('b:alert', '#dc4238', 'warning');
     badge('b:good', '#2f9e62', 'thumbs-up');
+    badge('b:pays', '#2f9e62', 'trend-up');
     badge('b:build', '#e7a92f', 'hammer', '#2b2620');
     badge('b:event', '#4a78d8', 'envelope-simple');
     badge('b:star', '#d9a32c', 'star');

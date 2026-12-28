@@ -9,7 +9,7 @@ import { money } from './say';
 import type { Company, Game, Sector, Unit } from './types';
 
 // ---------- value ----------
-const PE: Partial<Record<Sector, number>> = { coffee: 15, hotel: 16, taxi: 12.5, airline: 11 };
+const PE: Partial<Record<Sector, number>> = { coffee: 15, hotel: 16, taxi: 12.5, airline: 8.5 };
 const smooth = (x: number) => {
   const t = clamp(x, 0, 1);
   return t * t * (3 - 2 * t);
@@ -49,7 +49,8 @@ export function stakeValue(g: Game, holder: string, id: string, depth = 0): numb
 }
 export function worthOf(g: Game, c: Company, depth = 0, listed = c.listed !== null): Worth {
   let stakes = 0;
-  if (depth < 6) for (const id in c.cost) stakes += stakeValue(g, c.id, id, depth) * 0.96;
+  // a daughter is worth to its parent what it would be worth to you, so building a family tree costs nothing
+  if (depth < 6) for (const id in c.cost) stakes += stakeValue(g, c.id, id, depth) * (g.cos[id] && stake(g.cos[id], c.id) > 0.5 ? 1 : 0.96);
   const debt = c.books.loans + c.books.tax;
   if (c.ext) {
     const adj = (1 - (g.eco.rate - 0.045) * 5) * (1 + (g.eco.conf - 1) * 0.7);
@@ -133,6 +134,7 @@ function receive(g: Game, who: string, target: string, part: number, x: number) 
     g.you.cost[target] = (g.you.cost[target] ?? 0) - was;
     if (part === 1) delete g.you.cost[target];
     g.flags.realised = (g.flags.realised ?? 0) + x - was;
+    if (x - was > 100) g.flags.soldwell = 1;
   } else if (g.cos[who]) book.stakeSell(g.cos[who], target, part, x);
   else if (g.people[who]) g.people[who].other += x;
 }

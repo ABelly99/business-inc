@@ -8,14 +8,22 @@ import { PROJECT } from './data/life';
 import { TRAITS } from './data/people';
 import { bossOf, group, YOU } from './own';
 import { clamp } from './rng';
-import type { Company, Costs, Driver, Game, Industry, RouteEval, SegResult, Unit, UnitEval, UnitOf } from './types';
+import type { Company, Costs, Driver, Game, Industry, RouteEval, SegResult, Unit, UnitEval, UnitOf, Weather } from './types';
 
 export const PAY = { coffee: 760, hotel: 805, taxi: 830, airline: 880 } as const;
 export const RANGE: Record<Industry, number> = { coffee: 95, hotel: 170, taxi: 230, airline: 1 };
 const FARES = [16, 23.5, 18, 13.5];
+/** How long a ride keeps a car busy: to the airport takes longer than to the office. */
+const RIDE = [0.86, 1.24, 1, 0.84];
 export const SHIFT_TARGET = 190;
+/** Part of the shifts that find a driver when a shift pays this much. */
+export const shiftsTaken = (pay: number) => clamp((pay / SHIFT_TARGET) ** 0.8, 0.3, 1);
 
 export const summer = (week: number) => Math.cos((((week % 52) - 28) / 52) * Math.PI * 2);
+/** Hot chocolate in the snow, cold brew in the heat: 1 = as popular as on average. */
+export const inSeason = (x: { season?: number }, week: number) => 1 + (x.season ?? 0) * summer(week) * 0.6;
+/** What the weather does to the number of guests. A cab loves what a café hates. */
+export const SKY: Record<'coffee' | 'taxi', Record<Weather, number>> = { coffee: { clear: 1.02, cloud: 1, rain: 0.94, snow: 0.88 }, taxi: { clear: 0.98, cloud: 1, rain: 1.16, snow: 1.2 } };
 export const has = (c: Company, lab: string) => c.hq.done.includes(lab);
 export const floor = (c: Company, f: string) => c.hq.floors[f] ?? 0;
 /** Extra people in an area: street events for some weeks, gifts to the city for good. */
@@ -264,6 +272,10 @@ export function crowd(site: string): number {
 }
 
 // ---------- coffee ----------
+/** Chance that a drink with popularity 1 is what a guest came for. */
+const FAVOURITE = 0.64;
+/** Service and spare parts of the machine, per week. */
+const CARE = [0, 50, 120, 230, 400];
 function coffee(g: Game, co: Company, u: UnitOf<'coffee'>, ar: Around): UnitEval {
   const s = SITE[u.site];
   const a = AREAS[s.area];
@@ -272,11 +284,12 @@ function coffee(g: Game, co: Company, u: UnitOf<'coffee'>, ar: Around): UnitEval
   const eco = feel(g, co);
   const h = HOURS[c.hours];
   const buzz = 1 + buzzOf(g, s.area);
-  const wx = { clear: 1.02, cloud: 1, rain: 0.94, snow: 0.88 }[g.weather];
+  const wx = SKY.coffee[g.weather];
   const base = forCoffee(s);
   const mix = [a.office, a.tourist, a.resident * 0.8, a.student * 0.7];
   const sum = mix.reduce((x, y) => x + y, 0);
-  const P = mix.map((m) => ((base * m) / sum) * h.dem * wx * buzz);
+  const day = mix.map((m, i) => ((base * m) / sum) * h.seg[i]);
+  const P = day.map((x) => x * wx * buzz);
   P[1] *= eco.tour * (1 + 0.16 * su);
   P[3] *= 1 - 0.18 * Math.max(0, su);
   P[1] += base * h.night * a.night * 0.4;
@@ -287,10 +300,10 @@ function coffee(g: Game, co: Company, u: UnitOf<'coffee'>, ar: Around): UnitEval
   const extras = items.filter((i) => i.kind !== 'drink');
   const beans = BEANS[c.beans];
   const roast = has(co, 'roast') ? 0.9 : 1;
-  const seasonal = (x: { season?: number }) => 1 + (x.season ?? 0) * su * 0.6;
+  const seasonal = (x: { season?: number }) => inSeason(x, g.week);
   const wt = (0.84 + 0.36 * a.wealth) * (0.5 + 0.5 * eco.conf);
   // in a beautiful room the same cup may cost more, most of all where money lives
-  const room = 1 + (0.03 + 0.05 * a.wealth) * (u.r4[3] - 3.7);
+  const room = 1 + (0.03 + 0.05 * a.wealth) * (u.r4[3] - 3.7) + ((STYLE[c.style].lux ?? 0) + beans.lux) * (a.wealth - 0.5);
   const pr = promoOf(u);
   const ln = ar.link;
   const over = Math.max(0, items.length - 5) * 0.03;
@@ -299,6 +312,8 @@ function coffee(g: Game, co: Company, u: UnitOf<'coffee'>, ar: Around): UnitEval
   const goods: number[] = [];
   const load: number[] = [];
   const plus4 = seg4(ar.perks, 'coffee');
+  // who finds something to drink here: every drink is somebody's favourite, and coffee is most people's
+  const found = SEGS.coffee.map((_, i) => 1 - drinks.reduce((t, x) => t * (1 - Math.min(0.9, FAVOURITE * x.pop[i] * seasonal(x))), 1));
   const T: Terms[] = SEGS.coffee.map((d, i) => {
     let pop = 0;
     let p = 0;
@@ -331,7 +346,7 @@ function coffee(g: Game, co: Company, u: UnitOf<'coffee'>, ar: Around): UnitEval
       a: 0.34 * d.w[1] * (u.r4[1] - 3),
       b: 0.31 * d.w[2] * (u.r4[2] - 3),
       c: 0.34 * d.w[3] * (u.r4[3] - 3.2) + styleFit[i] * 0.25,
-      offer: 0.42 * Math.log(1 + pop) - 0.55 + 0.12 * Math.min(1.2, raw) + (drinks.length ? 0 : -3),
+      offer: Math.log(Math.max(0.02, found[i])) - 0.17 + 0.12 * Math.min(1.2, raw) + 0.1 * drinks.reduce((t, x) => t + (x.lab ? x.pop[i] : 0), 0),
       promo: pr.seg[i] + plus4[i],
       brand: 0.8 * co.brand - 0.08,
       link: ln,
@@ -346,8 +361,8 @@ function coffee(g: Game, co: Company, u: UnitOf<'coffee'>, ar: Around): UnitEval
   want *= short;
   const sumN = m.seg.reduce((x, q) => x + q.n, 0) || 1;
   const av = (v: number[]) => m.seg.reduce((x, q, i) => x + q.n * v[i], 0) / sumN;
-  const speed = (0.76 + 0.09 * c.equip + 0.42 * u.staff.skill) * (has(co, 'app') ? 1.12 : 1);
-  const cap = (n * 600 * speed) / av(load);
+  const speed = (0.76 + 0.09 * c.equip + 0.42 * u.staff.skill) * (has(co, 'app') ? 1.12 : 1) * (1 + (STYLE[c.style].quick ?? 0));
+  const cap = (n * 600 * speed * h.serve) / av(load);
   const vol = fill(want, cap);
   const util = cap > 0 ? want / cap : 2;
   const avg = av(bill);
@@ -359,12 +374,12 @@ function coffee(g: Game, co: Company, u: UnitOf<'coffee'>, ar: Around): UnitEval
     mgr: u.mgr?.pay ?? 0,
     rent: u.rent * (ar.perks.has('rent') ? 0.9 : 1),
     promo: pr.cost,
-    other: 480 + s.size * 0.62 + rev * 0.026 + 70 * c.equip,
+    other: 480 + s.size * 0.62 + rev * 0.026 + CARE[c.equip],
     dep: u.book / 364,
   };
   const wait = util > 0.82 ? Math.min(2.2, (util - 0.82) * 3) : 0;
   const tolAvg = SEGS.coffee.reduce((t, d, i) => t + d.tol * mix[i], 0) / sum;
-  const fit = Math.min(1, av(SEGS.coffee.map((_, i) => drinks.reduce((t, x) => t + x.pop[i] * seasonal(x), 0))) / 4);
+  const fit = clamp(av(found) * 2.5 - 1.5, 0, 1);
   const aim = [
     clamp(3.55 - 3.6 * Math.log(c.price / (tolAvg * wt * room)) + 0.2 * (u.r4[1] - 3), 0.6, 5),
     soft(1.63 + beans.q + 0.28 * c.equip + 1.05 * u.staff.skill + (has(co, 'roast') ? 0.45 : 0) + (has(co, 'recipe') ? 0.6 : 0) + 0.03 * (mg?.product ?? 0) + 0.35 * fit + fxOf(u, 'product')),
@@ -372,7 +387,7 @@ function coffee(g: Game, co: Company, u: UnitOf<'coffee'>, ar: Around): UnitEval
     soft(0.74 + 0.8 * c.level + 1.0 * u.cond + 0.9 * av([...styleFit]) + 0.1 * (u.promo.music ?? 0) + fxOf(u, 'mood')),
   ];
   const profit = rev - sumCost(cost);
-  const why = [{ label: 'Location', v: base / 6800 - 1 }, ...m.why, { label: 'People know you', v: known / 0.8 - 1 }, { label: 'Season and weather', v: (P.reduce((x, y) => x + y, 0) / (base * h.dem)) / (1 + h.night * a.night) - 1 }];
+  const why = [{ label: 'Location', v: base / 6800 - 1 }, ...m.why, { label: 'People know you', v: known / 0.8 - 1 }, { label: 'Season and weather', v: P.reduce((x, y) => x + y, 0) / (day.reduce((x, y) => x + y, 0) + base * h.night * a.night) - 1 }];
   if (ar.tired) why.push({ label: 'You are stretched', v: -ar.tired * 0.25 });
   return { vol, want, cap, util, lost: Math.max(0, want - vol), rev, extra: 0, cost, profit, aim, score: score(u), seg: scale(m.seg, vol), why, avg, att: m.att, awAim: awAim(co, u, pr.aw), mem: 0 };
 }
@@ -406,14 +421,14 @@ function hotel(g: Game, co: Company, u: UnitOf<'hotel'>, ar: Around): UnitEval {
   const ref = hotelRef(u) * (0.6 + 0.4 * eco.conf);
   const amen = c.amen.map((i) => AMENITY[i]).filter(Boolean);
   const pts = amen.reduce((t, x) => t + x.pts, 0);
-  const lux = (c.star - 3) * (a.wealth - 0.66) * 0.85;
+  const lux = (c.star - 3) * (a.wealth - 0.74) * 1.5;
   const pr = promoOf(u);
   const ln = ar.link;
   const plus4 = seg4(ar.perks, 'hotel');
   const T: Terms[] = SEGS.hotel.map((d, i) => ({
     price: dear(d.pe, c.rate / (ref * d.tol)),
     a: 0.33 * d.w[1] * (u.r4[1] - 3),
-    b: 0.38 * d.w[2] * (u.r4[2] - 3),
+    b: 0.38 * (0.55 + 0.15 * c.star) * d.w[2] * (u.r4[2] - 3),
     c: 0.24 * d.w[3] * (u.r4[3] - 3),
     offer: st.fit[i] + lux + 0.9 * Math.min(0.7, amen.reduce((t, x) => t + x.seg[i] * (x.id === 'roof' ? 1 + 0.5 * su : 1), 0)) - 0.12,
     promo: pr.seg[i] + plus4[i],
@@ -423,18 +438,19 @@ function hotel(g: Game, co: Company, u: UnitOf<'hotel'>, ar: Around): UnitEval {
   const m = choose('hotel', P, T, 2.4, ar.comp);
   const known = 0.4 + 0.6 * u.aw;
   const want = m.want * known;
-  const cap = c.rooms * 7;
+  const need = hotelNeed(co, u);
+  const shift = shiftOf(g, co, u) * 1.5;
+  const ratio = (u.staff.n + shift) / need;
+  // a room that nobody has cleaned cannot be sold again
+  const cap = c.rooms * 7 * clamp(ratio / 0.62, 0.04, 1);
   const vol = fill(want, cap * 0.985, 4);
-  const util = vol / cap;
+  const util = vol / (c.rooms * 7);
   const rate = c.rate * (has(co, 'yield') ? 1.06 : 1);
   const roomRev = vol * rate;
   const spend = 0.8 + 0.12 * c.star;
   const pullA = { office: a.office, tourist: a.tourist, resident: a.resident, night: a.night, wealth: a.wealth };
   const extra = amen.reduce((t, x) => t + vol * x.perNight * spend + (x.local ? x.local[1] * pullA[x.local[0]] * (0.4 + 0.2 * u.r4[3]) * known : 0), 0);
   const rev = roomRev + extra;
-  const need = hotelNeed(co, u);
-  const shift = shiftOf(g, co, u) * 1.5;
-  const ratio = (u.staff.n + shift) / need;
   const commission = roomRev * 0.13 * (has(co, 'direct') ? 0.67 : 1) * (1 - 0.35 * co.brand) + roomRev * 0.012 * (u.promo.sites ?? 0);
   const cost: Costs = {
     goods: (vol * st.night + extra * 0.34) * (1 - opsCut(co)) * (1 - fxOf(u, 'goods')),
@@ -467,7 +483,7 @@ function taxi(g: Game, co: Company, u: UnitOf<'taxi'>, ar: Around): UnitEval {
   const eco = feel(g, co);
   const cars = carsOf(u);
   const wet = g.weather === 'rain' || g.weather === 'snow';
-  const wx = { clear: 0.98, cloud: 1, rain: 1.16, snow: 1.2 }[g.weather];
+  const wx = SKY.taxi[g.weather];
   const buzz = 1 + buzzOf(g, s.area);
   const who = forTaxi(s).map((x) => x * wx * buzz);
   const su = summer(g.week);
@@ -499,14 +515,14 @@ function taxi(g: Game, co: Company, u: UnitOf<'taxi'>, ar: Around): UnitEval {
   const want = cars ? m.want * known : 0;
   const crew = (u.staff.n + shiftOf(g, co, u) * 1.4) / crewNeed(u);
   // drivers come when a shift pays
-  const inc = u.mem || SHIFT_TARGET;
-  const avail = clamp((inc / SHIFT_TARGET) ** 0.8, 0.3, 1);
-  const up = 0.84 + 0.16 * Math.min(1, u.cond * Math.min(1.1, crew));
-  const perCar = 14 * 15.5 * (has(co, 'dispatch') ? 1.1 : 1) * (1 + (has(co, 'charge') ? 0.12 * elec : 0)) * up * (avail * (1 - robo) + 1.18 * robo);
-  const cap = cars * perCar;
+  const avail = shiftsTaken((u.mem || SHIFT_TARGET) * (1 + 0.025 * floor(co, 'people')));
+  const up = (0.84 + 0.16 * Math.min(1, u.cond * Math.min(1.1, crew))) * (1 + opsCut(co) / 2);
+  const perCar = 14 * 17 * (1 + focus.trips) * (has(co, 'dispatch') ? 1.1 : 1) * (1 + (has(co, 'charge') ? 0.12 * elec : 0)) * up * (avail * (1 - robo) + 1.18 * robo);
+  const sumN = m.seg.reduce((x, z) => x + z.n, 0) || 1;
+  const long = m.seg.reduce((x, z, i) => x + z.n * RIDE[i], 0) / sumN || 1;
+  const cap = (cars * perCar) / long;
   const vol = fill(want, cap, 5);
   const util = cap ? want / cap : 0;
-  const sumN = m.seg.reduce((x, z) => x + z.n, 0) || 1;
   const avg = (m.seg.reduce((x, z, i) => x + z.n * FARES[i], 0) / sumN) * w((x) => x.fare) * fareEff;
   const rev = vol * avg;
   const extra = has(co, 'ads') ? 85 * cars : 0;
@@ -514,7 +530,7 @@ function taxi(g: Game, co: Company, u: UnitOf<'taxi'>, ar: Around): UnitEval {
   const shifts = Math.max(1, cars * (1 - robo) * 14 * avail);
   const mem = (drivers / shifts) || SHIFT_TARGET;
   const cost: Costs = {
-    goods: vol * parts.reduce((t, [k, n]) => t + (CAR[k].energy * (CAR[k].electric ? 1 : eco.fuel) * n) / cars, 0) * (1 - opsCut(co)) * (1 - fxOf(u, 'goods')) * (ar.perks.has('fuel') ? 0.85 : 1),
+    goods: vol * long * parts.reduce((t, [k, n]) => t + (CAR[k].energy * (CAR[k].electric ? 1 : eco.fuel) * n) / cars, 0) * (1 - opsCut(co)) * (1 - fxOf(u, 'goods')) * (ar.perks.has('fuel') ? 0.85 : 1),
     wages: drivers + u.staff.n * PAY.taxi * u.staff.wage,
     mgr: u.mgr?.pay ?? 0,
     rent: u.rent * (ar.perks.has('rent') ? 0.9 : 1),
@@ -527,7 +543,7 @@ function taxi(g: Game, co: Company, u: UnitOf<'taxi'>, ar: Around): UnitEval {
   const aim = [
     clamp(3.4 - 3.3 * Math.log(c.fare / wt) - (c.surge ? 0.15 : 0) + 0.15 * (q - 3), 0.6, 5),
     soft(0.42 + 0.72 * q + 0.9 * u.cond + 0.02 * (mg?.product ?? 0) + fxOf(u, 'product')),
-    clamp(soft(0.95 + 1.35 * u.staff.skill + 0.8 * u.staff.morale + 7 * (c.split - 0.4) + 0.05 * (mg?.people ?? 0) + 0.7 * robo + fxOf(u, 'service')) - ar.tired, 0.5, 5),
+    clamp(soft(1.42 + 0.7 * u.staff.skill + 0.4 * u.staff.morale + 9 * (c.split - 0.4) + 0.05 * (mg?.people ?? 0) + 0.7 * robo + fxOf(u, 'service')) - ar.tired, 0.5, 5),
     clamp(1.15 + 2.05 * Math.min(2.2, supply) ** 0.9 + fxOf(u, 'mood'), 0.8, 5),
   ];
   const why = [{ label: 'Location', v: P.reduce((x, y) => x + y, 0) / (10400 * wx * buzz) - 1 }, ...m.why, { label: 'People know you', v: known / 0.8 - 1 }, { label: 'Weather', v: wx - 1 }];
@@ -539,7 +555,7 @@ export const HOURSWK = { prop: 88, jet: 92, long: 98, wide: 114 } as Record<stri
 /** Hours that one return flight keeps an aircraft busy. */
 export function rotation(co: Company, type: string, city: string): number {
   const p = PLANE[type];
-  const turn = (type === 'prop' ? 0.6 : type === 'wide' ? 1.5 : 0.85) * (has(co, 'turn') ? 0.6 : 1);
+  const turn = (type === 'prop' ? 0.6 : type === 'wide' ? 1.5 : 0.85) * (has(co, 'turn') ? 0.5 : 1);
   return 2 * (KM[city] / p.speed + 0.62 + turn);
 }
 export const reaches = (type: string, city: string) => KM[city] <= PLANE[type].range;
@@ -563,13 +579,15 @@ export function airHours(co: Company, c: UnitOf<'airline'>['cfg']): Record<strin
 export const station = (city: string) => Math.round(4500 + 2.2 * KM[city]);
 export const airNeed = (freq: number, pax: number) => 5 + freq * 0.16 + pax / 1100;
 /** Share of all travellers who think about a smaller airline at all. */
-const AIR_DEMAND = 1.35;
+export const AIR_DEMAND = 1.22;
 /** Airport tax for every passenger. */
 const AIR_FEE = 13;
 export const AIR_SALES = 0.1;
-export const LOUNGE = [0, 9e3, 24e3, 52e3];
+/** Rent of the lounge, and what every business passenger eats and drinks there. */
+export const LOUNGE = [0, 6e3, 14e3, 28e3];
+export const TREAT = [0, 8, 17, 28];
 /** Control room, safety and spare parts: a base sum and one for every type of aircraft. */
-export const AIR_BASE = 9e3;
+export const AIR_BASE = 6e3;
 export const AIR_TYPE = 8e3;
 export const GATE_FLIGHTS = 48;
 export const GATE_RENT = 8600;
@@ -604,6 +622,8 @@ export interface AirCtx {
   fuel: number;
   care: number;
   lounge: number;
+  /** pay level: pilots and cabin crew get it too */
+  wage: number;
   allied: number;
   brand: number;
   link: number;
@@ -618,8 +638,8 @@ export function airCtx(g: Game, co: Company, u: UnitOf<'airline'>, ar: Around, p
   const cond = c.planes.length ? c.planes.reduce((t, p) => t + p.cond, 0) / c.planes.length : 1;
   const w = g.week % 52;
   return {
-    su: summer(g.week), conf: 0.4 + 0.6 * eco.conf, tour: eco.tour, hol: w >= 46 && w <= 51 ? 0.12 : w < 6 ? -0.08 : 0, cabin: cab.q, seats: cab.seats * (has(co, 'slim') ? 1.06 : 1), paxCost: cab.pax * 11,
-    fuel: eco.fuel * (has(co, 'wing') ? 0.94 : 1) * (ar.perks.has('fuel') ? 0.88 : 1), care: 1.35 - 0.35 * cond, lounge: c.lounge, allied: has(co, 'alliance') ? 0.14 : 0, brand: co.brand, link: ar.link, promo, r4: u.r4,
+    su: summer(g.week), conf: 0.4 + 0.6 * eco.conf, tour: eco.tour, hol: w >= 46 && w <= 51 ? 0.12 : w < 6 ? -0.08 : 0, cabin: cab.q, seats: cab.seats * (has(co, 'slim') ? 1.04 : 1), paxCost: cab.pax * 11,
+    fuel: eco.fuel * (has(co, 'wing') ? 0.94 : 1) * (ar.perks.has('fuel') ? 0.88 : 1), care: 1.35 - 0.35 * cond, lounge: c.lounge, wage: u.staff.wage, allied: has(co, 'alliance') ? 0.14 : 0, brand: co.brand, link: ar.link, promo, r4: u.r4,
     sky: ar.sky ?? {},
   };
 }
@@ -640,16 +660,19 @@ export function leg(x: AirCtx, id: string, type: string, f: number, fareK: numbe
   const km = KM[id];
   const block = km / t.speed + 0.62;
   const seats = f * t.seats * x.seats;
-  const W = city.dem * AIR_DEMAND * (1 + city.season * x.su * 0.55 + x.hol);
+  const W = city.dem * AIR_DEMAND * (1 + city.season * x.su * 0.75 + x.hol);
+  // an hour in a narrow seat is nothing, a night is
+  const far = clamp(0.5 + 0.13 * block, 0.6, 1.9);
   const P = [W * city.biz * x.conf, W * (1 - city.biz) * (0.5 + 0.5 * x.tour) * x.conf];
   const o = x.sky[id];
   const comp = [city.comp * 1.3 + (o ? o[0] : 0), city.comp * 1.1 + (o ? o[1] : 0)];
   const T: Terms[] = SEGS.airline.map((d, i) => ({
     price: dear(d.pe, fareK / d.tol),
-    a: 0.3 * d.w[1] * (x.r4[1] - 3),
-    b: 0.3 * d.w[2] * (x.r4[2] - 3),
+    a: 0.3 * far * d.w[1] * (x.r4[1] - 3),
+    b: 0.36 * d.w[2] * (x.r4[2] - 3),
     c: 0.46 * d.w[3] * Math.log(Math.max(1, f) / 9),
-    offer: x.allied + (i === 0 ? 0.09 * x.lounge : 0.02 * x.lounge),
+    // a lounge promises what the seat has to keep
+    offer: x.allied + (i === 0 ? 0.09 : 0.02) * x.lounge * (0.5 + 0.6 * x.cabin),
     promo: x.promo[i],
     brand: 0.5 * x.brand - 0.06,
     link: x.link,
@@ -659,12 +682,12 @@ export function leg(x: AirCtx, id: string, type: string, f: number, fareK: numbe
   const want = m.want * known;
   const pax = fill(want, seats * 0.97, 5);
   const mixB = m.seg[0].n / (m.seg[0].n + m.seg[1].n || 1);
-  const fare = refFare(id) * fareK * (mixB * 1.3 + (1 - mixB) * 0.86);
+  const fare = refFare(id) * fareK * (mixB * 1.25 + (1 - mixB) * 0.93);
   const rev = 2 * pax * fare * 1.045;
   const fuel = 2 * f * km * t.fuel * x.fuel;
-  const crew = 2 * f * block * t.crew;
+  const crew = 2 * f * block * t.crew * (0.5 + 0.5 * x.wage);
   const care = 2 * f * (block * t.care * x.care + t.land) + 2 * pax * AIR_FEE + station(id);
-  const serve = 2 * pax * x.paxCost * (1 + km / 5500);
+  const serve = 2 * pax * (x.paxCost * (1 + km / 5500) + mixB * TREAT[x.lounge]);
   const cost = fuel + crew + care + serve;
   return { freq: f, seats, pax, lf: seats ? pax / seats : 0, rev, cost, profit: rev - cost, att: m.att, fare, want, fuel, crew, care, serve, seg: m.seg, why: m.why, known };
 }
@@ -735,9 +758,9 @@ function airline(g: Game, co: Company, u: UnitOf<'airline'>, ar: Around): UnitEv
   const mg = u.mgr?.sk;
   const fareIdx = nR ? Object.keys(routes).reduce((t, k) => t + (routes[k].freq > 0 ? c.routes[k].fare : 0), 0) / nR : 1;
   const aim = [
-    clamp(3.5 - 3.2 * Math.log(fareIdx) + 0.25 * cab.q, 0.6, 5),
-    soft(1.35 + cab.q + 0.95 * cond + (has(co, 'wifi') ? 0.45 : 0) + 0.1 * c.lounge + 0.03 * (mg?.product ?? 0) + fxOf(u, 'product')),
-    clamp(soft(0.75 + 1.3 * u.staff.skill + 0.8 * u.staff.morale + 0.8 * Math.min(1.15, ratio) + 0.75 * cond + 0.04 * (mg?.numbers ?? 0) + fxOf(u, 'service') + shiftOf(g, co, u) * 0.25) - (ratio < 0.85 ? (0.85 - ratio) * 3 : 0) - (room < 1 ? 0.5 : 0) - (1 - cut) * 3, 0.5, 5),
+    clamp(2.92 - 3.2 * Math.log(fareIdx) + 0.25 * cab.q, 0.6, 5),
+    soft(1.35 + cab.q + 0.95 * cond + (has(co, 'wifi') ? 0.24 : 0) + 0.1 * c.lounge + 0.03 * (mg?.product ?? 0) + fxOf(u, 'product')),
+    clamp(soft(0.45 + 1.3 * u.staff.skill + 1.3 * u.staff.morale + 0.8 * Math.min(1.15, ratio) + 0.75 * cond + 0.04 * (mg?.numbers ?? 0) + fxOf(u, 'service') + shiftOf(g, co, u) * 0.25) - (ratio < 0.85 ? (0.85 - ratio) * 3 : 0) - (room < 1 ? 0.5 : 0) - (1 - cut) * 3, 0.5, 5),
     nR ? clamp(1.35 + 0.95 * Math.log(1 + freqSum / nR / 3.2) + 0.05 * nR, 0.6, 5) : 1,
   ];
   const why = Object.entries(whyAcc).map(([label, v]) => ({ label, v: v / Math.max(1, whyW) })).filter((d) => Math.abs(d.v) > 0.005);
@@ -763,18 +786,20 @@ export function evalUnit(g: Game, co: Company, u: Unit, ar: Around = around(g, c
 export const costSum = sumCost;
 
 /** Where skills and morale of the staff are heading. */
+/** How hard the team works: from 1 on nobody gets a break. Guests keep a counter busy, rooms and cars keep the others busy. */
+const strain = (c: Company, u: Unit, util: number) => (u.kind === 'hotel' ? (0.66 * hotelNeed(c, u)) / u.staff.n : u.kind === 'taxi' ? (0.8 * crewNeed(u)) / u.staff.n : util);
 export function staffAims(g: Game, c: Company, u: Unit, util: number, healthy = false): [number, number] {
   const pf = floor(c, 'people');
   const mp = u.mgr?.sk.people ?? 0;
   const inv = c.ai ? 0.08 : 0;
   const skill = clamp(0.22 + 0.82 * (u.staff.wage - 0.8) + 0.02 * mp + 0.07 * pf + inv + fxOf(u, 'skill') + (g.you.perks.includes('mentor') && !c.ai ? 0.05 : 0), 0.1, 0.97);
-  const morale = clamp(0.62 + 1.2 * (u.staff.wage - 1) + 0.024 * mp + 0.05 * pf + (healthy ? 0.08 : 0) - Math.max(0, util - 0.95) * 0.9, 0, 1);
+  const morale = clamp(0.62 + 1.2 * (u.staff.wage - 1) + 0.024 * mp + 0.05 * pf + (healthy ? 0.08 : 0) - Math.max(0, strain(c, u, util) - 0.95) * 0.9, 0, 1);
   return [skill, morale];
 }
 /** Slow changes from one week to the next (the same for forecasts and for real). */
 export function drift(g: Game, c: Company, u: Unit, e: UnitEval, pace = 1, healthy = false) {
   const by = (k: number) => 1 - (1 - k) ** pace;
-  const [sk, mo] = staffAims(g, c, u, u.kind === 'hotel' ? 0.8 : e.util, healthy);
+  const [sk, mo] = staffAims(g, c, u, e.util, healthy);
   u.staff.skill += (sk - u.staff.skill) * by(floor(c, 'people') >= 2 ? 0.1 : 0.06);
   u.staff.morale += (mo - u.staff.morale) * by(0.16);
   for (let i = 0; i < 4; i++) u.r4[i] += (e.aim[i] - u.r4[i]) * by(0.17);

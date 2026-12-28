@@ -1,12 +1,14 @@
 /** Shows the state of the game on the living city. */
+import { signal } from '@preact/signals';
 import { inkOn } from '../city/atlas';
 import type { UnitLook } from '../city/units';
 import type { CityView, Pin, WorldLook } from '../city/view';
-import { SITES } from '../city/grid';
+import { SITE, SITES } from '../city/grid';
 import { GLYPHS } from '../data/glyphs';
 import { hints } from '../sim/advice';
 import { carsOf } from '../sim/eval';
 import { live, yours } from '../sim/own';
+import { firmFor, glance } from '../sim/plan';
 import { letNow } from '../sim/streets';
 import type { Company, Game, Industry, Unit } from '../sim/types';
 
@@ -18,6 +20,13 @@ export const setCity = (v: CityView | null) => {
 export type Lens = 'all' | 'marked' | 'mine' | 'free' | 'rivals' | 'coffee' | 'hotel' | 'taxi' | 'office';
 const FREE: Record<string, string> = { shop: 'lease', lot: 'lot', garage: 'garage', office: 'office' };
 const KIND_OF: Record<string, Lens> = { shop: 'coffee', lot: 'hotel', garage: 'taxi', office: 'office' };
+let view: Lens = 'all';
+/** While somebody looks for an address, the map marks those where a plain place would pay for itself. */
+function pays(g: Game, site: string, kind: string): boolean {
+  if (!['free', 'coffee', 'hotel', 'taxi'].includes(view) || kind === 'office') return false;
+  const k = KIND_OF[kind] as Industry;
+  return glance(g, site, k, firmFor(g, k)).mood === 'good';
+}
 
 const levelOf = (u: Unit) => (u.kind === 'coffee' ? u.cfg.level : u.kind === 'hotel' ? u.cfg.star : u.kind === 'taxi' ? Math.min(5, 1 + Math.floor(carsOf(u) / 14)) : 3);
 /** Needs the owner: loses money, or something is badly wrong. */
@@ -68,7 +77,8 @@ export function lookOf(g: Game): WorldLook {
     else if (FREE[s.kind]) {
       const star = mineN < 3 && (g.flags[`mark_${s.id}`] ?? 0) > 0;
       const deal = (g.flags[`deal_${s.id}`] ?? -1) >= g.week;
-      pins.push({ site: s.id, icon: FREE[s.kind], rank: star || deal ? 2 : 0, badge: star ? 'star' : deal ? 'good' : undefined });
+      const good = pays(g, s.id, s.kind);
+      pins.push({ site: s.id, icon: FREE[s.kind], rank: star || deal || good ? 2 : 0, badge: star ? 'star' : deal ? 'good' : good ? 'pays' : undefined });
     } else if (s.kind === 'bank') pins.push({ site: s.id, icon: 'bank', rank: 1 });
     else if (s.kind === 'exchange') pins.push({ site: s.id, icon: 'exchange', rank: 1 });
     else if (s.kind === 'ibank') pins.push({ site: s.id, icon: 'ibank', rank: 1 });
@@ -107,6 +117,7 @@ export function lookOf(g: Game): WorldLook {
   };
 }
 export function lens(l: Lens) {
+  view = l;
   if (!city) return;
   const kind = new Map(SITES.map((s) => [s.id, s.kind as string]));
   city.setFilter(
@@ -117,6 +128,32 @@ export function lens(l: Lens) {
     : l === 'rivals' ? (p) => !!p.brand && !p.mine
     : (p) => KIND_OF[kind.get(p.site) ?? ''] === l,
   );
-  if (l !== 'all' && l !== 'mine' && l !== 'marked' && city.cam.zoom < 1.7) city.flyTo(city.cam.x, city.cam.z, 1.75, 0.5);
+  if (l === 'rivals' && city.cam.zoom < 1.7) city.flyTo(city.cam.x, city.cam.z, 1.75, 0.5);
 }
-export const refresh = (g: Game) => city?.setWorld(lookOf(g));
+/** The free addresses among the pins that this layer of the map shows. */
+const vacant = (pins: Pin[]) => pins.filter((p) => Object.values(FREE).includes(p.icon) && (view === 'free' || KIND_OF[SITE[p.site].kind] === view));
+/** Whoever looks for an address should see one: if none is in sight, the map goes to the nearest promising ones. */
+export function reveal(g: Game) {
+  if (!city || !['free', 'coffee', 'hotel', 'taxi', 'office'].includes(view)) return;
+  const all = vacant(lookOf(g).pins);
+  const good = all.filter((p) => p.badge);
+  const want = good.length ? good : all;
+  const c = city.cam;
+  const seen = want.some((p) => {
+    const [x, y] = city!.screenOf(p.site);
+    return x > 30 && x < c.w - 30 && y > 170 && y < c.h - 160;
+  });
+  if (!want.length || (seen && c.zoom >= 1.7)) return;
+  const from = (x: number, z: number) => (p: Pin) => Math.hypot(SITE[p.site].x - x, SITE[p.site].z - z);
+  const first = [...want].sort((a, b) => from(c.x, c.z)(a) - from(c.x, c.z)(b))[0];
+  const near = from(SITE[first.site].x, SITE[first.site].z);
+  city.overlook(want.filter((p) => near(p) < 130).sort((a, b) => near(a) - near(b)).slice(0, 4).map((p) => p.site), 150, 170);
+}
+/** How many addresses in this layer carry the mark of `pays` at the moment. */
+export const promising = signal(0);
+export function refresh(g: Game) {
+  if (!city) return;
+  const look = lookOf(g);
+  promising.value = vacant(look.pins).filter((p) => p.badge === 'pays').length;
+  city.setWorld(look);
+}

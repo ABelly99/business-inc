@@ -2,17 +2,16 @@
 import { useMemo, useState } from 'preact/hooks';
 import { buzz } from '../../app/haptics';
 import { city, refresh } from '../../app/city';
-import { focusOf } from '../../app/play';
 import { bump, calm, now, run, sheet, toast, toMap, useGame } from '../../app/state';
 import { sfx } from '../../audio/sound';
 import { AREAS, SITE } from '../../city/grid';
-import { billFor, openLocation, rentFor } from '../../sim/actions';
+import { billFor, openLocation, toggleMenu } from '../../sim/actions';
 import { fly, network, startStaff, usualRate } from '../../sim/auto';
 import { EQUIP_NAMES, equipCost, fitCost } from '../../sim/core';
 import { BEANS, CABINS, CITY, KM, PLANE, PRODUCT, PROMOS, STARS } from '../../sim/data/offers';
-import { draft, trim } from '../../sim/delegate';
-import { around, amenSlots, carsOf, menuSlots } from '../../sim/eval';
+import { amenSlots, around, carsOf, cloneUnit } from '../../sim/eval';
 import { outlook } from '../../sim/forecast';
+import { firmFor, firstPlan } from '../../sim/plan';
 import { mine } from '../../sim/own';
 import { cents, money, payback } from '../../sim/say';
 import type { Company, Industry, Unit } from '../../sim/types';
@@ -24,7 +23,6 @@ import { Dial } from '../kit/slider';
 import { Room } from '../kit/shell';
 import { Sample, Scene } from '../scene/scene';
 import { Teach, useLesson } from './coach';
-import { cloneUnit } from '../../sim/eval';
 
 const KIND: Record<string, Industry> = { shop: 'coffee', lot: 'hotel', garage: 'taxi', airport: 'airline' };
 
@@ -33,9 +31,9 @@ export function OpenRoom({ id = '' }: { id?: string }) {
   const s = SITE[id];
   const kind = KIND[s.kind];
   const cos = mine(g).filter((c) => c.sector === kind && !c.ext && (kind !== 'airline' || !c.units.length));
-  const f = focusOf(g);
   const [pick, setPick] = useState('');
-  const c = cos.find((x) => x.id === pick) ?? cos.find((x) => x.id === f?.id) ?? cos[0];
+  const first = firmFor(g, kind);
+  const c = cos.find((x) => x.id === pick) ?? cos.find((x) => x === first) ?? cos[0];
   if (!c) return <NeedCompany kind={kind} site={id} />;
   return <Plan key={c.id} c={c} site={id} kind={kind} cos={cos} setCo={setPick} />;
 }
@@ -61,11 +59,7 @@ function NeedCompany({ kind, site }: { kind: Industry; site: string }) {
 function Plan({ c, site, kind, cos, setCo }: { c: Company; site: string; kind: Industry; cos: Company[]; setCo: (id: string) => void }) {
   const g = useGame();
   const s = SITE[site];
-  const [u, setU] = useState<Unit>(() => {
-    const d = draft(g, c, site, kind, 'classic');
-    d.rent = rentFor(g, site);
-    return trim(g, c, d, c.books.cash);
-  });
+  const [u, setU] = useState<Unit>(() => firstPlan(g, c, site, kind));
   const [sign, setSign] = useState(false);
   const say = useLesson('plan');
   const ar = useMemo(() => around(g, c, u), [g.week, c.id]);
@@ -76,7 +70,7 @@ function Plan({ c, site, kind, cos, setCo }: { c: Company; site: string; kind: I
   const change = (f: (x: Unit) => void, staff = false) => {
     const n = cloneUnit(u);
     f(n);
-    if (staff) n.staff.n = startStaff(c, n);
+    if (staff) n.staff.n = startStaff(g, c, n);
     setU(n);
   };
   const no = (t: string) => {
@@ -135,12 +129,11 @@ function Plan({ c, site, kind, cos, setCo }: { c: Company; site: string; kind: I
             <MenuPick
               menu={u.cfg.menu} c={c} site={site} price={u.cfg.price}
               onToggle={(x) => {
-                const on = u.cfg.menu.includes(x);
-                if (!on && u.cfg.menu.length >= menuSlots(s.size)) return no('The counter is full. Take something off first.');
-                if (on && u.cfg.menu.length <= 2) return no('Keep at least two things on the menu');
+                const why = toggleMenu(cloneUnit(u), x);
+                if (why) return no(why);
                 sfx('tab');
                 buzz('tap');
-                change((n) => { if (n.kind === 'coffee') n.cfg.menu = on ? n.cfg.menu.filter((m) => m !== x) : [...n.cfg.menu, x]; });
+                change((n) => void toggleMenu(n, x));
               }}
             />
             <div class="panel">

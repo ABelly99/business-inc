@@ -38,24 +38,48 @@ Weekly turns, start Monday 4 January 2027. Every company has a profit and loss a
 
 | To open | Costs |
 |---|---|
-| Café | $110–300k, a flagship up to $500k; $4–7k profit a week when run well, paid back in about half a year |
-| Taxi depot | about $300k with a handful of cars, $450–650k with a full yard |
-| Hotel | about $800k for a small plain house, $4–9M for a large fine one |
+| Café | $110–250k with a plain interior, a flagship up to $500k; $3–7k profit a week on a good corner, a loss on a bad one |
+| Taxi depot | about $350k with a handful of cars, $550k and more with a full yard |
+| Hotel | about $900k for a small plain house, $4–9M for a large fine one |
 | Airline | about $1.7M with one leased turboprop |
 
 - **Nothing is bought blind.** Before a machine, an interior, rooms, a class, an amenity or a car is paid for, the screen says what it brings a week and when it is earned back. The number comes from trying the real action on a copy (`gain`), so it cannot disagree with what happens.
 - **The same upgrade is right on one corner and wrong on another.** Office workers want speed (machine and team), visitors pay for a beautiful room, and in cheap streets a bare room with a plain machine wins. `tests/invest.test.ts` keeps it that way.
 - **The year has seasons.** Rooms and seats are empty after the holidays, full in summer and before New Year; cold drinks sell in summer, hot chocolate in winter. The report says so in the week in which it begins.
-- **A good career is worth $200–500M after twelve years** (bots, `npm run balance`). Large companies outside the city grow more slowly the larger they are, so the top of the rich list stays within reach.
+- **An ordinary career is worth $0.7–1.1B after twelve years** (bots that never look closely, `npm run balance`). The first million takes four to six months, the first ten about a year and a half, the first hundred about five years. Large companies outside the city grow more slowly the larger they are, so the top of the rich list stays within reach.
 - **Between a company and you** there are four things, all in one place (Money in the head office): your salary, the dividend, money you put in and money you take out. The rest of the profit stays and pays for growth.
 - **One bad week never ends anything.** When an account falls below zero the bank writes, and nothing bad follows for eight weeks. Then it steps in once with an expensive loan. Only after that a company is sold and closed. Whoever has nothing left gets $70,000 from Ruth and starts again.
 
+## Every option has its place
+A choice with one right answer is no choice. So every coffee, machine, interior, product, class of hotel, amenity, car, kind of ride, advertisement, aircraft, cabin, lounge and destination is the best one somewhere. `tests/choice.test.ts` lets a very good hand plan places all over the city and fails when something is never taken. The same test asks whether six places earn a research project back within three years, and whether every neighbourhood has a corner for a good café.
+
+- **Cafés** follow the people who pass by: office workers pay for speed, visitors for a beautiful room, neighbours count their coins. A menu needs at least one coffee, and a long one slows the counter down.
+- **Hotels** grow in steps. More rooms and another star also need more hands, and rooms that nobody cleans cannot be sold.
+- **Cabs** drive longer rides from the airport and the business districts, and shorter ones at night. The kind of ride decides which cars pay.
+- **Airlines** are about the fleet. Small aircraft with a plain cabin belong on short hops; long flights pay for meals and a lounge.
+- **Floors of the head office** do something for each of the four businesses, and the lab knows different projects for each.
+
+**Hints are checked before they are shown.** A line such as "ask for more" is tried on a copy first and only appears when it brings more (`helps` in `advice.ts`, `tests/advice.test.ts`). Numbers next to a slider show where the setting leads, not where it stands.
+
+## Airlines
+- The timetable planner gives an hour in the air a price for every type of aircraft, just high enough that no type flies more hours than it has. So a new jet takes the cities where it is worth most and leaves the short hops to the turboprops.
+- An aircraft stays for years, so the lease sheet and the executives judge it by all four seasons.
+- The usual fare is right for a newcomer. A known name can ask up to a third more.
+- Every rival airline has a taste: one stays near, one follows the sun, one crosses oceans (`TURF`). There is always room for another airline, and two turboprops earn money in every career (`tests/air.test.ts`).
+
+## The tree
+A company that you own can own others. A holding starts with little money of its own, because the companies below it bring the money, and "Bring your companies under it" hangs them there without moving a cent. What you are worth does not change by it (tested).
+
 ## Streets
 Every career has other streets. When it begins, somebody small already rents 38 % of the shops, 28 % of the hotel lots and 28 % of the garages. These leases end one after the other between week 9 and week 150, and the paper says so, so there is always a good corner to wait for. A walk through town can free one early. The corners that Ruth marks are free from the start.
-The first plan for a place is cut to the money in the account: a plainer interior, fewer cars, fewer rooms. Whoever wants more sees what is missing and goes to the bank with exactly that sum.
+Tapping an address says in one sentence what a plain place there would cost and when it earns the money back, or why it would lose money (`glance` in `plan.ts`), also for a business that you do not have yet. The map marks the promising ones.
+The first plan for a place fits the street (menu, interior, team) and is cut to the money in the account: a plainer interior, fewer cars, fewer rooms. Whoever wants more sees what is missing and goes to the bank with exactly that sum. The form for a new company says how many free addresses the starting money can open, and how many of them look promising.
 
 ## Goals
-74 goals, reached in any order. The board shows three for now, three for the coming years and two dreams. What you already have counts from the start. Goals reached in the same week come up one after the other.
+111 goals, reached in any order. The board shows three for now, three for the coming years and two dreams, and one of them stays in view on the map. What you already have counts from the start. Goals reached in the same week come up one after the other. With each new level you choose one of three things to learn, and every second one brings a new title.
+
+## The weekly report
+It names the reason, not only the sum: the weather for the whole city, then for every place what changed most, in words (`why.ts`). Managers say what they changed. Anything that needs the player comes first.
 
 ## Letters
 Everyday letters are answered by the manager or the chief executive when there is a good one, and the report says how. Letters about ownership, bids and people always come to you. Letters wait for weeks of the game, never for minutes of the day; after that a letter answers itself (`def`).
@@ -64,7 +88,7 @@ A letter slides out of its envelope: kraft paper from your own places, blue-grey
 
 ## Ruth
 She teaches in the first weeks by pointing at one button at a time, on the map, inside the place and under the results of the week. She stops three weeks after the last lesson, a quarter after the first opening at the latest, or when somebody knows the way. Later she says one sentence when something becomes possible for the first time, never more than one every two weeks. A sentence that nobody follows goes away after six.
-The three corners that she marks at the start all work with the plan that opens first (tested), also for the broke student. Whoever signs one of them and then only presses the big button still makes money in the first year.
+The three corners that she marks at the start draw different people and pay differently, and all of them work with the plan that opens first (tested), also for the broke student. Whoever signs one of them and then only presses the big button still makes money in the first year.
 
 ## Look
 - **World:** 2:1 isometric, code-built models, flat saturated colours, soft shadows, dark rounded pins with a long needle.

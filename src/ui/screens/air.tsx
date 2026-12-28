@@ -9,7 +9,7 @@ import { bestRoutes, flightsOf } from '../../sim/auto';
 import { TRAINING } from '../../sim/core';
 import { planeGain } from '../../sim/delegate';
 import { CABINS, CITY, KM, PLANE, PLANES, refFare } from '../../sim/data/offers';
-import { airHours, around, cloneUnit, GATE_FLIGHTS, GATE_RENT, LOUNGE, reaches, rotation, settled, tripsPerWeek } from '../../sim/eval';
+import { AIR_DEMAND, airHours, around, cloneUnit, GATE_FLIGHTS, GATE_RENT, LOUNGE, reaches, rotation, settled, TREAT, tripsPerWeek } from '../../sim/eval';
 import { money, pct } from '../../sim/say';
 import type { Company, Game, UnitOf } from '../../sim/types';
 import { ask } from '../kit/ask';
@@ -97,10 +97,10 @@ export function AirOffer({ g, c, u }: { g: Game; c: Company; u: Air }) {
       </div>
       <H>On board</H>
       <Seg label="Cabin" v={u.cfg.cabin} onPick={(v) => run(() => tune(u, 'cabin', v), null)} items={CABINS.map((b, i) => ({ id: i as 0 | 1 | 2, name: b.name }))} />
-      <p class="t13 dim">{CABINS[u.cfg.cabin].note}. It costs {CABINS[u.cfg.cabin].pax < 1 ? 'half as much' : CABINS[u.cfg.cabin].pax > 1 ? 'almost twice as much' : 'the usual'} per passenger.</p>
+      <p class="t13 dim">{CABINS[u.cfg.cabin].note}</p>
       <H>Before the flight</H>
       <Seg label="Lounge" v={u.cfg.lounge} onPick={(v) => run(() => tune(u, 'lounge', v), null)} items={LOUNGES.map((n, i) => ({ id: i, name: n }))} />
-      <p class="t13 dim">{u.cfg.lounge ? `${money(LOUNGE[u.cfg.lounge])} a week. Business travellers notice.` : 'Passengers sit at the gate like everybody else.'}</p>
+      <p class="t13 dim">{u.cfg.lounge ? `${money(LOUNGE[u.cfg.lounge])} a week and ${money(TREAT[u.cfg.lounge])} for every business traveller. It counts most before long flights and with a good cabin.` : 'Passengers sit at the gate like everybody else.'}</p>
       <div class="panel">
         <Dial name="Gates at JFK" value={u.cfg.gates} label="Gates" v={u.cfg.gates} min={1} max={Math.max(8, need + 3)} step={1} marks={[need]} onInput={(v) => run(() => setGates(c, u, v), null)} note={u.cfg.gates < need ? `${flightsOf(u)} flights need ${need} gates. Delays cost you passengers.` : `One gate handles ${GATE_FLIGHTS} flights a week for ${money(GATE_RENT)}.`} />
       </div>
@@ -161,7 +161,7 @@ export function RouteSheet({ id = '', arg = '' }: { id?: string; arg?: string })
         : <Btn size="big" wide icon="airplane-takeoff" onClick={() => { if (run((gg) => openRoute(gg, u, arg, t, n, f), 'sign')) { toast(`${city.name} is on the timetable`, 'good'); back(); } }}>Fly {n} times a week</Btn>
       }
     >
-      <Facts items={[['Travellers', `${Math.round((city.dem * 1.35) / 100) / 10}k a week`], ['On business', biz], ['Usual fare', money(refFare(arg))]]} />
+      <Facts items={[['Travellers', `${Math.round((city.dem * AIR_DEMAND) / 100) / 10}k a week`], ['On business', biz], ['Usual fare', money(refFare(arg))]]} />
       {far ? (
         <p class="panel row"><Icon n="gas-pump" s={26} class="warn" /><span>Your aircraft would have to turn around over the water. {city.name} needs a range of {KM[arg].toLocaleString('en-US')} km.</span></p>
       ) : (
@@ -231,7 +231,7 @@ function PlaneDeal({ c, u, arg }: { c: Company; u: Air; arg: string }) {
         <KV sum k="Today" v={money(cost)} />
       </div>
       <div class="panel">
-        <KV k="With the best timetable" v={gain === null ? <span class="dim3">The planners calculate</span> : <span class={gain + (how === 'buy' ? p.lease : 0) < 0 ? 'bad' : 'good'}><Num v={gain + (how === 'buy' ? p.lease : 0)} from={0} /> a week</span>} />
+        <KV k="Adds, averaged over a year" v={gain === null ? <span class="dim3">The planners calculate</span> : <span class={gain + (how === 'buy' ? p.lease : 0) < 0 ? 'bad' : 'good'}><Num v={gain + (how === 'buy' ? p.lease : 0)} from={0} /> a week</span>} />
         <KV k={`In the account of ${c.name}`} v={money(c.books.cash)} />
       </div>
       {mine.length > 0 && (

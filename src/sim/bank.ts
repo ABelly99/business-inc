@@ -49,7 +49,10 @@ export function borrow(g: Game, c: Company, k: LoanKind, x: number): string | nu
   book.borrow(c, x);
   return null;
 }
-export function repay(c: Company, id: string, x: number): string | null {
+const paidBack = (g: Game, c: Company) => {
+  if (yours(g, c.id)) g.flags.repaid = (g.flags.repaid ?? 0) + 1;
+};
+export function repay(g: Game, c: Company, id: string, x: number): string | null {
   const l = c.loans.find((q) => q.id === id);
   if (!l) return 'Loan not found';
   x = Math.min(x, l.left);
@@ -59,6 +62,7 @@ export function repay(c: Company, id: string, x: number): string | null {
   if (l.left < 1) {
     book.repay(c, l.left);
     c.loans = c.loans.filter((q) => q.id !== id);
+    paidBack(g, c);
   }
   return null;
 }
@@ -71,7 +75,7 @@ export function emergency(g: Game, c: Company): number {
   c.trust = clamp(c.trust - 0.12, 0, 1);
   return x;
 }
-export function loansWeek(c: Company) {
+export function loansWeek(g: Game, c: Company) {
   for (const l of [...c.loans]) {
     book.expense(c, 'interest', (l.left * l.rate) / 52);
     const p = Math.min(l.left, l.pay);
@@ -81,6 +85,7 @@ export function loansWeek(c: Company) {
     if (l.left < 1 || l.weeks <= 0) {
       if (l.left > 0) book.repay(c, l.left);
       c.loans = c.loans.filter((x) => x.id !== l.id);
+      paidBack(g, c);
       c.trust = clamp(c.trust + 0.03, 0, 1);
     }
   }

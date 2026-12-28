@@ -10,7 +10,7 @@ import { campCost, invest, logCo, renovateCost, rivalWeek, say, staffWork, wearW
 import { cityWeek, ecoWeek, fundWeek, PHASE_NAMES, weatherFor } from './economy';
 import { around, costSum, crowd, drift, evalUnit, floor } from './eval';
 import { eventWeek, overdue } from './events';
-import { checkGoals, gainXp, GOAL, titleOf } from './goals';
+import { checkGoals, gainXp, GOAL, pickAim, titleOf } from './goals';
 import { addCompany, newCompany } from './make';
 import { checkControl, fair, groupPerk, hqRun, marketWeek, pace, payDividend, sellPrivate, sig, spare, trade } from './market';
 import { live, mine, MARKET, stake, YOU, yours } from './own';
@@ -21,6 +21,7 @@ import { livingCost, richList, worth } from './wealth';
 import { headlines, paper } from './news';
 import { comeFree, strong } from './streets';
 import type { Company, Game, Industry, Person, Unit, UnitEval, WeekReport } from './types';
+import { because, skyLine } from './why';
 
 export const TAX = 0.24;
 const KINDS: Industry[] = ['coffee', 'hotel', 'taxi', 'airline'];
@@ -30,6 +31,7 @@ const SIGNS = { coffee: 1, hotel: 2, taxi: 1.8, airline: 1 };
 /** What the calendar does to a business, said in the week in which it begins (week of the year). */
 const SEASONS: Record<number, [Industry[], string]> = {
   0: [['hotel', 'airline'], 'The holidays are over: rooms and seats are emptier until mid-February'],
+  1: [['coffee'], 'Cold weeks ahead: cafés earn least from January to March, and most in summer'],
   17: [['coffee'], 'It gets warm: cold brew and smoothies sell better until autumn'],
   21: [['hotel', 'airline'], 'Summer visitors are coming: more demand for rooms and flights'],
   40: [['coffee'], 'The evenings get cold: hot chocolate and tea are back'],
@@ -197,7 +199,7 @@ function officeWeek(g: Game, c: Company) {
 }
 
 function moneyWeek(g: Game, c: Company) {
-  loansWeek(c);
+  loansWeek(g, c);
   const cash = c.books.cash;
   if (cash < 0) book.expense(c, 'interest', (-cash * (g.eco.rate + 0.09)) / 52);
   else if (floor(c, 'finance') >= 2 || groupPerk(g, c, 'savings')) book.income(c, 'extra', (cash * Math.max(0, g.eco.rate - 0.012)) / 52);
@@ -374,7 +376,8 @@ function ownerWeek(g: Game) {
 
 export function nextWeek(g: Game): WeekReport {
   const was = worth(g);
-  const unitWas = new Map(mine(g).flatMap((c) => c.units).map((u) => [u.id, u.hist[u.hist.length - 1]?.p ?? 0]));
+  const before = new Map(mine(g).flatMap((c) => c.units).map((u) => [u.id, { p: u.hist[u.hist.length - 1]?.p ?? 0, e: u.last }]));
+  const sky = g.weather;
   const caps = new Map(live(g).filter((c) => c.listed !== null).map((c) => [c.id, c.price * c.shares]));
   const letters = new Set(g.inbox.map((m) => m.id));
   g.you.income = { pay: 0, div: 0, other: 0 };
@@ -437,6 +440,7 @@ export function nextWeek(g: Game): WeekReport {
   if (net > 0) gainXp(g, 2 + Math.max(0, Math.log10(net) - 2));
   const lvl = g.you.level;
   const goals = checkGoals(g);
+  pickAim(g);
   patience(g);
   const now = worth(g);
   push(g.you.worth, now, 160);
@@ -474,9 +478,9 @@ export function nextWeek(g: Game): WeekReport {
       const n = c.wkNet.length;
       return { id: c.id, rev: c.wkRev[n - 1] ?? 0, net: c.wkNet[n - 1] ?? 0, revWas: c.wkRev[n - 2] ?? 0, netWas: c.wkNet[n - 2] ?? 0, cash: c.books.cash };
     }),
-    units: own.flatMap((c) => c.units.filter((u) => u.build <= 0 && u.last).map((u) => ({ co: c.id, unit: u.id, site: u.site, profit: u.last?.profit ?? 0, was: unitWas.get(u.id) ?? 0, rev: u.last?.rev ?? 0 }))),
+    units: own.flatMap((c) => c.units.filter((u) => u.build <= 0 && u.last).map((u) => ({ co: c.id, unit: u.id, site: u.site, profit: u.last?.profit ?? 0, was: before.get(u.id)?.p ?? 0, rev: u.last?.rev ?? 0, why: u.last ? because(g, u, before.get(u.id)?.e, u.last, sky) || undefined : undefined }))),
     you: { pay: g.you.income.pay, div: g.you.income.div, worth: now, was },
-    notes, goals, paper: isPaper,
+    notes, goals, paper: isPaper, sky: skyLine(new Set(own.flatMap((c) => c.units.filter((u) => u.build <= 0).map((u) => u.kind))), sky, g.weather) || undefined,
   };
   g.report = rep;
   return rep;

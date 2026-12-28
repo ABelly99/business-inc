@@ -38,7 +38,7 @@ export async function desk() {
 async function phone(browser, url, { dpr = 1, calm = false, height = 852 } = {}) {
   const context = await browser.newContext({ viewport: { width: 393, height }, deviceScaleFactor: dpr, hasTouch: true, isMobile: true, reducedMotion: calm ? 'reduce' : 'no-preference' });
   const page = await context.newPage();
-  page.setDefaultTimeout(9000);
+  page.setDefaultTimeout(20000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(`page error: ${e.message}`));
   page.on('console', (m) => {

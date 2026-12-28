@@ -1,6 +1,6 @@
 /** Decisions that managers, executives and rivals make. They use the same forecasts that the player sees. */
 import { SITE } from '../city/grid';
-import { AMENITIES, CABINS, CITIES, FOCUS, PLANE, PRODUCTS, PROMOS, STARS } from './data/offers';
+import { AMENITIES, brews, CABINS, CITIES, CITY, FOCUS, HOURS, KM, PLANE, PRODUCTS, PROMOS, STARS } from './data/offers';
 import {
   AIR_SALES, airCtx, airHours, airNeed, amenSlots, around, cloneUnit, crewNeed, GATE_FLIGHTS, GATE_RENT, has, HOURSWK, hotelNeed, hotelRef, leg, menuSlots, PAY, reaches, rotation, settled,
 } from './eval';
@@ -46,10 +46,14 @@ export function dials(co: Company, u: Unit, fine = false): Dial[] {
           if (x.kind === 'coffee' && x.cfg.menu.length < slots) x.cfg.menu.push(p.id);
         }),
         ...u.cfg.menu.map((id) => (x: Unit) => {
-          if (x.kind === 'coffee' && x.cfg.menu.length > 3) x.cfg.menu = x.cfg.menu.filter((m) => m !== id);
+          if (x.kind !== 'coffee' || x.cfg.menu.length <= 3) return;
+          const rest = x.cfg.menu.filter((m) => m !== id);
+          if (brews(rest)) x.cfg.menu = rest;
         }),
         ...(u.cfg.menu.length >= slots ? u.cfg.menu.flatMap((id) => can.filter((p) => !u.cfg.menu.includes(p.id)).map((p) => (x: Unit) => {
-          if (x.kind === 'coffee') x.cfg.menu = x.cfg.menu.map((m) => (m === id ? p.id : m));
+          if (x.kind !== 'coffee') return;
+          const other = x.cfg.menu.map((m) => (m === id ? p.id : m));
+          if (brews(other)) x.cfg.menu = other;
         })) : []),
       ],
     });
@@ -70,7 +74,7 @@ export function dials(co: Company, u: Unit, fine = false): Dial[] {
     out.push({
       field: 'numbers', label: 'fares',
       tries: mults.map((m) => (x) => {
-        if (x.kind === 'airline') for (const id in x.cfg.routes) x.cfg.routes[id].fare = clamp(step(x.cfg.routes[id].fare * m, 0.01), 0.5, 2.2);
+        if (x.kind === 'airline') for (const id in x.cfg.routes) x.cfg.routes[id].fare = clamp(step(x.cfg.routes[id].fare * m, 0.01), 0.5, 1.8);
       }),
     });
     out.push({ field: 'people', label: 'ground crew', tries: staffTries(u.staff.n) });
@@ -140,7 +144,7 @@ export interface RouteIdea {
   gain: number;
 }
 const STEPS = [2, 3, 5, 7, 9, 12, 15, 19, 24, 30, 37];
-const FARES = [0.8, 0.92, 1.05, 1.2, 1.38];
+const FARES = [0.68, 0.78, 0.89, 1.01, 1.15, 1.31];
 /** What a route adds, with its share of gates, ground crew and sales costs. */
 const worthOfLeg = (x: AirCtx, id: string, t: string, n: number, fare: number, aw: number) => {
   const l = leg(x, id, t, n, fare, aw);
@@ -177,7 +181,70 @@ export interface Network {
   /** weekly profit before leases and fixed costs */
   profit: number;
 }
-/** Spread the flying hours of a fleet over the map: always the next step that earns most per hour. */
+/** One city with one type of aircraft: hours for a return flight, and profit and fare for every number of flights in STEPS. */
+interface Option {
+  id: string;
+  t: string;
+  rot: number;
+  p: number[];
+  f: number[];
+}
+type Picks = Record<string, { row: Option; i: number }>;
+/**
+ * Which type flies where, and how often. An hour in the air gets a price for every type, just high enough that nobody
+ * flies more hours than there are. So a big jet leaves the short hops to the small aircraft that can do nothing else.
+ */
+function assign(options: Option[], free: Record<string, number>): Picks {
+  const price: Record<string, number> = Object.fromEntries(Object.keys(free).map((t) => [t, 0]));
+  const cities = [...new Set(options.map((o) => o.id))].map((id) => options.filter((o) => o.id === id));
+  const pick = () => {
+    const at: Picks = {};
+    for (const list of cities) {
+      let top = 0;
+      for (const row of list) {
+        for (let i = 0; i < STEPS.length; i++) {
+          const v = row.p[i] - price[row.t] * row.rot * STEPS[i];
+          if (v > top) {
+            top = v;
+            at[row.id] = { row, i };
+          }
+        }
+      }
+    }
+    return at;
+  };
+  const used = (at: Picks, t: string) => Object.values(at).reduce((n, x) => n + (x.row.t === t ? STEPS[x.i] * x.row.rot : 0), 0);
+  for (let round = 0; round < 3; round++) {
+    for (const t in free) {
+      let [lo, hi] = [0, 5e4];
+      for (let k = 0; k < 13; k++) {
+        price[t] = (lo + hi) / 2;
+        if (used(pick(), t) > free[t]) lo = price[t];
+        else hi = price[t];
+      }
+      price[t] = hi;
+    }
+  }
+  const at = pick();
+  // prices that moved last can leave a type a little short: then the flights go that earn least for their hours
+  for (const t in free) {
+    while (used(at, t) > free[t]) {
+      const mine = Object.values(at).filter((x) => x.row.t === t);
+      const rate = (x: Picks[string]) => (x.row.p[x.i] - (x.i ? x.row.p[x.i - 1] : 0)) / ((STEPS[x.i] - (x.i ? STEPS[x.i - 1] : 0)) * x.row.rot);
+      const last = mine.reduce((a, x) => (rate(x) < rate(a) ? x : a));
+      if (last.i) last.i--;
+      else delete at[last.row.id];
+    }
+  }
+  return at;
+}
+/** Where the airlines of others like to fly: one stays near, one follows the sun, one crosses oceans. That leaves gaps on the map for you. */
+export const TURF: Record<'classic' | 'cheap' | 'premium', (id: string) => boolean> = {
+  classic: (id) => KM[id] < 2300,
+  cheap: (id) => CITY[id].biz < 0.4,
+  premium: (id) => KM[id] > 3200,
+};
+/** Spread the flying hours of a fleet over the map. */
 export function network(g: Game, co: Company, u: UnitOf<'airline'>, fleet: { t: string; cond: number }[], skill = 10): Network {
   const x = airCtx(g, co, u, around(g, co, u));
   const free: Record<string, number> = {};
@@ -185,10 +252,10 @@ export function network(g: Game, co: Company, u: UnitOf<'airline'>, fleet: { t: 
   for (const p of fleet) free[p.t] = (free[p.t] ?? 0) + HOURSWK[p.t] * (0.86 + 0.14 * Math.min(0.72, p.cond));
   const blur = ((10 - skill) / 10) * 0.22;
   // profit of every sensible timetable, once
-  const table: { id: string; t: string; rot: number; p: number[]; f: number[] }[] = [];
+  const table: Option[] = [];
   for (const t in free) {
     for (const c of CITIES) {
-      if (!reaches(t, c.id)) continue;
+      if (!reaches(t, c.id) || (co.ai && !TURF[co.ai.style](c.id))) continue;
       const had = u.cfg.routes[c.id];
       const k = (blur ? 1 + gauss(g) * blur : 1) * (had?.t === t ? 1.08 : 1);
       const p: number[] = [];
@@ -201,9 +268,11 @@ export function network(g: Game, co: Company, u: UnitOf<'airline'>, fleet: { t: 
       if (Math.max(...p) > 1200) table.push({ id: c.id, t, rot: rotation(co, t, c.id), p, f });
     }
   }
-  const at: Record<string, { row: (typeof table)[number]; i: number }> = {};
+  const at = assign(table, free);
+  for (const id in at) free[at[id].row.t] -= STEPS[at[id].i] * at[id].row.rot;
+  // hours that are left go to the next step that earns most for them
   for (let guard = 0; guard < 200; guard++) {
-    let win: { row: (typeof table)[number]; i: number; rate: number } | null = null;
+    let win: { row: Option; i: number; rate: number } | null = null;
     for (const row of table) {
       const now = at[row.id];
       if (now && now.row !== row) continue;
@@ -259,8 +328,13 @@ export function replan(g: Game, co: Company, u: UnitOf<'airline'>, skill: number
 export function usualRate(u: UnitOf<'hotel'>) {
   return Math.round(hotelRef(u) / 5) * 5;
 }
-export function startStaff(co: Company, u: Unit): number {
-  if (u.kind === 'coffee') return Math.max([2, 3, 4][u.cfg.hours], Math.round(3 + SITE[u.site].traffic * 3));
+/** The team a place opens with. A café gets as many hands as the guests of a normal week there will need. */
+export function startStaff(g: Game, co: Company, u: Unit): number {
+  if (u.kind === 'coffee') {
+    const plenty = 7;
+    const e = settled(g, co, { ...u, build: 0, staff: { ...u.staff, n: plenty } });
+    return clamp(Math.round((plenty * e.util) / 0.92), HOURS[u.cfg.hours].min, 9);
+  }
   if (u.kind === 'hotel') return Math.max(3, Math.round(hotelNeed(co, u)));
   if (u.kind === 'taxi') return Math.max(1, Math.round(crewNeed(u)));
   return Math.max(4, Math.round(airNeed(flightsOf(u), flightsOf(u) * 200)));

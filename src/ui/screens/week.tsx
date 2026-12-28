@@ -6,13 +6,14 @@ import { back, calm, room, useGame } from '../../app/state';
 import { SITE } from '../../city/grid';
 import { goalBoard } from '../../sim/goals';
 import { dateOf, money, waiting, weeks } from '../../sim/say';
+import { between } from '../../sim/why';
 import { Bar, Btn, cx, Delta, Icon, Logo, Num } from '../kit/base';
 import { Spark } from '../kit/charts';
 import { Face } from '../kit/face';
 import { Sheet } from '../kit/shell';
 import { stageOf } from '../kit/parts';
 import { Word } from './coach';
-import { NextWeek } from './map';
+import { NextWeek, SKY } from './map';
 
 export function WeekSheet() {
   const g = useGame();
@@ -33,6 +34,10 @@ export function WeekSheet() {
   const rev = r.co.reduce((t, c) => t + c.rev, 0);
   const wait = waiting(g).length;
   const hist = g.you.worth.slice(-20);
+  // with one company the rows add up to the number at the top
+  const firm = r.co.length === 1 ? g.cos[r.co[0].id] : null;
+  const rest = firm && between(firm, r);
+  const others = r.units.reduce((t, u) => t + u.profit, 0) - list.reduce((t, u) => t + u.profit, 0);
   const late = calm() ? 0 : 420;
   // nothing is open yet: the week belongs to the builders, not to a red number
   const soon = r.units.length ? undefined : myUnits(g).filter(({ u }) => u.build > 0).sort((a, b) => a.u.build - b.u.build)[0];
@@ -71,6 +76,7 @@ export function WeekSheet() {
         </div>
         <span class="right t13 dim">Sales<b class="t17 num" style={{ display: 'block', color: 'var(--text)' }}><Num v={rev} from={0} ms={760} /></b></span>
       </div>}
+      {r.sky && !soon && <p class="row t14 dim" style={{ gap: '9px', marginTop: '-4px' }}><Icon n={SKY[g.weather]} s={20} class="gold" />{r.sky}</p>}
       {r.co.length > 1 && (
         <div class="list">
           {r.co.slice().sort((a, b) => b.net - a.net).slice(0, 6).map((c) => g.cos[c.id] && (
@@ -91,12 +97,31 @@ export function WeekSheet() {
             return (
               <button type="button" class="li slim rise" style={{ animationDelay: `${late + i * 90}ms` }} key={u.unit} onClick={() => { back(); room('place', u.unit); }}>
                 {i === 0 && list.length > 1 ? <span class="ib bare" style={{ width: '28px', height: '28px' }}><Icon n="trophy" s={21} class="gold" /></span> : <Logo c={x.c} s={28} />}
-                <span class="grow cut w6">{x.u.kind === 'airline' ? x.c.name : SITE[u.site].name}</span>
-                <span class="t13"><Delta v={u.d} zero="" /></span>
+                <span class="grow" style={{ minWidth: 0 }}>
+                  <span class="row between" style={{ gap: '8px' }}>
+                    <span class="cut w6">{x.u.kind === 'airline' ? x.c.name : SITE[u.site].name}</span>
+                    <span class="t13" style={{ flex: 'none' }}><Delta v={u.d} zero="" /></span>
+                  </span>
+                  {u.why && <span class="t12 dim" style={{ display: 'block' }}>{u.why}</span>}
+                </span>
                 <b class={cx('num t14', u.profit < 0 && 'bad')} style={{ minWidth: '66px', textAlign: 'right' }}>{money(u.profit)}</b>
               </button>
             );
           })}
+          {firm && r.units.length > list.length && (
+            <button type="button" class="li slim" onClick={() => { back(); room('places'); }}>
+              <span class="ib bare" style={{ width: '28px', height: '28px' }}><Icon n="storefront" s={20} class="dim3" /></span>
+              <span class="grow dim t14">{r.units.length - list.length} more {r.units.length - list.length === 1 ? 'place' : 'places'}</span>
+              <b class={cx('num t14', others < 0 ? 'bad' : 'dim')}>{money(others)}</b>
+            </button>
+          )}
+          {rest && firm && (
+            <button type="button" class="li slim" onClick={() => { back(); follow(`money:${firm.id}`); }}>
+              <span class="ib bare" style={{ width: '28px', height: '28px' }}><Icon n="receipt" s={20} class="dim3" /></span>
+              <span class="grow dim t14">{rest.t}</span>
+              <b class="num t14 dim">{rest.v > 0 ? '+' : ''}{money(rest.v)}</b>
+            </button>
+          )}
         </div>
       )}
       <Word leave={back} />
@@ -130,7 +155,7 @@ export function WeekSheet() {
       {goals.map((q) => (
         <button type="button" class="row" style={{ gap: '10px', width: '100%' }} key={q.id} onClick={() => { back(); room('career'); }}>
           <Icon n={q.icon} s={22} class="gold" />
-          <span class="grow"><span class="row between t13"><b>{q.name}</b><span class="dim num">{Math.round(q.at(g) * 100)} %</span></span><span style={{ display: 'block', marginTop: '4px' }}><Bar v={q.at(g)} thin /></span></span>
+          <span class="grow"><span class="row between t13"><b>{q.name}</b><span class="dim num">{Math.floor(q.at(g) * 100)} %</span></span><span style={{ display: 'block', marginTop: '4px' }}><Bar v={q.at(g)} thin /></span></span>
         </button>
       ))}
     </Sheet>

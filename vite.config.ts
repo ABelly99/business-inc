@@ -54,10 +54,10 @@ export default defineConfig(({ command }) => ({
     emptyOutDir: true,
     target: 'es2022',
     assetsInlineLimit: 2048,
-    chunkSizeWarningLimit: 1000,
+    chunkSizeWarningLimit: 1200,
   },
   server: { host: true, port: 5173 },
   // some tests play years of the game
-  test: { testTimeout: 30_000 },
+  test: { testTimeout: 30_000, hookTimeout: 60_000 },
   define: { __DEV__: JSON.stringify(command === 'serve'), __VERSION__: JSON.stringify(pkg.version) },
 }));

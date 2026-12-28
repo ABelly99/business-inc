@@ -51,7 +51,8 @@ describe('ownership', () => {
     expect(stake(shop, YOU)).toBe(0);
     expect(bossOf(g, shop.id)).toBe(YOU);
     expect([g.you.cash, top.books.cash, shop.books.cash]).toEqual(cash);
-    expect(Math.abs(worth(g) / was - 1)).toBeLessThan(0.002);
+    // measured against the company that moved, not against everything you own
+    expect(Math.abs(worth(g) - was)).toBeLessThan(cap(g, shop) * 0.002);
     expect(audit(g)).toBeNull();
     // and back again, this time for money
     expect(moveStake(g, shop.id, top.id, YOU)).toBeNull();

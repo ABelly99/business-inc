@@ -68,6 +68,7 @@ export function overdue(g: Game) {
   for (const m of g.inbox) {
     if (m.opts && !m.done && m.ev && LETTER[m.ev] && (m.due ?? 1e9) < g.week) {
       answer(g, m.id, LETTER[m.ev].def ?? m.opts.length - 1);
+      g.flags.answered--;
       m.read = false;
     }
   }

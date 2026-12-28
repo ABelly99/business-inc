@@ -5,7 +5,7 @@ import { SITE } from '../city/grid';
 import { creditLeft } from '../sim/bank';
 import { yours } from '../sim/own';
 import type { Company, Game } from '../sim/types';
-import { city, type Lens, lens as setLens } from './city';
+import { city, type Lens, lens as setLens, refresh, reveal } from './city';
 import { tenant } from './play';
 import { layers, now, room, sheet, top, toMap } from './state';
 
@@ -14,6 +14,10 @@ export const lens = signal<Lens>('all');
 export function pickLens(l: Lens) {
   lens.value = l;
   setLens(l);
+  const g = now();
+  if (!g) return;
+  refresh(g);
+  reveal(g);
 }
 /** Back to the map, showing only one kind of address. */
 export function look(l: Lens) {

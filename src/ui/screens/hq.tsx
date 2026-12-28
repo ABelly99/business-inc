@@ -113,6 +113,7 @@ function Office({ g, c }: P) {
 function Dept({ c, id }: { c: Company; id: string }) {
   const h = useHere();
   const f = FLOOR[id];
+  const gives = (c.sector === 'taxi' && f.taxi) || f.gives;
   const l = floor(c, id);
   const full = !!c.hq.site && slotsUsed(c) >= slotsOf(c.hq.site);
   const poor = l < 3 && c.books.cash < f.cost[l];
@@ -129,7 +130,7 @@ function Dept({ c, id }: { c: Company; id: string }) {
         </div>
       </div>
       <ol class="tiers">
-        {f.gives.map((t, i) => (
+        {gives.map((t, i) => (
           <li key={t} class={i < l ? 'on' : i === l ? 'soon' : ''}>
             <span class="lamp">{i < l ? <Icon n="check" s={15} /> : i + 1}</span>
             <span class="grow">{t}</span>

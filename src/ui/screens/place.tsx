@@ -13,7 +13,7 @@ import { hints, type Hint } from '../../sim/advice';
 import { isNew, learn, lesson, type Say } from '../../sim/coach';
 import { avg, EQUIP_NAMES } from '../../sim/core';
 import { AMENITY, BEANS, CAR, FOCUS, HOURS, PRODUCT, PROMOS, SEGS, STARS, WORDS } from '../../sim/data/offers';
-import { amenSlots, around, carsOf, crewNeed, hotelNeed, links, PAY, score, staffAims } from '../../sim/eval';
+import { amenSlots, around, carsOf, crewNeed, hotelNeed, links, PAY, score, shiftsTaken, staffAims } from '../../sim/eval';
 import { usualRate } from '../../sim/auto';
 import { gain, outlook, worth } from '../../sim/forecast';
 import { FIELD_NAMES } from '../../sim/people';
@@ -43,10 +43,13 @@ interface P<U extends Unit = Unit> {
 
 export function PlaceRoom({ id = '' }: { id?: string }) {
   const g = useGame();
-  const h = useHere();
   const x = unitOf(g, id);
   if (!x) return <Room tone="r-city" title="Closed"><Empty icon="door-open" title="This place is not yours any more" /></Room>;
-  const { c, u } = x;
+  return <Place key={id} g={g} c={x.c} u={x.u} />;
+}
+function Place({ g, c, u }: P) {
+  const h = useHere();
+  const ar = useAr({ g, c, u });
   const hs = hints(g, c, u);
   const bad = (t: Hint['tab']) => (u.auto && u.mgr ? 0 : hs.filter((y) => y.tone === 'bad' && y.tab === t).length);
   const tabs: TabDef[] = [
@@ -57,27 +60,23 @@ export function PlaceRoom({ id = '' }: { id?: string }) {
     { id: 'money', name: 'Money', icon: 'coins', dot: bad('money') },
   ];
   const tab = tabs.some((t) => t.id === h.tab) ? h.tab : 'home';
-  const plan = tab === 'offer' || tab === 'team' || tab === 'promo';
+  // what the settings lead to. The bar at the bottom shows it, and so do the notes next to the sliders
+  const o = u.build <= 0 && (tab === 'offer' || tab === 'team' || tab === 'promo') ? outlook(g, c, u, ar) : undefined;
   return (
     <Room
       tone={TONE[u.kind]} title={u.kind === 'airline' ? c.name : SITE[u.site].name} sub={u.kind === 'airline' ? 'Base at JFK' : `${areaName(u.site)}, ${c.name}`}
       left={<button type="button" aria-label={`${c.name}, head office`} onClick={() => room('hq', c.id)}><Logo c={c} s={42} /></button>}
-      tabs={tabs} foot={plan && u.build <= 0 ? <Forecast g={g} c={c} u={u} /> : undefined}
+      tabs={tabs} foot={o && <Outcome o={o} now={u.last?.profit ?? 0} />}
     >
       {tab === 'home' && <Home g={g} c={c} u={u} hs={hs} />}
-      {tab === 'offer' && <Offer g={g} c={c} u={u} />}
-      {tab === 'team' && <Team g={g} c={c} u={u} />}
+      {tab === 'offer' && <Offer g={g} c={c} u={u} e={o?.e} />}
+      {tab === 'team' && <Team g={g} c={c} u={u} e={o?.e} />}
       {tab === 'promo' && <Promo g={g} c={c} u={u} />}
       {tab === 'money' && <Money g={g} c={c} u={u} />}
     </Room>
   );
 }
 const useAr = ({ g, c, u }: P) => useMemo(() => around(g, c, u), [g.week, u.id, u.mgr?.id, u.act.length]);
-function Forecast(p: P) {
-  const ar = useAr(p);
-  const o = outlook(p.g, p.c, p.u, ar);
-  return <Outcome o={o} now={p.u.last?.profit ?? 0} />;
-}
 
 // ---------- overview ----------
 function Home({ g, c, u, hs }: P & { hs: Hint[] }) {
@@ -94,6 +93,8 @@ function Home({ g, c, u, hs }: P & { hs: Hint[] }) {
   if (u.build > 0 || !e) return <Building g={g} c={c} u={u} say={say} />;
   const guests = reviews(u, g.week);
   const was = u.hist[n - 2];
+  const rep = g.report?.w === g.week ? g.report : null;
+  const why = rep?.units.find((x) => x.unit === u.id)?.why ?? (u.kind === 'coffee' || u.kind === 'taxi' ? rep?.sky?.split(':')[0] : '');
   return (
     <>
       <Scene unit={u} c={c} serve={u.kind === 'coffee' ? cents(e.avg) : undefined} />
@@ -125,6 +126,7 @@ function Home({ g, c, u, hs }: P & { hs: Hint[] }) {
             <span class="t13 dim w6">Profit last week</span>
             <div class={cx('t30 w8 num', e.profit < 0 && 'bad')}><Num v={e.profit} f="full" /></div>
             <span class="t13">{was ? <Delta v={e.profit - was.p} /> : <span class="dim3">First week</span>}</span>
+            {was && why && <span class="t13 dim" style={{ display: 'block' }}>{why}</span>}
           </div>
           <Spark d={u.hist.slice(-26).map((x) => x.p)} w={128} h={54} />
         </div>
@@ -272,7 +274,9 @@ function PriceLesson() {
 }
 
 // ---------- offer ----------
-function Offer(p: P) {
+/** e = the week that the settings lead to */
+type Lead<U extends Unit = Unit> = P<U> & { e?: UnitEval };
+function Offer(p: Lead) {
   const { u } = p;
   return (
     <>
@@ -299,7 +303,7 @@ function Invest({ g, c, u, cost, icon, label, plan, onDone }: P & { cost: number
     </div>
   );
 }
-function CoffeeOffer({ g, c, u }: P<UnitOf<'coffee'>>) {
+function CoffeeOffer({ g, c, u, e }: Lead<UnitOf<'coffee'>>) {
   const [equip, setEquip] = useState(u.cfg.equip);
   const [level, setLevel] = useState(u.cfg.level);
   const [style, setStyle] = useState(u.cfg.style);
@@ -310,16 +314,16 @@ function CoffeeOffer({ g, c, u }: P<UnitOf<'coffee'>>) {
     <>
       <div class="panel">
         <Dial name="Prices" value={`Latte ${cents(PRODUCT.latte.price * u.cfg.price)}`} label="Prices" text={`${Math.round(u.cfg.price * 100)} percent of the usual price`} v={u.cfg.price} min={0.6} max={1.7} step={0.02} marks={[1]} onInput={turn(u, 'price')} onDone={() => run((gg) => learn(gg, 'price'), null)} />
-        <div class="row between t13 dim"><span>{u.last ? `Average bill ${cents(u.last.avg)}` : 'The line is the usual city price'}</span><span>{u.cfg.price > 1 ? '+' : ''}{pct(u.cfg.price - 1)}</span></div>
+        <div class="row between t13 dim"><span>{e ? `Average bill ${cents(e.avg)}` : 'The line is the usual city price'}</span><span>{u.cfg.price > 1 ? '+' : ''}{pct(u.cfg.price - 1)}</span></div>
       </div>
       <H>Menu</H>
-      <MenuPick menu={u.cfg.menu} c={c} site={site} price={u.cfg.price} onToggle={(x) => run(() => toggleMenu(u, x), 'tab')} />
+      <MenuPick menu={u.cfg.menu} c={c} site={site} price={u.cfg.price} week={g.week} onToggle={(x) => run(() => toggleMenu(u, x), 'tab')} />
       <H>Beans</H>
       <Seg label="Beans" v={u.cfg.beans} onPick={turn(u, 'beans')} items={BEANS.map((b, i) => ({ id: i, name: b.name }))} />
       <p class="t13 dim">{BEANS[u.cfg.beans].note}</p>
       <H>Opening hours</H>
       <Seg label="Opening hours" v={u.cfg.hours} onPick={turn(u, 'hours')} items={HOURS.map((b, i) => ({ id: i, name: b.name }))} />
-      <p class="t13 dim">{HOURS[u.cfg.hours].note}, at least {HOURS[u.cfg.hours].min} people on the team</p>
+      <p class="t13 dim">{HOURS[u.cfg.hours].note} Takes a team of at least {HOURS[u.cfg.hours].min}.</p>
       <H side={EQUIP_NAMES[u.cfg.equip]}>Machine</H>
       <Seg accent label="Machine" v={equip} onPick={setEquip} items={[1, 2, 3, 4].filter((n) => n >= u.cfg.equip).map((n) => ({ id: n, name: EQUIP_NAMES[n].replace(' machine', '') }))} />
       {equip !== u.cfg.equip && <Invest g={g} c={c} u={u} cost={mc} icon="wrench" label={`Install for ${money(mc)}`} plan={(cc, x) => buyMachine(cc, x, equip)} />}
@@ -332,7 +336,7 @@ function CoffeeOffer({ g, c, u }: P<UnitOf<'coffee'>>) {
     </>
   );
 }
-function HotelOffer({ g, c, u }: P<UnitOf<'hotel'>>) {
+function HotelOffer({ g, c, u, e }: Lead<UnitOf<'hotel'>>) {
   const [star, setStar] = useState(u.cfg.star);
   const [rooms, setRooms] = useState(u.cfg.rooms);
   const usual = usualRate(u);
@@ -350,7 +354,7 @@ function HotelOffer({ g, c, u }: P<UnitOf<'hotel'>>) {
   return (
     <>
       <div class="panel">
-        <Dial name="Rate per night" value={money(u.cfg.rate, true)} label="Rate per night" text={money(u.cfg.rate, true)} v={u.cfg.rate} min={Math.round(usual * 0.4)} max={Math.round(usual * 2)} step={5} marks={[usual]} onInput={turn(u, 'rate')} note={`Usual for ${u.cfg.star} stars in ${areaName(u.site)}: ${money(usual, true)}`} />
+        <Dial name="Rate per night" value={money(u.cfg.rate, true)} label="Rate per night" text={money(u.cfg.rate, true)} v={u.cfg.rate} min={Math.round(usual * 0.4)} max={Math.round(usual * 2)} step={5} marks={[usual]} onInput={turn(u, 'rate')} note={`Usual for ${u.cfg.star} stars in ${areaName(u.site)}: ${money(usual, true)}.${e ? ` Fills about ${pct(Math.round(e.util * 20) / 20)} of the rooms.` : ''}`} />
       </div>
       <H>In the building</H>
       <AmenPick
@@ -376,15 +380,14 @@ function HotelOffer({ g, c, u }: P<UnitOf<'hotel'>>) {
     </>
   );
 }
-function TaxiOffer({ g, c, u }: P<UnitOf<'taxi'>>) {
-  const e = u.last;
+function TaxiOffer({ g, c, u, e }: Lead<UnitOf<'taxi'>>) {
   const max = SITE[u.site].size;
   const free = max - carsOf(u);
   return (
     <>
       <div class="panel stack">
-        <Dial name="Fare" value={`${Math.round(u.cfg.fare * 100)} %`} label="Fare" text={`${Math.round(u.cfg.fare * 100)} percent of the usual fare`} v={u.cfg.fare} min={0.6} max={1.8} step={0.02} marks={[1]} onInput={turn(u, 'fare')} note={e ? `Average ride: ${cents(e.avg)}` : undefined} />
-        <Dial name="Drivers keep" value={pct(u.cfg.split)} label="Share of the fare for drivers" v={u.cfg.split} min={0.3} max={0.6} step={0.01} marks={[0.42]} onInput={turn(u, 'split')} note={e?.mem ? `${money(e.mem)} per shift. Below $170 the good ones leave.` : 'A fair share fills every shift'} />
+        <Dial name="Fare" value={`${Math.round(u.cfg.fare * 100)} %`} label="Fare" text={`${Math.round(u.cfg.fare * 100)} percent of the usual fare`} v={u.cfg.fare} min={0.6} max={1.8} step={0.02} marks={[1]} onInput={turn(u, 'fare')} note={e ? `Average ride ${cents(e.avg)}` : undefined} />
+        <Dial name="Drivers keep" value={pct(u.cfg.split)} label="Share of the fare for drivers" v={u.cfg.split} min={0.3} max={0.6} step={0.01} marks={[0.42]} onInput={turn(u, 'split')} note={e?.mem ? `${money(e.mem)} per shift. ${shiftsTaken(e.mem) > 0.985 ? 'Every shift finds a driver.' : `${pct(shiftsTaken(e.mem))} of the shifts find a driver.`}` : 'A fair share fills every shift'} />
         <div class="row between"><span><b class="t14">Higher fares in the rain</b><span class="t13 dim" style={{ display: 'block' }}>More money, more grumbling</span></span><Switch on={u.cfg.surge} label="Higher fares in bad weather" onFlip={(v) => run(() => setSurge(u, v), null)} /></div>
       </div>
       <H>Where cars wait</H>
@@ -446,12 +449,11 @@ export function CarsSheet({ id = '', arg = '' }: { id?: string; arg?: string }) 
 
 // ---------- team ----------
 const staffNeed = (c: Company, u: Unit): number | null => (u.kind === 'hotel' ? hotelNeed(c, u) : u.kind === 'taxi' ? crewNeed(u) : null);
-function Team({ g, c, u }: P) {
-  const e = u.last;
+function Team({ g, c, u, e }: Lead) {
   const base = PAY[u.kind];
   const need = staffNeed(c, u);
   const top = u.kind === 'coffee' ? 16 : Math.max(12, Math.ceil((need ?? u.staff.n) * 1.6), u.staff.n + 6);
-  const [sk, mo] = staffAims(g, c, u, u.kind === 'hotel' ? 0.8 : (e?.util ?? 0.6));
+  const [sk, mo] = staffAims(g, c, u, e?.util ?? 0.6);
   const w = WORDS[u.kind];
   const util = e?.util ?? 0;
   return (
@@ -460,7 +462,7 @@ function Team({ g, c, u }: P) {
       <div class="panel stack">
         <Dial
           name={`${w.staff.replace(/^./, (x) => x.toUpperCase())}`} value={u.staff.n} label={`Number of ${w.staff}`} v={u.staff.n} min={1} max={top} step={1} marks={need ? [need] : []} onInput={turn(u, 'staff')}
-          note={need ? `The line is what ${u.kind === 'hotel' ? `${u.cfg.rooms} rooms` : `${carsOf(u as UnitOf<'taxi'>)} cars`} need.` : u.kind === 'coffee' ? (util > 1 ? `People leave the queue: ${Math.round(e?.lost ?? 0).toLocaleString('en-US')} last week.` : util < 0.6 ? 'There is time to polish the cups twice.' : 'Busy, but nobody has to run.') : 'More flights need more hands on the ground.'}
+          note={need ? `The line is what ${u.kind === 'hotel' ? `${u.cfg.rooms} rooms` : `${carsOf(u as UnitOf<'taxi'>)} cars`} need.` : u.kind === 'coffee' ? (util > 1 ? `The queue is too long for ${Math.round(e?.lost ?? 0).toLocaleString('en-US')} people a week.` : util < 0.6 ? 'There is time to polish the cups twice.' : 'Busy, but nobody has to run.') : 'More flights need more hands on the ground.'}
         />
         <Dial name="Pay a week" value={money(base * u.staff.wage)} label="Pay" text={money(base * u.staff.wage)} v={u.staff.wage} min={0.75} max={1.6} step={0.05} marks={[1]} onInput={turn(u, 'wage')} note={`Usual in the city: ${money(base)}. Better pay brings better people, slowly.`} />
       </div>
@@ -530,9 +532,12 @@ function Promo({ g, c, u }: P) {
               <span class="grow">
                 <b>{p.name}</b>
                 <span class="t13 dim" style={{ display: 'block' }}>{p.note}</span>
-                <span class="t12 w6" style={{ color: l ? 'var(--accent)' : 'var(--text-3)' }}>{l ? `${money(p.cost[l - 1] * size)} a week` : best.length ? `Reaches ${best.map(([, i]) => segs[i].name.toLowerCase()).join(' and ')}` : 'Reaches everybody'}</span>
+                <span class="t12 dim3">Reaches {best.length ? best.map(([, i]) => segs[i].name.toLowerCase()).join(' and ') : 'everybody'}</span>
               </span>
-              <span style={{ width: '116px' }}><Levels v={l} label={p.name} onPick={(x) => run(() => setPromo(u, p.id, x as Lvl), null)} /></span>
+              <span class="right" style={{ width: '116px' }}>
+                <Levels v={l} label={p.name} onPick={(x) => run(() => setPromo(u, p.id, x as Lvl), null)} />
+                <span class={cx('t12 num', l ? 'gold w6' : 'dim')} style={{ display: 'block', marginTop: '5px' }}>{l ? `${money(p.cost[l - 1] * size)} a week` : `from ${money(p.cost[0] * size)}`}</span>
+              </span>
             </div>
           );
         })}

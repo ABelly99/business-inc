@@ -1,15 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import list from '../src/ui/screens/list.ts?raw';
 import { SITE } from '../src/city/grid';
-import { found, openLocation, rentFor } from '../src/sim/actions';
+import { found, hireManager, openLocation, rentFor } from '../src/sim/actions';
 import { endTour, isNew, learn, lesson, MEET, met, tip, whereTo, word } from '../src/sim/coach';
 import { quote } from '../src/sim/core';
 import { STARTS } from '../src/sim/data/life';
-import { draft, freeSites, trim } from '../src/sim/delegate';
+import { draft, freeSites, styleFor } from '../src/sim/delegate';
 import { prospect } from '../src/sim/forecast';
 import { newGame } from '../src/sim/game';
 import { GOALS } from '../src/sim/goals';
 import { YOU } from '../src/sim/own';
+import { firstPlan } from '../src/sim/plan';
 import type { Company, Game } from '../src/sim/types';
 import { nextWeek } from '../src/sim/week';
 
@@ -29,11 +30,7 @@ const open = (site: string) => {
   return u;
 };
 /** The plan as the screen shows it first. */
-const plan = (site: string) => {
-  const u = draft(g, c, site, 'coffee', 'classic');
-  u.rent = rentFor(g, site);
-  return trim(g, c, u, c.books.cash);
-};
+const plan = (site: string) => firstPlan(g, c, site, 'coffee');
 /** Links are plain text, so check that the thing at the other end exists. */
 const leads = (go: string) => {
   const [k, id] = go.split(':');
@@ -78,6 +75,17 @@ describe('the first weeks with Ruth', () => {
     expect(word(g)).toBeNull();
     for (let i = 0; i < 5; i++) nextWeek(g);
     expect(word(g)?.ok).toBe('Thanks, Ruth');
+  });
+  it('does not ask for prices when a manager sets them', () => {
+    const u = open(lesson(g)!.say.map!.sites![0]);
+    while (u.build > 0) nextWeek(g);
+    learn(g, 'in');
+    learn(g, 'act');
+    expect(lesson(g)?.id).toBe('price');
+    c.books.cash += 50e3;
+    expect(hireManager(g, c, u, g.pool[0].id)).toBeNull();
+    expect(lesson(g)?.id).toBe('run');
+    expect(word(g)).toBeNull();
   });
   it('stops by itself when nobody listens', () => {
     const u = open(lesson(g)!.say.map!.sites![0]);
@@ -152,6 +160,9 @@ describe('the marked corners', () => {
           expect(quote(g, id, 'coffee', u.cfg).total + u.rent * 8).toBeLessThan(c.books.cash);
           expect(prospect(g, c, u).profit).toBeGreaterThan(400);
         }
+        // three different streets make a choice, three alike do not
+        expect(new Set(sites.map((id) => SITE[id].area)).size).toBeGreaterThan(1);
+        expect(new Set(sites.map((id) => styleFor(id))).size).toBeGreaterThan(1);
         const xs = sites.map((id) => SITE[id].x - SITE[id].z);
         expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(400);
       }

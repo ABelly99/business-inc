@@ -55,12 +55,12 @@ function rival(g: Game, d: RivalDef): Company {
     if (u.kind === 'airline' && planes) {
       u.cfg.planes = planes.map((t) => ({ id: uid(g, 'a'), t, own: false, cond: rr(g, 0.7, 1) }));
       u.cfg.routes = {};
-      u.staff.n = startStaff(c, u);
+      u.staff.n = startStaff(g, c, u);
     }
     if (u.kind === 'taxi') {
       const m = Object.keys(u.cfg.fleet)[0];
       u.cfg.fleet = { [m]: Math.round(SITE[site].size * rr(g, 0.45, 0.8)) };
-      u.staff.n = startStaff(c, u);
+      u.staff.n = startStaff(g, c, u);
     }
     u.staff.skill = clamp(0.3 + d.plan.skill * 0.05, 0.3, 0.8);
     u.staff.wage = 1.05;
