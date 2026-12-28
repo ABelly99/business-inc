@@ -6,7 +6,7 @@ import { bankShot } from '../../scenes/make';
 import { meet, mortgage, setPayout, setSalary, spareOf, special } from '../../sim/actions';
 import { borrow, creditLeft, homesValue, LOANS, type LoanKind, mortgageLeft, mortgageRate, rateOf, repay } from '../../sim/bank';
 import { addFlow, assets, avg, cashOf, equity, netOf, opOf } from '../../sim/core';
-import { boardCap } from '../../sim/events';
+import { boardCap } from '../../sim/letters';
 import { buyback, cap, inject, ipoBlock, issueShares, onOffer, perShare, tradeQuote } from '../../sim/market';
 import { MARKET, mine, stake, YOU, yours } from '../../sim/own';
 import { money, pct, weeks } from '../../sim/say';

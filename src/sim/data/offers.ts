@@ -13,8 +13,8 @@ export interface SegDef {
 }
 export const SEGS: Record<Industry, SegDef[]> = {
   coffee: [
-    { id: 'office', name: 'Office workers', w: [0.8, 0.9, 1.5, 0.6], pe: 2.5, tol: 1.06 },
-    { id: 'tourist', name: 'Visitors', w: [0.6, 0.8, 0.8, 1.4], pe: 2.1, tol: 1.13 },
+    { id: 'office', name: 'Office workers', w: [0.8, 0.9, 1.5, 0.5], pe: 2.5, tol: 1.06 },
+    { id: 'tourist', name: 'Visitors', w: [0.6, 0.8, 0.8, 1.5], pe: 2.1, tol: 1.13 },
     { id: 'resident', name: 'Neighbours', w: [1, 1.3, 1, 0.9], pe: 3.1, tol: 1 },
     { id: 'student', name: 'Students', w: [1.5, 0.8, 0.6, 1.2], pe: 3.9, tol: 0.86 },
   ],

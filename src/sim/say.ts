@@ -55,6 +55,8 @@ export function dateOf(week: number) {
   return { year, month, m, nth, short: `${month.slice(0, 3)} ${year}`, long: `${month} ${year}, week ${nth}` };
 }
 export const weeks = (n: number) => `${n} ${n === 1 ? 'week' : 'weeks'}`;
+/** How long something takes to pay for itself: 8 weeks, 45 weeks, 2.5 years */
+export const payback = (w: number) => (w < 20 ? weeks(Math.max(1, Math.round(w))) : w < 80 ? `${Math.round(w / 5) * 5} weeks` : `${(w / 52).toFixed(1).replace('.0', '')} years`);
 export const people = (n: number) => Math.round(n).toLocaleString('en-US');
 /** $5.30 */
 export const cents = (v: number) => `${v < 0 ? '−' : ''}$${Math.abs(v).toFixed(2)}`;

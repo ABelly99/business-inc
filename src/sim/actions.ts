@@ -2,10 +2,10 @@
 import { AREAS, SITE, SITES } from '../city/grid';
 import { flightsOf, freshRoute, replan, startStaff } from './auto';
 import { homeIndex, mortgageLeft } from './bank';
-import { avg, book, closeUnit, DEPOSIT, equipCost, exitValue, fitCost, openUnit, quote, TRAINING, uid } from './core';
+import { avg, book, closeUnit, DEPOSIT, equipCost, exitValue, openUnit, quote, refitCost, TRAINING, uid } from './core';
 import { HOME, ITEM, PROJECT } from './data/life';
 import { AMENITY, CAR, FLOOR, FOCUS, PLANE, STARS } from './data/offers';
-import { boardCap } from './events';
+import { boardCap } from './letters';
 import { airNeed, amenSlots, around, carsOf, floor, GATE_FLIGHTS, GATE_RENT, menuSlots, reaches } from './eval';
 import { logCo, renovate, renovateCost, say, takenSites } from './delegate';
 import { gainXp } from './goals';
@@ -95,7 +95,7 @@ export function sellLocation(g: Game, c: Company, u: Unit): number {
 }
 export { exitValue };
 
-export const remodelCost = (u: Unit, level: number, style: string) => (u.kind === 'coffee' ? Math.round(fitCost(u.site, level, style) * (level > u.cfg.level ? 0.85 : 0.7)) : 0);
+export const remodelCost = (u: Unit, level: number, style: string) => (u.kind === 'coffee' ? refitCost(u.site, u.cfg.level, u.cfg.style, level, style) : 0);
 export function remodel(c: Company, u: Unit, level: number, style: string): Res {
   if (u.kind !== 'coffee') return 'Only cafés';
   const x = remodelCost(u, level, style);

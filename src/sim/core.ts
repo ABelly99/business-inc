@@ -129,9 +129,9 @@ export interface Quote {
   weeks: number;
 }
 /** dollars per square foot; every shop needs a counter, water and a door first */
-const FIT = [0, 60, 96, 148, 218, 320];
+const FIT = [0, 60, 96, 138, 192, 268];
 const BASE_SQFT = 420;
-const EQUIP = [0, 16e3, 32e3, 58e3, 98e3];
+const EQUIP = [0, 16e3, 38e3, 76e3, 134e3];
 export const EQUIP_NAMES = ['', 'Basic machine', 'Two-group machine', 'Precision set', 'Showpiece bar'];
 export const LEVEL_NAMES = ['', 'Bare', 'Cosy', 'Designed', 'Refined', 'Lavish'];
 export const LICENCE = 900e3;
@@ -183,6 +183,12 @@ export function quote(g: Game | null, site: string, kind: Industry, cfg: Unit['c
   return { bill: b, total: b.reduce((t, x) => t + x.amt, 0), weeks: Math.max(1, Math.round(weeks * (g?.you.perks.includes('fast') ? 0.67 : 1))) };
 }
 export const fitCost = (site: string, level: number, style: string) => (SITE[site].size + BASE_SQFT) * FIT[level] * STYLE[style].cost;
+/** Another interior: pipes, floor and counter can stay, so what is there already counts. Only a new look costs half of an interior. */
+export function refitCost(site: string, level: number, style: string, toLevel: number, toStyle: string): number {
+  if (level === toLevel && style === toStyle) return 0;
+  const next = fitCost(site, toLevel, toStyle);
+  return Math.round(Math.max(next * 0.5, next - 0.6 * fitCost(site, level, style)));
+}
 export const equipCost = (n: number) => EQUIP[n];
 
 export function baseUnit(g: Game, co: string, site: string, n: number): UnitBase {

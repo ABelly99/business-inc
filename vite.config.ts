@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -56,5 +57,7 @@ export default defineConfig(({ command }) => ({
     chunkSizeWarningLimit: 1000,
   },
   server: { host: true, port: 5173 },
+  // some tests play years of the game
+  test: { testTimeout: 30_000 },
   define: { __DEV__: JSON.stringify(command === 'serve'), __VERSION__: JSON.stringify(pkg.version) },
 }));

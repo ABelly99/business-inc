@@ -1,15 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { found, openLocation, rentFor } from '../src/sim/actions';
 import { draft, freeSites } from '../src/sim/delegate';
-import { EVENTS, eventWeek } from '../src/sim/events';
 import { newGame } from '../src/sim/game';
-import { checkGoals, GOAL, goalBoard } from '../src/sim/goals';
+import { checkGoals, choosePerk, GOAL, goalBoard } from '../src/sim/goals';
 import { YOU } from '../src/sim/own';
-import { makePerson } from '../src/sim/people';
-import { waiting } from '../src/sim/say';
 import type { Company, Game } from '../src/sim/types';
 import { nextWeek } from '../src/sim/week';
-import { audit } from './helpers';
 
 let g: Game;
 let c: Company;
@@ -52,39 +48,14 @@ describe('goals', () => {
   });
 });
 
-describe('letters', () => {
-  const run = (skill: number) => {
-    places(4);
-    for (let i = 0; i < 6; i++) nextWeek(g);
-    if (skill) for (const u of c.units) u.mgr = makePerson(g, 'manager', skill);
-    g.inbox = [];
-    let asked = 0;
-    let answered = 0;
-    for (let i = 0; i < 400; i++) {
-      g.flags = Object.fromEntries(Object.entries(g.flags).filter(([k]) => !k.startsWith('ev_')));
-      eventWeek(g);
-      for (const m of g.inbox) {
-        if (m.by) {
-          answered++;
-          expect(m.read).toBe(true);
-          expect(m.done).toBeTruthy();
-        } else if (m.opts) asked++;
-      }
-      g.inbox = [];
-    }
-    expect(audit(g)).toBeNull();
-    return answered / (asked + answered);
-  };
-  it('all come to you while there is no manager', () => expect(run(0)).toBe(0));
-  it('about everyday matters stay with good managers', () => expect(run(8)).toBeGreaterThan(0.3));
-  it('name an option that exists', () => {
-    for (const e of EVENTS) for (const i of [e.mgr, e.ceo, e.def]) if (i !== undefined) expect(i).toBeLessThan(4);
-  });
-  it('leave the big decisions to you', () => {
-    for (const id of ['board', 'hostile', 'interview', 'friend', 'hot', 'leaving', 'empty']) {
-      const e = EVENTS.find((x) => x.id === id);
-      expect(e?.mgr ?? e?.ceo).toBeUndefined();
-    }
-    expect(waiting(g).length).toBe(0);
+describe('abilities', () => {
+  it('that give time give the first hour at once', () => {
+    g.you.offer = ['time', 'fast', 'numbers'];
+    const was = g.you.time;
+    choosePerk(g, 'time');
+    expect(g.you.perks).toContain('time');
+    expect(g.you.time).toBe(was + 1);
+    choosePerk(g, 'numbers');
+    expect(g.you.perks).not.toContain('numbers');
   });
 });

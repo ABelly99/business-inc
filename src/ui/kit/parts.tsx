@@ -1,13 +1,15 @@
 /** Pieces of the business that appear on several screens. */
 import { AREAS, SITE } from '../../city/grid';
+import { askBank } from '../../app/go';
 import type { Glyph } from '../../data/glyphs';
+import { creditLeft } from '../../sim/bank';
 import type { Quote } from '../../sim/core';
 import { RATINGS, WORDS } from '../../sim/data/offers';
 import { RANGE } from '../../sim/eval';
-import type { Outlook } from '../../sim/forecast';
+import { type Outlook, worth } from '../../sim/forecast';
 import { money } from '../../sim/say';
 import type { Company, Game, Industry, Unit } from '../../sim/types';
-import { cx, Icon, type Kids, Num } from './base';
+import { Btn, cx, Icon, type Kids, Num } from './base';
 
 export const KIND_ICON: Record<string, Glyph> = {
   coffee: 'coffee', hotel: 'bed', taxi: 'taxi', airline: 'airplane-tilt', holding: 'tree-structure', tech: 'laptop', energy: 'lightning', bank: 'bank', retail: 'shopping-bag', media: 'newspaper', food: 'bread',
@@ -86,6 +88,20 @@ export function Outcome({ o, now, big }: { o: Outlook; now?: number; big?: boole
     </div>
   );
 }
+/** What an investment brings a week, said before anybody pays for it. */
+export const Worth = ({ x, cost }: { x: number; cost: number }) => (
+  <p class="row t14" style={{ gap: '9px' }}>
+    <Icon n={x >= 25 ? 'trend-up' : x <= -25 ? 'trend-down' : 'arrow-right'} s={21} class={x >= 25 ? 'good' : x <= -25 ? 'bad' : 'dim3'} />
+    <span class="grow">{worth(x, cost)}</span>
+  </p>
+);
+/** The way on when the money does not reach. */
+export const Short = ({ g, c, sum }: { g: Game; c: Company; sum: number }) => (
+  <div class="two">
+    <Btn disabled>{money(sum)} missing</Btn>
+    <Btn kind="dark" icon="bank" onClick={() => askBank(g, c, sum)}>{creditLeft(g, c) > sum ? 'Ask the bank' : 'Find money'}</Btn>
+  </div>
+);
 export const BillList = ({ q }: { q: Quote }) => (
   <div>
     {q.bill.map((b) => (

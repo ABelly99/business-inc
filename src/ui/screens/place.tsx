@@ -1,5 +1,6 @@
 /** One of your locations: the room you will see most often. */
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { askBank } from '../../app/go';
 import { unitOf } from '../../app/play';
 import { back, room, run, setTab, sheet, toast, useGame } from '../../app/state';
 import { AREAS, SITE } from '../../city/grid';
@@ -12,9 +13,9 @@ import { hints, type Hint } from '../../sim/advice';
 import { isNew, learn, lesson, type Say } from '../../sim/coach';
 import { avg, EQUIP_NAMES } from '../../sim/core';
 import { AMENITY, BEANS, CAR, FOCUS, HOURS, PRODUCT, PROMOS, SEGS, STARS, WORDS } from '../../sim/data/offers';
-import { around, carsOf, crewNeed, hotelNeed, links, PAY, score, staffAims } from '../../sim/eval';
+import { amenSlots, around, carsOf, crewNeed, hotelNeed, links, PAY, score, staffAims } from '../../sim/eval';
 import { usualRate } from '../../sim/auto';
-import { outlook } from '../../sim/forecast';
+import { gain, outlook, worth } from '../../sim/forecast';
 import { FIELD_NAMES } from '../../sim/people';
 import { reviews } from '../../sim/reviews';
 import { cents, dateOf, money, pct } from '../../sim/say';
@@ -25,7 +26,7 @@ import { Bar, Btn, cx, Delta, Empty, H, Icon, KV, Levels, Logo, Num, Ring, Seg, 
 import { Bars, Parts, Spark } from '../kit/charts';
 import { Face } from '../kit/face';
 import { AmenPick, carsFor, LevelPick, MenuPick, StarPick, StylePick } from '../kit/pickers';
-import { areaName, aUnit, Facts, KIND_ICON, Outcome, placeName, Ratings, stageOf, TONE } from '../kit/parts';
+import { areaName, aUnit, Facts, KIND_ICON, Outcome, placeName, Ratings, Short, stageOf, TONE, Worth } from '../kit/parts';
 import { Dial } from '../kit/slider';
 import { Room, type TabDef, useHere } from '../kit/shell';
 import { Scene } from '../scene/scene';
@@ -286,7 +287,19 @@ function Offer(p: P) {
     </>
   );
 }
-function CoffeeOffer({ c, u }: P<UnitOf<'coffee'>>) {
+type Plan = (c: Company, u: Unit) => string | null;
+/** What an investment brings and the button that pays for it. The very same action is first tried on a copy and then done. */
+function Invest({ g, c, u, cost, icon, label, plan, onDone }: P & { cost: number; icon: Glyph; label: string; plan: Plan; onDone?: () => void }) {
+  const ar = useAr({ g, c, u });
+  const short = cost - c.books.cash;
+  return (
+    <div class="panel tight stack g3">
+      <Worth x={gain(g, c, u, plan, ar)} cost={cost} />
+      {short > 0 ? <Short g={g} c={c} sum={short} /> : <Btn wide icon={icon} onClick={() => run(() => plan(c, u), 'build') && onDone?.()}>{label}</Btn>}
+    </div>
+  );
+}
+function CoffeeOffer({ g, c, u }: P<UnitOf<'coffee'>>) {
   const [equip, setEquip] = useState(u.cfg.equip);
   const [level, setLevel] = useState(u.cfg.level);
   const [style, setStyle] = useState(u.cfg.style);
@@ -309,21 +322,31 @@ function CoffeeOffer({ c, u }: P<UnitOf<'coffee'>>) {
       <p class="t13 dim">{HOURS[u.cfg.hours].note}, at least {HOURS[u.cfg.hours].min} people on the team</p>
       <H side={EQUIP_NAMES[u.cfg.equip]}>Machine</H>
       <Seg accent label="Machine" v={equip} onPick={setEquip} items={[1, 2, 3, 4].filter((n) => n >= u.cfg.equip).map((n) => ({ id: n, name: EQUIP_NAMES[n].replace(' machine', '') }))} />
-      {equip !== u.cfg.equip && <Btn wide icon="wrench" onClick={() => run(() => buyMachine(c, u, equip), 'build')}>Install for {money(mc)}</Btn>}
+      {equip !== u.cfg.equip && <Invest g={g} c={c} u={u} cost={mc} icon="wrench" label={`Install for ${money(mc)}`} plan={(cc, x) => buyMachine(cc, x, equip)} />}
       <H side={`${SITE[site].size.toLocaleString('en-US')} square feet`}>Interior</H>
       <StylePick v={style} site={site} onPick={setStyle} />
       <LevelPick v={level} price={(l) => remodelCost(u, l, style)} onPick={setLevel} />
       {(level !== u.cfg.level || style !== u.cfg.style) && (
-        <Btn wide icon="paint-roller" onClick={() => run(() => remodel(c, u, level, style), 'build') && toast('The paint is still wet, but it looks great', 'good')}>Rebuild for {money(rc)}</Btn>
+        <Invest g={g} c={c} u={u} cost={rc} icon="paint-roller" label={`Rebuild for ${money(rc)}`} plan={(cc, x) => remodel(cc, x, level, style)} onDone={() => toast('The paint is still wet, but it looks great', 'good')} />
       )}
     </>
   );
 }
-function HotelOffer({ c, u }: P<UnitOf<'hotel'>>) {
+function HotelOffer({ g, c, u }: P<UnitOf<'hotel'>>) {
   const [star, setStar] = useState(u.cfg.star);
   const [rooms, setRooms] = useState(u.cfg.rooms);
   const usual = usualRate(u);
   const max = SITE[u.site].size;
+  const ar = useAr({ g, c, u });
+  const build = (x: string) => {
+    const a = AMENITY[x];
+    const short = a.cost - c.books.cash;
+    const x1 = u.cfg.amen.length < amenSlots(u.cfg.rooms) ? ` ${worth(gain(g, c, u, (cc, y) => buyAmenity(cc, y, x), ar), a.cost)}` : '';
+    ask({
+      tone: 'r-hotel', title: a.name, sub: a.note, body: `Building it costs ${money(a.cost)}, running it ${money(a.run)} a week.${x1}`,
+      yes: short > 0 ? 'Ask the bank' : `Build for ${money(a.cost)}`, icon: short > 0 ? 'bank' : 'hammer', go: () => (short > 0 ? askBank(g, c, short) : run(() => buyAmenity(c, u, x), 'build')),
+    });
+  };
   return (
     <>
       <div class="panel">
@@ -335,7 +358,7 @@ function HotelOffer({ c, u }: P<UnitOf<'hotel'>>) {
         onToggle={(x) => {
           const a = AMENITY[x];
           if (u.cfg.amen.includes(x)) ask({ tone: 'r-hotel', title: `Close: ${a.name}?`, body: `Saves ${money(a.run)} a week. The furniture is worth nothing afterwards.`, yes: 'Close it', bad: true, go: () => run(() => dropAmenity(u, x), 'close') });
-          else ask({ tone: 'r-hotel', title: a.name, sub: a.note, body: `Building it costs ${money(a.cost)}, running it ${money(a.run)} a week.`, yes: `Build for ${money(a.cost)}`, icon: 'hammer', go: () => run(() => buyAmenity(c, u, x), 'build') });
+          else build(x);
         }}
       />
       {u.cfg.rooms < max && (
@@ -343,13 +366,13 @@ function HotelOffer({ c, u }: P<UnitOf<'hotel'>>) {
           <H side={`${u.cfg.rooms} of ${max}`}>More rooms</H>
           <div class="panel stack">
             <Dial name="Rooms" value={rooms} label="Rooms" v={rooms} min={u.cfg.rooms} max={max} step={2} onInput={setRooms} />
-            {rooms > u.cfg.rooms && <Btn wide icon="hard-hat" onClick={() => run(() => addRooms(c, u, rooms - u.cfg.rooms), 'build')}>Add {rooms - u.cfg.rooms} for {money(roomCost(u, rooms - u.cfg.rooms))}</Btn>}
           </div>
+          {rooms > u.cfg.rooms && <Invest g={g} c={c} u={u} cost={roomCost(u, rooms - u.cfg.rooms)} icon="hard-hat" label={`Add ${rooms - u.cfg.rooms} for ${money(roomCost(u, rooms - u.cfg.rooms))}`} plan={(cc, x) => addRooms(cc, x, rooms - u.cfg.rooms)} />}
         </>
       )}
       <H side={`now ${STARS[u.cfg.star].name}`}>Class</H>
       <StarPick v={star} min={u.cfg.star} onPick={setStar} />
-      {star !== u.cfg.star && <Btn wide icon="star" onClick={() => run(() => restar(c, u, star), 'build')}>Rebuild to {star} stars for {money(restarCost(u, star))}</Btn>}
+      {star !== u.cfg.star && <Invest g={g} c={c} u={u} cost={restarCost(u, star)} icon="star" label={`Rebuild to ${star} stars for ${money(restarCost(u, star))}`} plan={(cc, x) => restar(cc, x, star)} />}
     </>
   );
 }
@@ -405,6 +428,7 @@ export function CarsSheet({ id = '', arg = '' }: { id?: string; arg?: string }) 
   const max = sell ? Math.min(u.cfg.fleet[m.id] ?? 0, carsOf(u) - 1) : Math.max(1, Math.min(free, Math.floor(c.books.cash / carCost(g, c, u, m.id, 1))));
   const k = Math.max(1, Math.min(n, max));
   const sum = sell ? carSale(g, u, m.id, k) : carCost(g, c, u, m.id, k);
+  const less = sell ? Math.round(gain(g, c, u, (cc, y) => sellCars(g, cc, y, m.id, k)) / 10) * 10 : 0;
   return (
     <AskCars
       title={`${sell ? 'Sell' : 'Buy'}: ${m.name}`} sub={m.note} tone="r-taxi"
@@ -412,6 +436,9 @@ export function CarsSheet({ id = '', arg = '' }: { id?: string; arg?: string }) 
     >
       <div class="center"><span class="carart" style={{ display: 'inline-block', width: '190px', height: '112px', backgroundImage: `url(./art/car-${m.id}.webp)` }} /></div>
       <div class="panel"><Dial name="Cars" value={k} label="Cars" v={k} min={1} max={Math.max(1, max)} step={1} onInput={setN} note={sell ? 'You get the licence price and the used value.' : `${money(m.price)} for the car, ${money(g.eco.permit)} for the licence, each`} /></div>
+      {sell
+        ? <p class="row t14" style={{ gap: '9px' }}><Icon n={less > 0 ? 'trend-up' : 'trend-down'} s={21} class={less > 0 ? 'good' : 'bad'} /><span>About {money(Math.abs(less))} {less > 0 ? 'more' : 'less'} a week without {k === 1 ? 'it' : 'them'}.</span></p>
+        : <Worth x={gain(g, c, u, (cc, y) => buyCars(g, cc, y, m.id, k))} cost={sum} />}
       <p class="t13 dim">{c.name} has {money(c.books.cash)}.</p>
     </AskCars>
   );

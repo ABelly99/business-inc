@@ -2,7 +2,7 @@
 import { AREAS, SITE, SITES } from '../city/grid';
 import { amenPick, autoUnit, fly, network, replan, startStaff, usualRate } from './auto';
 import { creditLeft, borrow, LOANS, repay } from './bank';
-import { avg, book, equipCost, exitValue, closeUnit, makeUnit, openUnit, quote, TRAINING, DEPOSIT, uid } from './core';
+import { avg, book, equipCost, exitValue, closeUnit, makeUnit, openUnit, quote, refitCost, TRAINING, DEPOSIT, uid } from './core';
 import { AMENITIES, CAMPAIGNS, CARS, LABS, PLANE, STARS } from './data/offers';
 import { type Around, amenSlots, around, carsOf, cloneUnit, floor, has, settled } from './eval';
 import { prospect } from './forecast';
@@ -101,7 +101,7 @@ export function invest(g: Game, c: Company, u: Unit, money: number): { what: str
   if (u.kind === 'hotel') {
     for (const a of AMENITIES) {
       if (u.cfg.amen.includes(a.id) || a.star > u.cfg.star || (a.lab && !has(c, a.lab)) || u.cfg.amen.length >= amenSlots(u.cfg.rooms)) continue;
-      consider(a.name, a.cost, (x) => x.kind === 'hotel' && x.cfg.amen.push(a.id), () => u.cfg.amen.push(a.id), 160);
+      consider(`Opened the ${a.name.toLowerCase()}`, a.cost, (x) => x.kind === 'hotel' && x.cfg.amen.push(a.id), () => u.cfg.amen.push(a.id), 160);
     }
   } else if (u.kind === 'taxi') {
     const n = Math.max(2, Math.round(carsOf(u) * 0.2));
@@ -114,11 +114,19 @@ export function invest(g: Game, c: Company, u: Unit, money: number): { what: str
         x.cfg.fleet[m.id] = (x.cfg.fleet[m.id] ?? 0) + n;
         x.staff.n = Math.max(x.staff.n, startStaff(c, x));
       };
-      consider(`${n} × ${m.name}`, cost, add, () => add(u), 75);
+      consider(`Bought ${n} × ${m.name}`, cost, add, () => add(u), 75);
     }
-  } else if (u.kind === 'coffee' && u.cfg.equip < 4) {
-    const cost = equipCost(u.cfg.equip + 1) - equipCost(u.cfg.equip) * 0.4;
-    consider('better machines', cost, (x) => x.kind === 'coffee' && x.cfg.equip++, () => u.cfg.equip++, 80);
+  } else if (u.kind === 'coffee') {
+    if (u.cfg.equip < 4) consider('Bought a better machine', equipCost(u.cfg.equip + 1) - equipCost(u.cfg.equip) * 0.4, (x) => x.kind === 'coffee' && x.cfg.equip++, () => u.cfg.equip++, 80);
+    if (u.cfg.level < 5) {
+      const l = u.cfg.level + 1;
+      const nicer = (x: Unit) => {
+        if (x.kind !== 'coffee') return;
+        x.cfg.level = l;
+        x.cond = 1;
+      };
+      consider('Built a nicer interior', refitCost(u.site, u.cfg.level, u.cfg.style, l, u.cfg.style), nicer, () => nicer(u), 110);
+    }
   }
   const w = win as { what: string; cost: number; gain: number; go: () => void } | null;
   if (!w) return null;
@@ -366,7 +374,7 @@ export function staffWork(g: Game, c: Company) {
       const u = pick(g, c.units.filter((x) => x.build <= 0).length ? c.units.filter((x) => x.build <= 0) : c.units);
       if (u.build <= 0) {
         const r = u.kind === 'airline' ? null : invest(g, c, u, spare(c) * 0.35);
-        if (r) say(g, u, `Bought ${r.what}`, ops.name);
+        if (r) say(g, u, r.what, ops.name);
       }
     }
   }

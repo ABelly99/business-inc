@@ -1,6 +1,6 @@
 // Made by vite.config.ts. Keeps the whole game on the phone.
-const V = "bi-2f01a9f4c0f2";
-const CORE = ["./","assets/index-BNIPdJZd.js","assets/bi-grotesk-CZBtEmR8.woff2","assets/index-FzgALzo0.css","assets/newsreader-latin-wght-normal-B3hqqhV5.woff2","assets/schibsted-grotesk-latin-ext-wght-normal-CL5Yooja.woff2"];
+const V = "bi-3001aa30f48c";
+const CORE = ["./","assets/index-W3XC6fuk.js","assets/bi-grotesk-CZBtEmR8.woff2","assets/index-xnEogUhv.css","assets/newsreader-latin-wght-normal-B3hqqhV5.woff2","assets/schibsted-grotesk-latin-ext-wght-normal-CL5Yooja.woff2"];
 const PICTURES = ["icon-180.png","icon-192.png","licences.txt","manifest.webmanifest","art/car-ev.webp","art/car-exec.webp","art/car-hybrid.webp","art/car-robo.webp","art/car-used.webp","art/car-van.webp","art/gift-court.webp","art/gift-ferry.webp","art/gift-garden.webp","art/gift-hospital.webp","art/gift-library.webp","art/gift-music.webp","art/gift-stadium.webp","art/item-aquarium.webp","art/item-bike.webp","art/item-capsule.webp","art/item-chess.webp","art/item-dino.webp","art/item-dog.webp","art/item-jet.webp","art/item-machine.webp","art/item-painting.webp","art/item-piano.webp","art/item-plant.webp","art/item-record.webp","art/item-roadster.webp","art/item-scope.webp","art/item-statue.webp","art/item-yacht.webp","art/plane-jet.webp","art/plane-long.webp","art/plane-prop.webp","art/plane-wide.webp","art/style-corner.webp","art/style-express.webp","art/style-grand.webp","art/style-green.webp","art/style-loft.webp"];
 const fresh = (f) => new Request(f, { cache: 'reload' });
 self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then(async (c) => {

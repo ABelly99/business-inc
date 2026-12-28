@@ -43,6 +43,8 @@ Weekly turns, start Monday 4 January 2027. Every company has a profit and loss a
 | Hotel | about $800k for a small plain house, $4–9M for a large fine one |
 | Airline | about $1.7M with one leased turboprop |
 
+- **Nothing is bought blind.** Before a machine, an interior, rooms, a class, an amenity or a car is paid for, the screen says what it brings a week and when it is earned back. The number comes from trying the real action on a copy (`gain`), so it cannot disagree with what happens.
+- **The same upgrade is right on one corner and wrong on another.** Office workers want speed (machine and team), visitors pay for a beautiful room, and in cheap streets a bare room with a plain machine wins. `tests/invest.test.ts` keeps it that way.
 - **The year has seasons.** Rooms and seats are empty after the holidays, full in summer and before New Year; cold drinks sell in summer, hot chocolate in winter. The report says so in the week in which it begins.
 - **A good career is worth $200–500M after twelve years** (bots, `npm run balance`). Large companies outside the city grow more slowly the larger they are, so the top of the rich list stays within reach.
 - **Between a company and you** there are four things, all in one place (Money in the head office): your salary, the dividend, money you put in and money you take out. The rest of the profit stays and pays for growth.
@@ -57,6 +59,8 @@ The first plan for a place is cut to the money in the account: a plainer interio
 
 ## Letters
 Everyday letters are answered by the manager or the chief executive when there is a good one, and the report says how. Letters about ownership, bids and people always come to you. Letters wait for weeks of the game, never for minutes of the day; after that a letter answers itself (`def`).
+There are 50 letters in about 130 wordings (`src/sim/letters.ts`). The rules of a letter stay the same, its words change every time it comes back, and letters that have not been seen yet come first. A hint never promises something that does not happen: what a letter says about prices, guests or shares is also what the simulation does. `tests/letters.test.ts` sends every wording and gives every answer.
+A letter slides out of its envelope: kraft paper from your own places, blue-grey from offices, terracotta from people who mean you and not your company. The stamp is a small picture of the sender's street, taken from the city at that moment, and every sender has a signature of their own. The answers lie at the bottom where the thumb is, and what became of an answer appears in the same spot.
 
 ## Ruth
 She teaches in the first weeks by pointing at one button at a time, on the map, inside the place and under the results of the week. She stops three weeks after the last lesson, a quarter after the first opening at the latest, or when somebody knows the way. Later she says one sentence when something becomes possible for the first time, never more than one every two weeks. A sentence that nobody follows goes away after six.
@@ -65,7 +69,7 @@ The three corners that she marks at the start all work with the plan that opens 
 ## Look
 - **World:** 2:1 isometric, code-built models, flat saturated colours, soft shadows, dark rounded pins with a long needle.
 - **Rooms:** each business has its own suit fabric: coffee brown, hotel burgundy, taxi graphite with yellow, airline deep blue, headquarters slate teal, banks and exchange green, home near-black with gold. Fine vertical pinstripes, panels with a thin stitched inner line, folder tabs at the bottom that join the page.
-- **Type:** Schibsted Grotesk for the interface (tabular figures for money), Newsreader for the newspaper only.
+- **Type:** Schibsted Grotesk for the interface (tabular figures for money), Newsreader for paper only: the newspaper, letters and leases.
 - **Shape scale:** 4 (chips, bars), 8 (buttons, fields), 12 (panels), 18 (sheets). Round only for portraits and switches.
 - **Colour roles:** green = money in, red = money out or danger, amber = needs attention, gold = you personally. Never colour alone; always a sign, arrow or word as well.
 - **Icons:** Phosphor fill, one family. Illustrated icons are rendered from the game's own 3D models.

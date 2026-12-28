@@ -72,6 +72,13 @@
   --pen: #1f3a7a;
   --paper-well: rgb(33 29 24 / 0.13);
   --paper-edge: #b9ab8d;
+  /* envelopes: from your own places, from offices, from people who know you */
+  --mail-place: #cfae7c;
+  --mail-office: #9fb0bf;
+  --mail-friend: #d9a08d;
+  --mail-dark: rgb(33 29 24 / 0.2);
+  --mail-fold: rgb(33 29 24 / 0.09);
+  --mail-light: rgb(255 250 240 / 0.2);
 
   /* walls behind the pictures of the five styles */
   --style-corner: #8a4a2f;

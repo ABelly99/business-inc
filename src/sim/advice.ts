@@ -69,8 +69,9 @@ export function hints(g: Game, c: Company, u: Unit): Hint[] {
     else if (e.util < 0.55 && u.staff.n > 2) add(2.4, 'info', 'team', 'The team stands around for half of the day.');
     if (price < 2.6) add(3.2 - price * 0.3, 'bad', 'offer', 'Guests say it is too expensive for what they get.', 'Too expensive');
     else if (price > 4.35) add(2, 'info', 'offer', 'Nobody complains about your prices. You could ask for more.');
-    if (product < 2.9) add(2.6, 'bad', 'offer', 'The coffee is fine. Fine is not what people talk about.', 'Average coffee');
-    if (fourth < 2.7) add(2.2, 'bad', 'home', 'People drink up and leave. The room could be nicer.', 'Bare room');
+    if (product < 3.1) add(2.1, 'bad', 'offer', 'The coffee is fine. Fine is not what people talk about.', 'Average coffee');
+    // in cheap streets nobody pays for a beautiful room
+    if (fourth < 3.35 && AREAS[SITE[u.site].area].wealth > 0.55) add(2.2, 'bad', 'home', 'People drink up and leave. The room could be nicer.', 'Bare room');
     if (service < 2.8) add(2.8, 'bad', 'team', 'Guests feel rushed. Training, pay or more hands would help.', 'Hurried service');
   } else if (u.kind === 'hotel') {
     if (e.want > e.cap * 1.12) add(3, 'info', 'offer', 'You turn guests away. The rooms are worth more than you ask.');

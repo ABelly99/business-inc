@@ -289,6 +289,8 @@ function coffee(g: Game, co: Company, u: UnitOf<'coffee'>, ar: Around): UnitEval
   const roast = has(co, 'roast') ? 0.9 : 1;
   const seasonal = (x: { season?: number }) => 1 + (x.season ?? 0) * su * 0.6;
   const wt = (0.84 + 0.36 * a.wealth) * (0.5 + 0.5 * eco.conf);
+  // in a beautiful room the same cup may cost more, most of all where money lives
+  const room = 1 + (0.03 + 0.05 * a.wealth) * (u.r4[3] - 3.7);
   const pr = promoOf(u);
   const ln = ar.link;
   const over = Math.max(0, items.length - 5) * 0.03;
@@ -325,10 +327,10 @@ function coffee(g: Game, co: Company, u: UnitOf<'coffee'>, ar: Around): UnitEval
     goods.push(k / pop + fk);
     load.push((l / pop + fl) * (1 + over));
     return {
-      price: dear(d.pe, c.price / (d.tol * wt)),
+      price: dear(d.pe, c.price / (d.tol * wt * room)),
       a: 0.34 * d.w[1] * (u.r4[1] - 3),
       b: 0.31 * d.w[2] * (u.r4[2] - 3),
-      c: 0.24 * d.w[3] * (u.r4[3] - 3) + styleFit[i] * 0.25,
+      c: 0.34 * d.w[3] * (u.r4[3] - 3.2) + styleFit[i] * 0.25,
       offer: 0.42 * Math.log(1 + pop) - 0.55 + 0.12 * Math.min(1.2, raw) + (drinks.length ? 0 : -3),
       promo: pr.seg[i] + plus4[i],
       brand: 0.8 * co.brand - 0.08,
@@ -344,7 +346,7 @@ function coffee(g: Game, co: Company, u: UnitOf<'coffee'>, ar: Around): UnitEval
   want *= short;
   const sumN = m.seg.reduce((x, q) => x + q.n, 0) || 1;
   const av = (v: number[]) => m.seg.reduce((x, q, i) => x + q.n * v[i], 0) / sumN;
-  const speed = (0.74 + 0.11 * c.equip + 0.42 * u.staff.skill) * (has(co, 'app') ? 1.12 : 1);
+  const speed = (0.76 + 0.09 * c.equip + 0.42 * u.staff.skill) * (has(co, 'app') ? 1.12 : 1);
   const cap = (n * 600 * speed) / av(load);
   const vol = fill(want, cap);
   const util = cap > 0 ? want / cap : 2;
@@ -364,10 +366,10 @@ function coffee(g: Game, co: Company, u: UnitOf<'coffee'>, ar: Around): UnitEval
   const tolAvg = SEGS.coffee.reduce((t, d, i) => t + d.tol * mix[i], 0) / sum;
   const fit = Math.min(1, av(SEGS.coffee.map((_, i) => drinks.reduce((t, x) => t + x.pop[i] * seasonal(x), 0))) / 4);
   const aim = [
-    clamp(3.55 - 3.6 * Math.log(c.price / (tolAvg * wt)) + 0.2 * (u.r4[1] - 3), 0.6, 5),
-    soft(1.55 + beans.q + 0.36 * c.equip + 1.05 * u.staff.skill + (has(co, 'roast') ? 0.45 : 0) + (has(co, 'recipe') ? 0.6 : 0) + 0.03 * (mg?.product ?? 0) + 0.35 * fit + fxOf(u, 'product')),
-    clamp(soft(1.25 + 1.7 * u.staff.skill + 1.15 * u.staff.morale + 0.2 * c.equip + 0.05 * (mg?.people ?? 0) + shift * 0.6 + fxOf(u, 'service')) - wait - ar.tired, 0.5, 5),
-    soft(1.1 + 0.62 * c.level + 1.0 * u.cond + 0.9 * av([...styleFit]) + 0.1 * (u.promo.music ?? 0) + fxOf(u, 'mood')),
+    clamp(3.55 - 3.6 * Math.log(c.price / (tolAvg * wt * room)) + 0.2 * (u.r4[1] - 3), 0.6, 5),
+    soft(1.63 + beans.q + 0.28 * c.equip + 1.05 * u.staff.skill + (has(co, 'roast') ? 0.45 : 0) + (has(co, 'recipe') ? 0.6 : 0) + 0.03 * (mg?.product ?? 0) + 0.35 * fit + fxOf(u, 'product')),
+    clamp(soft(1.31 + 1.7 * u.staff.skill + 1.15 * u.staff.morale + 0.14 * c.equip + 0.05 * (mg?.people ?? 0) + shift * 0.6 + fxOf(u, 'service')) - wait - ar.tired, 0.5, 5),
+    soft(0.74 + 0.8 * c.level + 1.0 * u.cond + 0.9 * av([...styleFit]) + 0.1 * (u.promo.music ?? 0) + fxOf(u, 'mood')),
   ];
   const profit = rev - sumCost(cost);
   const why = [{ label: 'Location', v: base / 6800 - 1 }, ...m.why, { label: 'People know you', v: known / 0.8 - 1 }, { label: 'Season and weather', v: (P.reduce((x, y) => x + y, 0) / (base * h.dem)) / (1 + h.night * a.night) - 1 }];

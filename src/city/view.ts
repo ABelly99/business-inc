@@ -959,8 +959,8 @@ export class CityView {
     }
   }
 
-  /** A picture for the newspaper: the city around a place, without pins. */
-  photo(site: string | null, w: number, h: number): HTMLCanvasElement | null {
+  /** A picture for the newspaper or a stamp: the city around a place, without pins. `close` brings the camera nearer. */
+  photo(site: string | null, w: number, h: number, close = 1): HTMLCanvasElement | null {
     const R = this.r;
     if (!this.ready || R.lost || !R.canvas.width) return null;
     const c = this.cam;
@@ -968,7 +968,7 @@ export class CityView {
     const s = site ? SITE[site] : null;
     const top = site ? this.topOf(site) : 40;
     const lift = Math.min(top, 60) * 0.5;
-    c.zoom = s ? (top > 40 ? 3.1 : 5) : 1.9;
+    c.zoom = (s ? (top > 40 ? 3.1 : 5) : 1.9) * close;
     c.x = (s?.x ?? 150) - (lift * COS30) / (KY * 2);
     c.z = (s?.z ?? 40) - (lift * COS30) / (KY * 2);
     c.oy = 0;

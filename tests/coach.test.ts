@@ -100,6 +100,44 @@ describe('the first weeks with Ruth', () => {
   });
 });
 
+describe('Ruth lets go', () => {
+  it('of the tour a few weeks after her last word, and of a sentence that nobody follows', () => {
+    start('barista');
+    open(lesson(g)!.say.map!.sites![0]);
+    let weeks = 0;
+    while (g.tut && weeks < 40) {
+      nextWeek(g);
+      weeks++;
+    }
+    expect(g.tut).toBeFalsy();
+    expect(weeks).toBeLessThan(20);
+    let same = 0;
+    let last = '';
+    for (let i = 0; i < 60; i++) {
+      nextWeek(g);
+      const id = tip(g)?.id ?? '';
+      same = id && id === last ? same + 1 : 0;
+      last = id;
+      expect(same, id).toBeLessThan(7);
+    }
+  });
+  it('but reminds an owner without money of their own to take a salary', () => {
+    start('student');
+    expect(openLocation(g, c, plan(lesson(g)!.say.map!.sites![0]))).toBeNull();
+    for (let i = 0; i < 10; i++) nextWeek(g);
+    endTour(g);
+    nextWeek(g);
+    nextWeek(g);
+    g.you.cash = 0;
+    c.salary = 0;
+    c.books.cash = 9e4;
+    c.wkOp = c.wkOp.map(() => 2500);
+    expect(tip(g)).toMatchObject({ id: 'pay', go: `money:${c.id}` });
+    c.salary = 600;
+    expect(tip(g)?.id).not.toBe('pay');
+  });
+});
+
 describe('the marked corners', () => {
   for (const kind of ['barista', 'student', 'banker', 'heir'] as const) {
     it(`are free, affordable, close together and earn money for the ${kind}`, () => {

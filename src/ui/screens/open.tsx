@@ -3,24 +3,23 @@ import { useMemo, useState } from 'preact/hooks';
 import { buzz } from '../../app/haptics';
 import { city, refresh } from '../../app/city';
 import { focusOf } from '../../app/play';
-import { askBank } from '../../app/go';
 import { bump, calm, now, run, sheet, toast, toMap, useGame } from '../../app/state';
 import { sfx } from '../../audio/sound';
 import { AREAS, SITE } from '../../city/grid';
 import { billFor, openLocation, rentFor } from '../../sim/actions';
 import { fly, network, startStaff, usualRate } from '../../sim/auto';
-import { creditLeft } from '../../sim/bank';
 import { EQUIP_NAMES, equipCost, fitCost } from '../../sim/core';
 import { BEANS, CABINS, CITY, KM, PLANE, PRODUCT, PROMOS, STARS } from '../../sim/data/offers';
 import { draft, trim } from '../../sim/delegate';
 import { around, amenSlots, carsOf, menuSlots } from '../../sim/eval';
 import { outlook } from '../../sim/forecast';
 import { mine } from '../../sim/own';
-import { cents, money } from '../../sim/say';
+import { cents, money, payback } from '../../sim/say';
 import type { Company, Industry, Unit } from '../../sim/types';
 import { Btn, H, Icon, Logo, Seg, Switch } from '../kit/base';
 import { AmenPick, carsFor, LevelPick, MenuPick, StarPick, StylePick } from '../kit/pickers';
-import { aUnit, BillList, Outcome, TONE } from '../kit/parts';
+import { aUnit, BillList, Outcome, Short, TONE } from '../kit/parts';
+import { Signature } from '../kit/pen';
 import { Dial } from '../kit/slider';
 import { Room } from '../kit/shell';
 import { Sample, Scene } from '../scene/scene';
@@ -113,10 +112,7 @@ function Plan({ c, site, kind, cos, setCo }: { c: Company; site: string; kind: I
         <div class="stack">
           <Outcome o={o} />
           {short > 0 ? (
-            <div class="two">
-              <Btn disabled>{money(short)} missing</Btn>
-              <Btn kind="dark" icon="bank" onClick={() => askBank(g, c, short)}>{creditLeft(g, c) > short ? 'Ask the bank' : 'Find money'}</Btn>
-            </div>
+            <Short g={g} c={c} sum={short} />
           ) : (
             <Btn size="big" wide icon="signature" sound={null} onClick={() => { sfx('key'); setSign(true); }}>Sign for {money(q.total)}</Btn>
           )}
@@ -234,7 +230,7 @@ function Plan({ c, site, kind, cos, setCo }: { c: Company; site: string; kind: I
         <div class="panel"><BillList q={q} /></div>
         <p class="t13 dim">
           {money(c.books.cash)} in the account of {c.name}. {q.weeks} weeks {kind === 'airline' ? 'until the first flight' : 'of work before the doors open'}.
-          {weeks > 0 && weeks < 600 && ` Earned back after about ${weeks < 80 ? `${Math.round(weeks / 5) * 5} weeks` : `${(weeks / 52).toFixed(1)} years`}, once people know ${kind === 'airline' ? 'the name' : 'the place'}.`}
+          {weeks > 0 && weeks < 600 && ` Earned back after about ${payback(weeks)}, once people know ${kind === 'airline' ? 'the name' : 'the place'}.`}
         </p>
       </div>
     </Room>
@@ -251,7 +247,6 @@ const startFleet = (g: ReturnType<typeof now>, c: Company, n: Extract<Unit, { ki
 
 /** The pen moves, the stamp comes down. */
 export function Signing({ name, what, line, sum, onDone }: { name: string; what: string; line: string; sum: number; onDone: () => void }) {
-  const d = useMemo(() => pen(name), [name]);
   useMemo(() => {
     const quick = calm();
     sfx('sign');
@@ -267,39 +262,9 @@ export function Signing({ name, what, line, sum, onDone }: { name: string; what:
         <h2>{what}</h2>
         <p>{line}</p>
         <p class="rule"><span>Paid today</span><b>{money(sum, true)}</b></p>
-        <svg viewBox="-6 0 252 84" aria-hidden="true">
-          <path d="M0 70H240" stroke="currentColor" stroke-width="1" opacity=".35" />
-          <path class="ink" d={d} pathLength={1} fill="none" stroke="var(--pen)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
+        <Signature name={name} rule />
         <span class="stamp">Signed</span>
       </div>
     </div>
   );
-}
-const UP = 'bdfhklt';
-const DOWN = 'gjpqyz';
-/** Turns a name into something that looks like handwriting. */
-export function pen(name: string): string {
-  const s = name.trim().toLowerCase().replace(/[^a-z ]/g, 'n').slice(0, 14) || 'boss';
-  const w = Math.min(24, 200 / s.length);
-  let x = 6;
-  let p = `M${x} 62`;
-  let h = 7;
-  [...s].forEach((ch, i) => {
-    h = (h * 31 + ch.charCodeAt(0)) % 97;
-    const j = (h % 9) - 4;
-    if (ch === ' ') {
-      x += w * 0.7;
-      p += ` M${x} 58`;
-      return;
-    }
-    const first = i === 0 || s[i - 1] === ' ';
-    const up = first ? 48 : UP.includes(ch) ? 38 : 15 + j;
-    const dn = DOWN.includes(ch) ? 18 : 0;
-    const k = first ? 1.5 : 1;
-    p += ` C${x + w * 0.7 * k} ${60 - up} ${x + w * 1.05 * k} ${50 - up} ${x + w * 0.42 * k} ${54 - up * 0.3}`;
-    p += ` S${x + w * 0.3 * k} ${66 + dn} ${x + w * k} ${60 + j * 0.4}`;
-    x += w * k;
-  });
-  return `${p} q14 -10 24 -2 C${x + 10} 74 ${x * 0.5} 76 ${Math.max(10, x * 0.22)} 73`;
 }
