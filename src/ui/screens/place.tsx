@@ -18,7 +18,7 @@ import { outlook } from '../../sim/forecast';
 import { FIELD_NAMES } from '../../sim/people';
 import { reviews } from '../../sim/reviews';
 import { cents, dateOf, money, pct } from '../../sim/say';
-import type { Company, Game, Lvl, Unit, UnitOf } from '../../sim/types';
+import type { Company, Game, Industry, Lvl, Unit, UnitEval, UnitOf } from '../../sim/types';
 import { sfx } from '../../audio/sound';
 import { ask } from '../kit/ask';
 import { Bar, Btn, cx, Delta, Empty, H, Icon, KV, Levels, Logo, Num, Ring, Seg, Stars, Switch } from '../kit/base';
@@ -515,7 +515,15 @@ function Promo({ g, c, u }: P) {
 }
 
 // ---------- money ----------
-const COSTS = [['goods', 'Goods'], ['wages', 'Wages'], ['mgr', 'Manager'], ['rent', 'Rent'], ['promo', 'Promotion'], ['other', 'Power, cards, repairs'], ['dep', 'Wear of what you bought']] as const;
+const COSTS: [keyof UnitEval['cost'], string, Partial<Record<Industry, string>>?][] = [
+  ['goods', 'Goods', { hotel: 'Linen and breakfast', taxi: 'Fuel and power', airline: 'Fuel and meals' }],
+  ['wages', 'Wages', { taxi: 'Drivers and crew' }],
+  ['mgr', 'Manager'],
+  ['rent', 'Rent', { hotel: 'Property tax', airline: 'Leases and gates' }],
+  ['promo', 'Promotion'],
+  ['other', 'Power, cards, repairs', { hotel: 'Power, repairs, booking fees', taxi: 'Insurance, app, repairs', airline: 'Maintenance, sales, offices' }],
+  ['dep', 'Wear of what you bought'],
+];
 function Money({ g, c, u }: P) {
   const e = u.last;
   const v = exitValue(g, c, u);
@@ -532,7 +540,7 @@ function Money({ g, c, u }: P) {
       <H>Last week</H>
       <div class="panel">
         <KV k={u.kind === 'airline' ? 'Tickets and cargo' : 'Sales'} v={money(e.rev, true)} />
-        {COSTS.map(([k, n]) => (e.cost[k] > 0.5 ? <KV key={k} k={n === 'Goods' && u.kind === 'airline' ? 'Fuel and meals' : n === 'Goods' && u.kind === 'taxi' ? 'Fuel and power' : n === 'Wages' && u.kind === 'taxi' ? 'Drivers and crew' : n === 'Rent' && u.kind === 'airline' ? 'Leases and gates' : n} v={`−${money(e.cost[k], true)}`} /> : null))}
+        {COSTS.map(([k, n, own]) => (e.cost[k] > 0.5 ? <KV key={k} k={own?.[u.kind] ?? n} v={`−${money(e.cost[k], true)}`} /> : null))}
         <KV sum k="Profit" v={money(e.profit, true)} tone={e.profit < 0 ? 'bad' : 'good'} />
       </div>
       <H side={`${Math.round(e.vol).toLocaleString('en-US')} ${WORDS[u.kind].vol}`}>Who comes</H>

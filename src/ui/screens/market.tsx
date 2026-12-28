@@ -71,7 +71,7 @@ function Floor({ g }: { g: Game }) {
             {[rise[0], rise[rise.length - 1]].map((c, i) => (
               <button type="button" class="panel tight row" key={c.id} onClick={() => room('company', c.id)}>
                 <Logo c={c} s={34} />
-                <span class="grow"><b class="t13 cut" style={{ display: 'block' }}>{c.name}</b><span class="t13"><Move v={moved(c)} /></span></span>
+                <span class="grow"><b class="t13" style={{ display: 'block', lineHeight: 1.2 }}>{c.name}</b><span class="t13"><Move v={moved(c)} /></span></span>
                 <span class="sr">{i ? 'Loser of the week' : 'Winner of the week'}</span>
               </button>
             ))}

@@ -125,7 +125,7 @@ export function RanksRoom() {
                   <button type="button" class="li" disabled={r.you} onClick={() => sheet('tycoon', r.id, childrenOf(g, r.id)[0]?.id)}>
                     <b class="nr num">{i + 1}</b>
                     <Face f={r.face} s={38} wear={r.you ? undefined : 'suit'} />
-                    <span class="grow"><b class="cut" style={{ display: 'block' }}>{r.you ? `${r.name}, you` : r.name}</b>{r.line && <span class="t12 dim cut" style={{ display: 'block' }}>{r.line}</span>}</span>
+                    <span class="grow"><b class="cut" style={{ display: 'block' }}>{r.you ? `${r.name}, you` : r.name}</b>{r.line && <span class="t12 dim" style={{ display: 'block' }}>{r.line}</span>}</span>
                     <b class="num t14">{money(r.worth)}</b>
                   </button>
                 </li>

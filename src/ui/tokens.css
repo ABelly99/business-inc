@@ -33,6 +33,7 @@
   --danger: var(--coral-600);
 
   /* light and shadow */
+  --lamp: rgb(255 234 196 / 0.2);
   --cast-1: rgb(0 0 0 / 0.28);
   --cast-2: rgb(0 0 0 / 0.35);
   --cast-3: rgb(0 0 0 / 0.42);

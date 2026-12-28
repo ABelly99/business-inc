@@ -83,7 +83,7 @@ export function StarPick({ v, min = 2, onPick, price }: { v: number; min?: numbe
   return (
     <div class="stack">
       <Seg accent label="Class" v={v} onPick={onPick} items={[2, 3, 4, 5].filter((s) => s >= min).map((s) => ({ id: s, label: `${s} stars, ${STARS[s].name}`, name: <span class="row" style={{ justifyContent: 'center', gap: '3px' }}>{s}<Icon n="star" s={14} /></span> }))} />
-      <p class="row between t13 dim"><span><b style={{ color: 'var(--text)' }}>{STARS[v].name}.</b> {STARS[v].note}</span>{price && <b class="num">{price(v)}</b>}</p>
+      <p class="row between t13 dim"><span><b style={{ color: 'var(--text)' }}>{STARS[v].name}.</b> {STARS[v].note}</span>{price && <b class="num" style={{ whiteSpace: 'nowrap' }}>{price(v)}</b>}</p>
     </div>
   );
 }

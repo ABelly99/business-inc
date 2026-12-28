@@ -13,7 +13,10 @@ export function money(n: number, full = false): string {
   if (a < 999.5e6) return f(a / 1e6, 'M');
   return f(a / 1e9, 'B');
 }
-export const pct = (n: number, d = 0) => `${n < 0 ? '−' : ''}${Math.abs(n * 100).toFixed(d)} %`;
+export const pct = (n: number, d = 0) => {
+  const a = Math.abs(n * 100);
+  return `${n < 0 ? '−' : ''}${a < 1000 ? a.toFixed(d) : Math.round(a).toLocaleString('en-US')} %`;
+};
 
 type Draft = Partial<Msg> & { title: string; body: string };
 const STAFFERS = ['Assistant', 'Front desk', 'Accounts', 'City hall', 'Hudson Commercial Bank'];

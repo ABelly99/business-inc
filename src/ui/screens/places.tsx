@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import { troubled } from '../../app/city';
 import { myUnits } from '../../app/play';
 import { room, useGame } from '../../app/state';
-import { hints } from '../../sim/advice';
+import { trouble } from '../../sim/advice';
 import { score } from '../../sim/eval';
 import { money } from '../../sim/say';
 import type { Company, Game, Industry, Unit } from '../../sim/types';
@@ -17,14 +17,14 @@ import { look } from '../../app/go';
 export function PlaceRow({ g, c, u, plain }: { g: Game; c: Company; u: Unit; plain?: boolean }) {
   const bad = troubled(g, c, u);
   const p = u.last?.profit ?? 0;
-  const why = bad ? hints(g, c, u)[0]?.t : null;
+  const why = bad ? trouble(g, c, u) : null;
   return (
     <Li go={false} onClick={() => room('place', u.id)}>
       {plain ? <Icon n={KIND_ICON[u.kind]} s={26} class={bad ? 'bad' : 'gold'} /> : <Logo c={c} s={40} />}
       <span class="grow">
         <b class="cut" style={{ display: 'block' }}>{placeName(u)}</b>
         <span class={cx('t13 cut', why ? 'bad' : 'dim')} style={{ display: 'block' }}>
-          {u.build > 0 ? `Opens in ${u.build} ${u.build === 1 ? 'week' : 'weeks'}` : why ?? `${areaName(u.site)}${u.mgr ? `, ${u.mgr.name}` : ''}`}
+          {u.build > 0 ? `Opens in ${u.build} ${u.build === 1 ? 'week' : 'weeks'}` : why ?? `${areaName(u.site)}${u.mgr ? `, ${u.mgr.name.split(' ')[0]}` : ''}`}
         </span>
       </span>
       {u.build > 0 ? <Icon n="hammer" s={22} class="dim3" /> : (

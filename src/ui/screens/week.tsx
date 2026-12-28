@@ -11,6 +11,7 @@ import { Spark } from '../kit/charts';
 import { Face } from '../kit/face';
 import { Sheet } from '../kit/shell';
 import { stageOf } from '../kit/parts';
+import { Word } from './coach';
 import { NextWeek } from './map';
 
 export function WeekSheet() {
@@ -98,6 +99,7 @@ export function WeekSheet() {
           })}
         </div>
       )}
+      <Word leave={back} />
       {r.notes.length > 0 && (
         <div class="stack">
           {r.notes.slice(0, 4).map((n, i) => (

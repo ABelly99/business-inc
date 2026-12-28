@@ -6,20 +6,17 @@ import * as saves from '../../app/saves';
 import { back, room, sheet, toast, toMap } from '../../app/state';
 import { city } from '../../app/city';
 import { sfx } from '../../audio/sound';
-import { inkOn } from '../../city/atlas';
 import type { Glyph } from '../../data/glyphs';
-import { LOGO_GLYPHS } from '../../data/glyphs';
 import { STARTS } from '../../sim/data/life';
 import { dateOf, money } from '../../sim/say';
 import { titleOf } from '../../sim/goals';
-import { Btn, cx, H, hex, Icon, IconBtn, Li, Logo } from '../kit/base';
+import { Btn, cx, H, Icon, IconBtn, Li, Logo } from '../kit/base';
 import { Dial } from '../kit/slider';
 import { Face } from '../kit/face';
 import { Room, Sheet } from '../kit/shell';
-import { Shopfront } from '../kit/shopfront';
+import { COLORS, SignMaker } from '../kit/signmaker';
 import { Install } from './settings';
 
-export const COLORS = [0xb5432f, 0xd9722e, 0xe3a93c, 0xf0c419, 0x7c8c3a, 0x2f7a55, 0x1f6f6c, 0x2a6fa8, 0x27406b, 0x5b4a8a, 0x9a3b63, 0xd46a78, 0x6b4632, 0x23262c, 0x7a828a, 0xe9e0cf];
 
 export function Title() {
   const [list, set] = useState<(saves.Meta | null)[] | null>(null);
@@ -112,34 +109,6 @@ export function SlotsSheet() {
   );
 }
 
-const IDEAS = ['Lamplight Coffee', 'Odd Monday', 'Copper Cat', 'Slow Tuesday', 'North Window', 'Tin Roof Coffee', 'Good Stairs', 'Paper Boat', 'Left Lane Coffee', 'Seven Spoons', 'Quiet Kettle', 'Warm Corner', 'Small Thunder', 'Blue Ladder'];
-/** Choose name, colour and symbol. Used when founding and when rebranding. */
-export function SignMaker({ look, set }: { look: { name: string; color: number; glyph: Glyph }; set: (l: { name: string; color: number; glyph: Glyph }) => void }) {
-  return (
-    <div class="stack g3">
-      <Shopfront look={look} />
-      <div class="row">
-        <input class="field grow" aria-label="Company name" placeholder="Name" maxLength={22} value={look.name} onInput={(e) => set({ ...look, name: (e.target as HTMLInputElement).value })} autocomplete="off" autocorrect="off" spellcheck={false} enterkeyhint="done" onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLElement).blur()} />
-        <IconBtn n="dice-five" label="Another name" onClick={() => { sfx('pop'); set({ ...look, name: IDEAS[(IDEAS.indexOf(look.name) + 1 + Math.floor(Math.random() * 5)) % IDEAS.length] }); }} />
-      </div>
-      <div class="swatches" role="radiogroup" aria-label="Colour">
-        {COLORS.map((c) => (
-          <button type="button" key={c} role="radio" aria-checked={c === look.color} aria-label={`Colour ${hex(c)}`} style={{ background: hex(c), color: inkOn(c) }} onClick={() => { sfx('tab'); buzz('tap'); set({ ...look, color: c }); }}>
-            {c === look.color && <Icon n="check" s={18} />}
-          </button>
-        ))}
-      </div>
-      <div class="glyphs" role="radiogroup" aria-label="Symbol">
-        {LOGO_GLYPHS.map((n) => (
-          <button type="button" key={n} role="radio" aria-checked={n === look.glyph} aria-label={n.replace(/-/g, ' ')} onClick={() => { sfx('tab'); buzz('tap'); set({ ...look, glyph: n }); }}>
-            <Icon n={n} s={25} />
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /** what the cheaper corners cost with furniture, machine and deposit */
 const FIRST = 115e3;
 export function NewGameRoom({ id }: { id?: string }) {
@@ -186,6 +155,14 @@ export function NewGameRoom({ id }: { id?: string }) {
       <div class="pad up" key={step}>
         {step === 0 && (
           <>
+            <div class="bizcard">
+              <Face f={face} s={92} key={face} />
+              <div>
+                <b class={cx(!name.trim() && 'ghost')}>{name.trim() || 'Your name'}</b>
+                <span>Founder, cashier, cleaner</span>
+                <small>New York, first floor</small>
+              </div>
+            </div>
             <input class="field" aria-label="Your name" placeholder="Your name" maxLength={18} value={name} onInput={(e) => setName((e.target as HTMLInputElement).value)} autocomplete="off" autocorrect="off" spellcheck={false} enterkeyhint="done" onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLElement).blur()} />
             <H side={<button type="button" class="row gold w7" style={{ minHeight: '32px' }} onClick={() => { sfx('pop'); setSeed(seed + 1048); setFace(seed + 1048); }}><Icon n="shuffle" s={17} />Others</button>}>Your portrait</H>
             <div class="faces" role="radiogroup" aria-label="Portrait">

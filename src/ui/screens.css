@@ -38,9 +38,10 @@
 .skip { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; margin: 2px 0 -4px; }
 @keyframes coach { from { transform: translateY(24px); opacity: 0; } }
 /* the one button Ruth talks about */
-#app[data-point='next'] .next, #app[data-point='goal'] .goal, #app[data-point='offer'] .tab:nth-child(2), #app[data-point='act'] .card.act:not(:disabled), #app[data-point='plan'] #plan-it, #app[data-point='dial'] .pad > .panel:first-child { animation: point 1.5s infinite; }
+:is(#app[data-point='next'] .next, #app[data-point='goal'] .goal, #app[data-point='offer'] .tab:nth-child(2), #app[data-point='act'] .card.act:not(:disabled), #app[data-point='plan'] #plan-it, #app[data-point='dial'] .pad > .panel:first-child) { animation: point 1.5s infinite; }
 @keyframes point { from { outline: 3px solid var(--gold); outline-offset: 0; } 60%, to { outline: 3px solid transparent; outline-offset: 9px; } }
-.calm [data-point], #app.calm .next { animation: none; }
+/* without motion the ring simply stays */
+.calm :is(#app[data-point='next'] .next, #app[data-point='goal'] .goal, #app[data-point='offer'] .tab:nth-child(2), #app[data-point='act'] .card.act:not(:disabled), #app[data-point='plan'] #plan-it, #app[data-point='dial'] .pad > .panel:first-child) { outline: 3px solid var(--gold); outline-offset: 2px; }
 .sweep { position: absolute; inset: auto 0 calc(var(--bottom) + 22px); z-index: 6; display: grid; justify-items: center; gap: 8px; pointer-events: none; text-shadow: 0 2px 10px var(--cast-4); }
 .sweep ol { display: flex; gap: 6px; }
 .sweep li { width: 22px; height: 5px; border-radius: 2px; background: var(--shine); transition: background 0.1s; }
@@ -65,6 +66,14 @@
 .field { width: 100%; height: 54px; padding: 0 14px; border-radius: var(--r-btn); border: 0; background: var(--well-2); box-shadow: inset 0 1px 3px var(--cast-3), inset 0 0 0 1px var(--line); font-size: var(--t-20); font-weight: 700; user-select: text; -webkit-user-select: text; }
 .field::placeholder { color: var(--text-3); font-weight: 600; }
 .field:focus { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+/* your first business card, printed on cheap paper */
+.bizcard { display: flex; align-items: center; gap: 16px; margin: 6px 14px 8px; padding: 14px 16px; border-radius: 3px; background: var(--paper); color: var(--paper-ink); box-shadow: 0 1px 0 var(--paper-edge), 0 14px 30px var(--cast-3); transform: rotate(-1.4deg); }
+.bizcard .face { border-radius: var(--r-chip); }
+.bizcard > div { display: grid; min-width: 0; }
+.bizcard b { font: 700 var(--t-24) / 1.12 var(--news); overflow-wrap: anywhere; }
+.bizcard b.ghost { color: var(--paper-ink-2); font-weight: 500; }
+.bizcard span { font-size: var(--t-13); margin-top: 3px; }
+.bizcard small { font-size: var(--t-12); color: var(--paper-ink-2); border-top: 1px solid var(--paper-edge); margin-top: 9px; padding-top: 6px; }
 .faces { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .faces button { aspect-ratio: 1; border-radius: var(--r-panel); overflow: hidden; background: var(--well); box-shadow: inset 0 0 0 1px var(--line-soft); }
 .faces button svg { width: 100%; height: 100%; border-radius: 0; }
@@ -76,7 +85,7 @@
 .glyphs { display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, 44px); grid-auto-columns: 44px; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 0 14px 2px; }
 .glyphs button { border-radius: var(--r-btn); background: var(--well); display: grid; place-items: center; color: var(--text-2); }
 .glyphs button[aria-checked='true'] { background: var(--text); color: var(--ink-900); }
-.shopfront { position: relative; height: 128px; border-radius: var(--r-panel); overflow: hidden; background: var(--paper-2); display: grid; align-content: end; }
+.shopfront { border-radius: var(--r-panel); overflow: hidden; background: var(--paper-2); }
 .steps { display: flex; gap: 5px; }
 .steps i { height: 4px; flex: 1; border-radius: 2px; background: var(--raise-2); }
 .steps i.on { background: var(--accent); }
@@ -147,6 +156,9 @@
 .advice { position: relative; display: flex; align-items: center; width: 100%; min-height: 66px; padding: 10px 92px 10px 16px; background: var(--room-high); box-shadow: 0 1px 0 var(--line-soft), inset 0 1px 0 var(--line); }
 .advice .bustbox { position: absolute; right: 12px; bottom: 0; height: 84px; display: grid; align-items: end; overflow: hidden; }
 .advice .bustbox svg { width: 76px; height: 84px; }
+.advice.word { border-radius: var(--r-panel); padding-block: 12px; box-shadow: inset 0 1px 0 var(--line); }
+.advice.word p { line-height: 1.36; }
+.advice.word .btn { margin-top: 10px; }
 .advice.meet { overflow: hidden; }
 .advice.meet p { line-height: 1.36; }
 .lead { display: flex; align-items: flex-end; gap: 12px; padding: 2px 2px 0; }
@@ -389,10 +401,10 @@ button.node:active { background: var(--well-2); }
 .card.house > .t13 { padding: 4px 10px 0; }
 .thing { display: grid; gap: 2px; align-content: start; padding: 0 12px 12px; border-radius: var(--r-panel); background: var(--well); box-shadow: inset 0 0 0 1px var(--line-soft); line-height: 1.2; transition: transform 0.1s; }
 .thing:active { transform: scale(0.97); }
-.thing .art { height: 112px; margin: 0 -12px 8px; background: center 60% / 124px no-repeat; }
+.thing .art { height: 112px; margin: 0 -12px 8px; background: center 60% / 124px, center / 100% 150%; background-repeat: no-repeat; }
 .thing.own { background: var(--raise); }
 .thing b { font-size: var(--t-14); }
-.showcase { height: 230px; margin: 0 -14px; background: center / 230px no-repeat, radial-gradient(circle at 50% 62%, var(--room-high), transparent 64%); }
+.showcase { height: 230px; margin: 0 -14px; background: center / 230px, center / 100% 130%; background-repeat: no-repeat; }
 .showcase.wide { background: center / cover no-repeat; }
 .gift { display: block; width: 100%; border-radius: var(--r-panel); overflow: hidden; background: var(--well); box-shadow: inset 0 0 0 1px var(--line-soft); transition: transform 0.1s; }
 .gift:active { transform: scale(0.985); }

@@ -74,6 +74,12 @@ export const endTour = (g: Game) => {
   g.tut = 0;
   g.flags.tipw = g.week;
 };
+/** Ruth has patience, but not forever: a quarter after the first opening she stops the tour and goes on to what comes next. */
+export function patience(g: Game) {
+  if (!g.tut) return;
+  const first = Math.min(...places(g).filter(({ u }) => u.build <= 0).map(({ u }) => u.opened));
+  if (g.week >= first + 13) endTour(g);
+}
 
 // ---------- one sentence when something becomes possible ----------
 export interface Tip {
@@ -141,6 +147,18 @@ export function tip(g: Game): Tip | null {
     const go = d.when(g);
     if (go) return { id: d.id, t: d.t, ok: d.ok, go };
   }
+  return null;
+}
+/** The same under the results of a week, for people who go from week to week and never look at the map. */
+export function word(g: Game): Tip | null {
+  const l = lesson(g);
+  if (!l) return tip(g);
+  const u = places(g).find((x) => x.u.build <= 0)?.u;
+  if (!u) return null;
+  if (l.id === 'in') return { id: '', t: 'Your first place is open, and you have not been inside yet. Shall we?', ok: 'Walk in', go: `unit:${u.id}` };
+  if (l.id === 'act') return { id: '', t: 'Guests like to see the owner. Give the place one of your own hours.', ok: 'Go there', go: `unit:${u.id}` };
+  if (l.id === 'price') return { id: '', t: 'Nobody sets the prices for you yet. Move them and watch the forecast.', ok: 'To the prices', go: `unit:${u.id}:offer` };
+  if (l.id === 'end') return { id: 'end', t: l.say.map?.t.replace('The card up there', 'The list down here') ?? '', ok: 'Thanks, Ruth', go: '' };
   return null;
 }
 export const closeTip = (g: Game, id: string) => {

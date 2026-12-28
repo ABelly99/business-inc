@@ -105,7 +105,7 @@ export function App() {
     volume(s.sound, s.music);
     setHaptics(s.haptics);
     document.documentElement.style.setProperty('--scale', String(s.text));
-    document.getElementById('app')?.classList.toggle('calm', s.calm);
+    document.getElementById('app')?.classList.toggle('calm', calm());
     if (city) city.reduced = calm();
   }, [s]);
   useEffect(() => {
@@ -113,8 +113,8 @@ export function App() {
     // from the evening of the title to the morning of the game
     city.hold = null;
     city.newDay();
-    // unless a place is already open, which has the camera then
-    if (!layers.value.length) city.flyTo(150, 40, 2.4, 1.6);
+    // unless a place is already open or Ruth is pointing somewhere, they have the camera then
+    if (!layers.value.length && !city.calls.size) city.flyTo(150, 40, 2.4, 1.6);
   }, [isOn]);
   useEffect(() => {
     if (city && !isOn && ready >= 1) {

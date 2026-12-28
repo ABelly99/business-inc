@@ -353,7 +353,8 @@ export class CityView {
   beckon(sites: string[]) {
     this.calls = new Set(sites);
   }
-  private calls = new Set<string>();
+  /** places that Ruth points at */
+  calls = new Set<string>();
   /** Fly to a place and lower the buildings that stand in front of it. */
   focusSite(site: string | null, zoom = 5.2) {
     this.focus = site;

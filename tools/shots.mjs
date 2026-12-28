@@ -5,26 +5,36 @@ import { desk } from './phone.mjs';
 const only = process.argv.slice(2);
 mkdirSync('shots', { recursive: true });
 const d = await desk();
-const p = await d.phone({ dpr: 2 });
-await p.wait(1200);
-const save = (name) => p.page.screenshot({ path: `shots/${name}.png` });
-if (!only.length) await save('title');
-const list = await p.sample();
-if (!only.length) {
-  await p.wait(1500);
-  await save('map');
-}
+const errors = [];
 let n = 0;
-for (const s of list) {
-  if (only.length && !only.some((o) => s.name.startsWith(o))) continue;
-  await p.open(s);
-  await p.wait(900);
-  await save(s.name);
-  n++;
+async function album(part, of) {
+  const p = await d.phone({ dpr: 2 });
+  const save = (name) => p.page.screenshot({ path: `shots/${name}.png` });
+  if (!only.length && !part) {
+    await p.wait(1200);
+    await save('title');
+  }
+  const list = (await p.sample()).filter((s) => !only.length || only.some((o) => s.name.startsWith(o)));
+  if (!only.length && !part) {
+    await p.wait(2500);
+    await save('map');
+  }
+  // drawing the city behind the screens is slow without a graphics card
+  await p.wait(600);
+  await p.run('map.city.stop(); map.city.start = () => {};');
+  for (const [i, s] of list.entries()) {
+    if (i % of !== part) continue;
+    await p.open(s);
+    await p.wait(900);
+    await save(s.name);
+    n++;
+  }
+  errors.push(...p.errors);
 }
+await Promise.all([album(0, 3), album(1, 3), album(2, 3)]);
 await d.close();
 console.log(`${n} screens in shots/`);
-if (p.errors.length) {
-  console.log(p.errors.join('\n'));
+if (errors.length) {
+  console.log(errors.join('\n'));
   process.exit(1);
 }

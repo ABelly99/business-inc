@@ -153,7 +153,7 @@ function Things({ g }: { g: Game }) {
           const own = g.you.items.includes(i.id);
           return (
             <button type="button" key={i.id} class={cx('thing', own && 'own')} onClick={() => sheet('item', i.id)}>
-              <span class="art" style={{ backgroundImage: `url(./art/item-${i.id}.webp)` }} />
+              <span class="art" style={lit(i.id)} />
               <b>{i.name}</b>
               <span class={cx('t13 w7', own ? 'good' : g.you.cash >= i.price ? 'gold' : 'dim3')}>{own ? 'Yours' : money(i.price)}</span>
             </button>
@@ -162,6 +162,10 @@ function Things({ g }: { g: Game }) {
       </div>
     </div>
   );
+}
+/** The thing under a lamp, so that black lacquer is visible on a dark card. */
+function lit(id: string) {
+  return { backgroundImage: `url(./art/item-${id}.webp), radial-gradient(closest-side, var(--lamp), transparent)` };
 }
 /** One thing to look at, buy or sell. */
 export function ItemSheet({ id = '' }: { id?: string }) {
@@ -180,7 +184,7 @@ export function ItemSheet({ id = '' }: { id?: string }) {
           : <Btn wide size="big" icon="gift" disabled={poor || full} sub={full ? 'Your home is full' : poor ? `${money(i.price - g.you.cash)} missing` : undefined} sound={null} onClick={() => { if (run((gg) => buyItem(gg, id), 'cash')) { back(); toast(`${i.name}: delivered`, 'good'); } }}>Buy for {money(i.price)}</Btn>
       }
     >
-      <div class="showcase" style={{ backgroundImage: `url(./art/item-${id}.webp)` }} />
+      <div class="showcase" style={lit(id)} />
       <p class="t17">{i.note}</p>
       {i.price >= 2000 && <p class="t14 dim row"><Icon n={i.drift > 0 ? 'trend-up' : i.drift < 0 ? 'trend-down' : 'scales'} s={18} class={i.drift > 0 ? 'good' : 'dim3'} />{i.drift > 0 ? `Gains about ${pct(i.drift)} of its value every year` : i.drift < 0 ? `Loses about ${pct(-i.drift)} of its value every year` : 'Keeps its value'}</p>}
     </Sheet>

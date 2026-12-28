@@ -13,7 +13,7 @@ import { Face } from '../kit/face';
 import { KIND_ICON, TONE } from '../kit/parts';
 import { Dial } from '../kit/slider';
 import { Sheet } from '../kit/shell';
-import { COLORS, SignMaker } from './title';
+import { COLORS, SignMaker } from '../kit/signmaker';
 
 const KINDS: { id: Sector; name: string; note: string; need: string }[] = [
   { id: 'coffee', name: 'Coffee', note: 'Small steps, quick money', need: 'from $90k' },
@@ -67,7 +67,7 @@ export function FoundSheet({ id }: { id?: string }) {
           ))}
         </div>
       )}
-      <SignMaker look={look} set={setLook} />
+      <SignMaker look={look} set={setLook} kind={kind} />
       <H>Who pays and owns it</H>
       <div class="list" role="radiogroup" aria-label="Owner">
         <button type="button" class="li" role="radio" aria-checked={who === YOU} onClick={() => { sfx('tab'); setWho(YOU); setX(0); }}>
@@ -96,7 +96,7 @@ export function BrandSheet({ id = '' }: { id?: string }) {
   const cost = c.units.length > 1 ? c.units.length * 1500 : 0;
   return (
     <Sheet tone={TONE[c.sector] ?? 'r-city'} title="Name and sign" foot={<Btn size="big" wide icon="paint-brush" onClick={() => run((gg) => rebrand(gg, c, look), 'good') && back()}>{cost ? `Change every sign for ${money(cost)}` : 'Use this sign'}</Btn>}>
-      <SignMaker look={look} set={setLook} />
+      <SignMaker look={look} set={setLook} kind={c.sector} />
     </Sheet>
   );
 }

@@ -1,6 +1,7 @@
 /** One week in New York: everything that happens after you press the button. */
 import { SITE } from '../city/grid';
 import { creditLeft, emergency, loansWeek, mortgageLeft } from './bank';
+import { patience } from './coach';
 import { addFlow, avg, book, closeUnit, flow0, netOf, opOf } from './core';
 import { ROLES } from './data/people';
 import { CAMPAIGNS, LAB } from './data/offers';
@@ -432,6 +433,7 @@ export function nextWeek(g: Game): WeekReport {
   if (net > 0) gainXp(g, 2 + Math.max(0, Math.log10(net) - 2));
   const lvl = g.you.level;
   const goals = checkGoals(g);
+  patience(g);
   const now = worth(g);
   push(g.you.worth, now, 160);
   if (g.week % 4 === 0) push(g.you.worthL, now, 520);

@@ -34,7 +34,7 @@ export function sample(seed = 77): Game {
   places(g, b, 'hotel', 'premium');
   const c = start('Yellowbird Cabs', 0xf2c033, 'taxi', 'taxi', 4e6);
   places(g, c, 'taxi', 'classic');
-  const d = start('Heron Air', 0x1f4f86, 'bird', 'airline', 22e6);
+  const d = start('Cloudline', 0x1f4f86, 'bird', 'airline', 22e6);
   places(g, d, 'airline', 'classic');
   const office = SITES.filter((s) => s.kind === 'office' && !takenSites(g).has(s.id)).sort((x, y) => y.size - x.size)[2];
   must(moveHq(g, a, office.id));
@@ -104,6 +104,10 @@ export function stops(g: Game): Stop[] {
   const letter = g.inbox.find((m) => m.opts?.length && m.done == null) ?? g.inbox[g.inbox.length - 1];
   if (letter) room('letter', letter.id);
   for (const k of ['week', 'lens', 'menu', 'switch', 'economy', 'slots', 'found', 'perk']) sheet(k);
+  for (const k of ['hotel', 'taxi', 'airline', 'holding']) {
+    sheet('found', k);
+    list[list.length - 1].name = `sheet-found-${k}`;
+  }
   sheet('site', free('coffee'));
   sheet('site', a.units[0].site);
   list[list.length - 1].name += '-own';

@@ -50,10 +50,9 @@ export function PersonCard({ p, c, u, onFire, children }: { p: Person; c: Compan
         <div class="grow">
           <b class="t17">{p.name}</b>
           <div class="t13 dim">{ROLES[p.role].name}, {money(p.pay)} a week</div>
-          <div class="row t13" style={{ marginTop: '4px', gap: '5px' }}>
+          <div class="row top t13" style={{ marginTop: '4px', gap: '5px' }}>
             <Icon n={moodIcon(p.mood)} s={17} class={p.mood > 0.6 ? 'good' : p.mood > 0.4 ? 'warn' : 'bad'} />
-            <b>{moodWord(p.mood)}</b>
-            {worst && worst.v < -0.04 && <span class="dim cut">{worst.label.toLowerCase()}</span>}
+            <span><b>{moodWord(p.mood)}</b>{worst && worst.v < -0.04 && <span class="dim">, {worst.label.toLowerCase()}</span>}</span>
           </div>
         </div>
         <div class="right"><Stars v={overall(p.sk) / 2} s={13} /></div>

@@ -4,7 +4,7 @@ import { city } from '../../app/city';
 import { follow, lens, pickLens } from '../../app/go';
 import { calm, run, settings, useGame } from '../../app/state';
 import { sfx } from '../../audio/sound';
-import { closeTip, endTour, isNew, lesson, MEET, met, type Say, type Spot, tip } from '../../sim/coach';
+import { closeTip, endTour, isNew, lesson, MEET, met, type Say, type Spot, tip, word } from '../../sim/coach';
 import { Btn, cx, Icon, IconBtn } from '../kit/base';
 import { Face } from '../kit/face';
 
@@ -71,6 +71,28 @@ export function Coach() {
         <Btn size="small" onClick={() => { run((gg) => closeTip(gg, t.id), null); follow(t.go); }}>{t.ok}</Btn>
       </div>
       <IconBtn n="x" label="Not now" bare onClick={() => run((gg) => closeTip(gg, t.id), 'close')} />
+    </div>
+  );
+}
+
+/** Her sentence under the results of a week, for people who go from week to week and never look at the map. */
+export function Word({ leave }: { leave: () => void }) {
+  const g = useGame();
+  const w = g.tut || settings.value.tips ? word(g) : null;
+  if (!w) return null;
+  const go = () => {
+    if (!w.go) return run((gg) => endTour(gg), 'good');
+    if (w.id) run((gg) => closeTip(gg, w.id), null);
+    leave();
+    follow(w.go);
+  };
+  return (
+    <div class="advice word" role="status">
+      <div class="grow">
+        <p class="t14 w6">{w.t}</p>
+        <Btn size="small" onClick={go}>{w.ok}</Btn>
+      </div>
+      <span class="bustbox"><Face f={RUTH} s={64} bust /></span>
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { city } from '../../app/city';
 import { back, useGame } from '../../app/state';
 import { sfx } from '../../audio/sound';
 import { SECTOR_NAMES } from '../../sim/data/world';
-import { cents, dateOf, pct } from '../../sim/say';
+import { dateOf, pct } from '../../sim/say';
 import type { Game, Headline } from '../../sim/types';
 import { cx, Empty, Icon } from '../kit/base';
 import { Room } from '../kit/shell';
@@ -85,6 +85,8 @@ export function Paper({ n }: { n: number }) {
     </article>
   );
 }
+/** Names are set in one narrow column, so long ones lose their last word. */
+const short = (n: string) => (n.length > 14 ? n.replace(/^The /, '').split(' ').slice(0, n.replace(/^The /, '').split(' ').slice(0, 2).join(' ').length > 14 ? 1 : 2).join(' ') : n);
 function Quotes({ g }: { g: Game }) {
   const l = Object.values(g.cos).filter((c) => !c.dead && c.listed !== null && c.px.length > 2).sort((a, b) => b.price * b.shares - a.price * a.shares).slice(0, 8);
   return (
@@ -93,7 +95,7 @@ function Quotes({ g }: { g: Game }) {
       <div>
         {l.map((c) => {
           const m = c.px[c.px.length - 1] / c.px[Math.max(0, c.px.length - 5)] - 1;
-          return <span key={c.id}><span>{c.name}</span><span>{cents(c.price)}</span><span>{m >= 0 ? '+' : ''}{pct(m, 1)}</span></span>;
+          return <span key={c.id}><span>{short(c.name)}</span><span>{c.price.toFixed(2)}</span><span>{m >= 0 ? '+' : ''}{pct(m, 1)}</span></span>;
         })}
       </div>
     </section>

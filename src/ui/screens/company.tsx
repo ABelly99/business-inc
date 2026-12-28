@@ -368,7 +368,7 @@ export function BidSheet({ id = '' }: { id?: string }) {
           </Li>
         ))}
       </div>
-      <div>
+      <div class="stack g3">
         <div class="row between base"><span class="t14 dim">{who === YOU ? 'You would own' : `${g.cos[who].name} would own`}</span><b class={cx('t24 num', end > 0.5 && 'good')}>{share(end)}</b></div>
         <Bar v={end} mark={0.5} tone={end > 0.5 ? 'good' : 'warn'} />
         <KV sum k="Cost with fees" v={<span class={poor ? 'bad' : ''}>{money(cost)}</span>} />

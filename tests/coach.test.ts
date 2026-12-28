@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import list from '../src/ui/screens/list.ts?raw';
 import { SITE } from '../src/city/grid';
 import { found, openLocation, rentFor } from '../src/sim/actions';
-import { endTour, isNew, learn, lesson, MEET, met, tip, whereTo } from '../src/sim/coach';
+import { endTour, isNew, learn, lesson, MEET, met, tip, whereTo, word } from '../src/sim/coach';
 import { quote } from '../src/sim/core';
 import { STARTS } from '../src/sim/data/life';
 import { draft, freeSites } from '../src/sim/delegate';
@@ -58,6 +58,27 @@ describe('the first weeks with Ruth', () => {
     endTour(g);
     expect(lesson(g)).toBeNull();
     expect(tip(g)).toBeNull();
+  });
+  it('says the same under the results of a week, for people who never look at the map', () => {
+    const u = open(lesson(g)!.say.map!.sites![0]);
+    expect(word(g)).toBeNull();
+    while (u.build > 0) nextWeek(g);
+    expect(word(g)?.go).toBe(`unit:${u.id}`);
+    learn(g, 'in');
+    learn(g, 'act');
+    expect(word(g)?.go).toBe(`unit:${u.id}:offer`);
+    learn(g, 'price');
+    expect(word(g)).toBeNull();
+    for (let i = 0; i < 5; i++) nextWeek(g);
+    expect(word(g)?.ok).toBe('Thanks, Ruth');
+  });
+  it('stops by itself when nobody listens', () => {
+    const u = open(lesson(g)!.say.map!.sites![0]);
+    while (u.build > 0) nextWeek(g);
+    expect(lesson(g)?.id).toBe('in');
+    for (let i = 0; i < 14; i++) nextWeek(g);
+    expect(lesson(g)).toBeNull();
+    expect(g.tut).toBe(0);
   });
   it('can be skipped at any time', () => {
     endTour(g);

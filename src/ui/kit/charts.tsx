@@ -147,7 +147,11 @@ export function Bars({ d, h = 130, name, fmt = money, label, short, keep = false
   const cell = W / Math.max(n, 6);
   const bw = Math.min(24, cell - 3);
   // the scale stands where no column is in the way
-  const side = cell * n < W * 0.8 ? { x: W - 1, 'text-anchor': 'end' as const } : { x: 1 };
+  const right = { x: W - 1, 'text-anchor': 'end' as const };
+  const side = cell * n < W * 0.8 ? right : { x: 1 };
+  const under = Math.ceil(48 / cell);
+  const deep = (v: number) => v < 0 && y(v) > y(low) - 17;
+  const lowSide = side === right || !d.slice(0, under).some(deep) || d.slice(-under).some(deep) ? side : right;
   const bar = (v: number, k: number) => {
     const x0 = cell * k + (cell - bw) / 2;
     const a = y(0);
@@ -162,7 +166,7 @@ export function Bars({ d, h = 130, name, fmt = money, label, short, keep = false
       <svg viewBox={`0 0 ${W} ${h}`} role="img" aria-label={`${label}, latest ${fmt(d[n - 1])}`}>
         <line class="grid" x1="0" x2={W} y1={y(hi)} y2={y(hi)} />
         <text {...side} y={y(hi) - 4}>{fmt(hi)}</text>
-        {low < 0 && <><line class="grid" x1="0" x2={W} y1={y(low)} y2={y(low)} /><text {...side} y={y(low) - 4}>{fmt(low)}</text></>}
+        {low < 0 && <><line class="grid" x1="0" x2={W} y1={y(low)} y2={y(low)} /><text {...lowSide} y={y(low) - 4}>{fmt(low)}</text></>}
         {d.map((v, k) => (
           <path key={k} d={bar(v, k)} fill={v < 0 ? 'var(--bad)' : 'var(--accent)'} opacity={i === null ? (k === n - 1 || keep ? 1 : 0.55) : i === k ? 1 : 0.4} />
         ))}
